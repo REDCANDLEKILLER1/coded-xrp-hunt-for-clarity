@@ -190,3 +190,13 @@ wingman a voice and the boss a voice ("ha ha ha, I'm the boss").
   fell back ~7s into wave 1 under lag-deaths (his repair loop
   above changes that shape; his scripted real-time pilot's full
   runs are the judge); dialogue at phone size is his next check.
+- DECISION (Michael, 2026-11-28 ~14:20 CT): the director runs in
+  CAMPAIGN mode too — "he's in everything." Grok's A13 flagged
+  that campaign acts fly authored spawns while the director only
+  commands the solo/arcade loop. Shape (Remy's read, Michael's to
+  correct): the authored story beats — bosses, scripted
+  encounters, mission pacing — stay authored; the director
+  commands the general enemy traffic and reinforcements around
+  them, from the same ship book on the same rails, and his boss
+  voice speaks in campaign fights. Queued for the round-2 batch,
+  after Grok's re-play verdict on the round-1 build.
