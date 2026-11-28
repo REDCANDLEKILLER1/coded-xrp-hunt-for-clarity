@@ -1,0 +1,32 @@
+
+=== /workspace/pw/out-cruise-1280x800
+ maxWave 20 lastT 270.01 | whales 12 first 37.26s(w5) in-waves<=4: 0 | strategy s {"probe":3.5,"hunt":7.8,"swarm":2,"feint":256.7} mercyLines 0
+ wave jumps>=2: 5->8@120.77 9->16@208.21 16->20@246.72 | wave backward flips 0 | bosses gary_fog@33.85 regulatory_behemoth@130.36 clarity_destroyer@209.67 final_clarity@248.19
+ wingman: first evade 71.18s, evade entries 12, 'Back on the wing' lines 3, ejected at 257.41 | alive samples 510: cover 205 evade 128 withinPlayer30px 136
+ boss-voice lines 13, min on-screen 2.22s, wingman+boss simultaneous? | heavy-lines at waves w3
+ deaths 0 restarts 0 | errors 0 FREEZE 0 | console warn/err 0
+ time-to-death after restart: 
+
+=== /workspace/pw/out-hurt-1280x800
+ maxWave 17 lastT 270 | whales 7 first 65.26s(w5) in-waves<=4: 0 | strategy s {"probe":0.7,"mercy":269.3} mercyLines 1
+ wave jumps>=2: 5->11@168.77 11->17@238.87 | wave backward flips 0 | bosses gary_fog@34.51 regulatory_behemoth@170.24 clarity_destroyer@240.34
+ wingman: first evade 17.66s, evade entries 15, 'Back on the wing' lines 5, ejected at never | alive samples 535: cover 197 evade 166 withinPlayer30px 153
+ boss-voice lines 7, min on-screen 4.5s, wingman+boss simultaneous? | heavy-lines at waves -
+ deaths 0 restarts 0 | errors 0 FREEZE 0 | console warn/err 0
+ time-to-death after restart: 
+
+=== /workspace/pw/out-camp-1280x800
+ maxWave 5 lastT 270.51 | whales 2 first 165.5s(w5) in-waves<=4: 0 | strategy s {"probe":3.4,"hunt":89.5,"swarm":32.6,"feint":140.8,"mercy":4.3} mercyLines 1
+ wave jumps>=2: none | wave backward flips 3 | bosses gary_fog@103.61
+ wingman: first evade 7.34s, evade entries 28, 'Back on the wing' lines 10, ejected at never | alive samples 537: cover 194 evade 285 withinPlayer30px 68
+ boss-voice lines 32, min on-screen 2.2s, wingman+boss simultaneous? | heavy-lines at waves w1,w1,w2,w3,w1
+ deaths 10 restarts 9 | errors 0 FREEZE 0 | console warn/err 0
+ time-to-death after restart: 
+
+=== /workspace/pw/out-cruise-390x844
+ maxWave 17 lastT 200 | whales 7 first 13.13s(w4) in-waves<=4: 1 | strategy s {"probe":3.4,"hunt":2.8,"swarm":1.9,"feint":153,"press":38.9} mercyLines 0
+ wave jumps>=2: 5->9@69.71 9->13@121.07 13->16@160.67 | wave backward flips 0 | bosses gary_fog@16.93 regulatory_behemoth@71.18 clarity_destroyer@122.54 final_clarity@168.17
+ wingman: first evade 35.43s, evade entries 8, 'Back on the wing' lines 5, ejected at 148.62 | alive samples 297: cover 102 evade 102 withinPlayer30px 85
+ boss-voice lines 14, min on-screen 2.2s, wingman+boss simultaneous? | heavy-lines at waves w4
+ deaths 0 restarts 0 | errors 0 FREEZE 0 | console warn/err 0
+ time-to-death after restart: 

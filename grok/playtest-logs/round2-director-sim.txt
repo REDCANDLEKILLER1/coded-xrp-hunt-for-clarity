@@ -1,0 +1,392 @@
+SHIP BOOK
+regulator_drone {"hull":"light","flight":"sine","hp":1,"speed":105,"fireRate":2.6,"doctrine":"pressure","minWave":1,"threat":0.55} spawnWeight 8 spawnRate 0.72
+fog_raider {"hull":"medium","flight":"straight","hp":1,"speed":138,"fireRate":2.2,"doctrine":"burst","minWave":2,"threat":0.57} spawnWeight 5 spawnRate 0.68
+whale_scout {"hull":"heavy","flight":"zigzag","hp":2,"speed":92,"fireRate":3,"doctrine":"salvo","minWave":3,"threat":0.55} spawnWeight 3 spawnRate 0.78
+rug_fighter {"hull":"medium","flight":"dive","hp":2,"speed":118,"fireRate":1.9,"doctrine":"broadside","minWave":4,"threat":0.75} spawnWeight 2 spawnRate 0.74
+
+##### WAVE 1 avail regulator_drone
+
+== cruising hp1.0 kills8 wingman alive wave 1 avail regulator_drone
+regu/h regu/h regu/h regu/h regu/h regu/s regu/f regu/h regu/h regu/h regu/h regu/h regu/s regu/f regu/h regu/h regu/h regu/h regu/h regu/s regu/f regu/h regu/h regu/h regu/h regu/h regu/s regu/f regu/h regu/h regu/h regu/h regu/h regu/s regu/f regu/h regu/h regu/h regu/h regu/h
+counts {"regu":40} avg cadence 0.96
+taunts: 
+  #0 [hunt] You're cruising. That ends — hunters out.
+  #5 [swarm] A swarm for a steady hand.
+  #6 [feint] One heavy thing, coming down the middle. Deal with it.
+  #7 [hunt] Too comfortable. I'm sending the ones that dive.
+  #12 [swarm] Numbers, then. Hold the sky if you can.
+  #13 [feint] Feint? No — that one is real.
+  #14 [hunt] You're cruising. That ends — hunters out.
+  #19 [swarm] A swarm for a steady hand.
+  #20 [feint] One heavy thing, coming down the middle. Deal with it.
+  #21 [hunt] Too comfortable. I'm sending the ones that dive.
+  #26 [swarm] Numbers, then. Hold the sky if you can.
+  #27 [feint] Feint? No — that one is real.
+  #28 [hunt] You're cruising. That ends — hunters out.
+  #33 [swarm] A swarm for a steady hand.
+  #34 [feint] One heavy thing, coming down the middle. Deal with it.
+  #35 [hunt] Too comfortable. I'm sending the ones that dive.
+
+== mid hp0.6 kills3 wingman alive wave 1 avail regulator_drone
+regu/p regu/p regu/p regu/p regu/h regu/s regu/f regu/h regu/h regu/h regu/h regu/h regu/s regu/f regu/h regu/h regu/h regu/h regu/h regu/s regu/f regu/h regu/h regu/h regu/h regu/h regu/s regu/f regu/h regu/h regu/h regu/h regu/h regu/s regu/f regu/h regu/h regu/h regu/h regu/h
+counts {"regu":40} avg cadence 0.96
+taunts: 
+  #0 [probe] Let's see how you fly. Sending something light.
+  #4 [hunt] You're cruising. That ends — hunters out.
+  #5 [swarm] A swarm for a steady hand.
+  #6 [feint] One heavy thing, coming down the middle. Deal with it.
+  #7 [hunt] Too comfortable. I'm sending the ones that dive.
+  #12 [swarm] Numbers, then. Hold the sky if you can.
+  #13 [feint] Feint? No — that one is real.
+  #14 [hunt] You're cruising. That ends — hunters out.
+  #19 [swarm] A swarm for a steady hand.
+  #20 [feint] One heavy thing, coming down the middle. Deal with it.
+  #21 [hunt] Too comfortable. I'm sending the ones that dive.
+  #26 [swarm] Numbers, then. Hold the sky if you can.
+  #27 [feint] Feint? No — that one is real.
+  #28 [hunt] You're cruising. That ends — hunters out.
+  #33 [swarm] A swarm for a steady hand.
+  #34 [feint] One heavy thing, coming down the middle. Deal with it.
+  #35 [hunt] Too comfortable. I'm sending the ones that dive.
+
+== hurt hp0.2 wingman alive wave 1 avail regulator_drone
+regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m
+counts {"regu":40} avg cadence 1.35
+taunts: 
+  #0 [mercy] You're flying hurt. I'll lighten it — I want a fight, not an execution.
+
+== cruising hp1.0 kills8 WINGMAN DEAD wave 1 avail regulator_drone
+regu/h regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p regu/p
+counts {"regu":40} avg cadence 0.81
+taunts: 
+  #0 [hunt] You're cruising. That ends — hunters out.
+  #1 [press] Pressure now. No more cover coming.
+
+== hurt hp0.2 WINGMAN DEAD wave 1 avail regulator_drone
+regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m regu/m
+counts {"regu":40} avg cadence 1.35
+taunts: 
+  #0 [mercy] You're flying hurt. I'll lighten it — I want a fight, not an execution.
+
+##### WAVE 2 avail regulator_drone,fog_raider
+
+== cruising hp1.0 kills8 wingman alive wave 2 avail regulator_drone,fog_raider
+fog_/h regu/h fog_/h fog_/h fog_/h regu/s fog_/f fog_/h fog_/h regu/h fog_/h fog_/h regu/s fog_/f fog_/h fog_/h regu/h fog_/h fog_/h regu/s fog_/f fog_/h fog_/h regu/h fog_/h fog_/h regu/s fog_/f fog_/h fog_/h regu/h fog_/h fog_/h regu/s fog_/f fog_/h fog_/h regu/h fog_/h fog_/h
+counts {"fog_":29,"regu":11} avg cadence 0.96
+taunts: 
+  #0 [hunt] You're cruising. That ends — hunters out.
+  #5 [swarm] A swarm for a steady hand.
+  #6 [feint] One heavy thing, coming down the middle. Deal with it.
+  #7 [hunt] Too comfortable. I'm sending the ones that dive.
+  #12 [swarm] Numbers, then. Hold the sky if you can.
+  #13 [feint] Feint? No — that one is real.
+  #14 [hunt] You're cruising. That ends — hunters out.
+  #19 [swarm] A swarm for a steady hand.
+  #20 [feint] One heavy thing, coming down the middle. Deal with it.
+  #21 [hunt] Too comfortable. I'm sending the ones that dive.
+  #26 [swarm] Numbers, then. Hold the sky if you can.
+  #27 [feint] Feint? No — that one is real.
+  #28 [hunt] You're cruising. That ends — hunters out.
+  #33 [swarm] A swarm for a steady hand.
+  #34 [feint] One heavy thing, coming down the middle. Deal with it.
+  #35 [hunt] Too comfortable. I'm sending the ones that dive.
+
+== mid hp0.6 kills3 wingman alive wave 2 avail regulator_drone,fog_raider
+fog_/h regu/h fog_/h fog_/h fog_/h regu/s fog_/f fog_/h fog_/h regu/h fog_/h fog_/h regu/s fog_/f fog_/h fog_/h regu/h fog_/h fog_/h regu/s fog_/f fog_/h fog_/h regu/h fog_/h fog_/h regu/s fog_/f fog_/h fog_/h regu/h fog_/h fog_/h regu/s fog_/f fog_/h fog_/h regu/h fog_/h fog_/h
+counts {"fog_":29,"regu":11} avg cadence 0.96
+taunts: 
+  #0 [hunt] You're cruising. That ends — hunters out.
+  #5 [swarm] A swarm for a steady hand.
+  #6 [feint] One heavy thing, coming down the middle. Deal with it.
+  #7 [hunt] Too comfortable. I'm sending the ones that dive.
+  #12 [swarm] Numbers, then. Hold the sky if you can.
+  #13 [feint] Feint? No — that one is real.
+  #14 [hunt] You're cruising. That ends — hunters out.
+  #19 [swarm] A swarm for a steady hand.
+  #20 [feint] One heavy thing, coming down the middle. Deal with it.
+  #21 [hunt] Too comfortable. I'm sending the ones that dive.
+  #26 [swarm] Numbers, then. Hold the sky if you can.
+  #27 [feint] Feint? No — that one is real.
+  #28 [hunt] You're cruising. That ends — hunters out.
+  #33 [swarm] A swarm for a steady hand.
+  #34 [feint] One heavy thing, coming down the middle. Deal with it.
+  #35 [hunt] Too comfortable. I'm sending the ones that dive.
+
+== hurt hp0.2 wingman alive wave 2 avail regulator_drone,fog_raider
+regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m
+counts {"regu":30,"fog_":10} avg cadence 1.35
+taunts: 
+  #0 [mercy] You're flying hurt. I'll lighten it — I want a fight, not an execution.
+
+== cruising hp1.0 kills8 WINGMAN DEAD wave 2 avail regulator_drone,fog_raider
+fog_/h regu/p fog_/p fog_/p fog_/p regu/p fog_/p fog_/p fog_/p regu/p fog_/p fog_/p fog_/p regu/p fog_/p fog_/p fog_/p regu/p fog_/p fog_/p fog_/p regu/p fog_/p fog_/p fog_/p regu/p fog_/p fog_/p fog_/p regu/p fog_/p fog_/p fog_/p regu/p fog_/p fog_/p fog_/p regu/p fog_/p fog_/p
+counts {"fog_":30,"regu":10} avg cadence 0.81
+taunts: 
+  #0 [hunt] You're cruising. That ends — hunters out.
+  #1 [press] Pressure now. No more cover coming.
+
+== hurt hp0.2 WINGMAN DEAD wave 2 avail regulator_drone,fog_raider
+regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m
+counts {"regu":30,"fog_":10} avg cadence 1.35
+taunts: 
+  #0 [mercy] You're flying hurt. I'll lighten it — I want a fight, not an execution.
+
+##### WAVE 3 avail regulator_drone,fog_raider,whale_scout
+
+== cruising hp1.0 kills8 wingman alive wave 3 avail regulator_drone,fog_raider,whale_scout
+whal/f fog_/h regu/h fog_/h fog_/h regu/s whal/f fog_/h fog_/h fog_/h whal/h fog_/h regu/s whal/f fog_/h fog_/h fog_/h whal/h fog_/h regu/s whal/f fog_/h fog_/h fog_/h whal/h fog_/h regu/s whal/f fog_/h fog_/h fog_/h whal/h fog_/h regu/s whal/f fog_/h fog_/h fog_/h whal/h fog_/h
+counts {"whal":11,"fog_":23,"regu":6} avg cadence 0.96
+taunts: 
+  #0 [feint] One heavy thing, coming down the middle. Deal with it.
+  #1 [hunt] Too comfortable. I'm sending the ones that dive.
+  #5 [swarm] A swarm for a steady hand.
+  #6 [feint] One heavy thing, coming down the middle. Deal with it.
+  #7 [hunt] Too comfortable. I'm sending the ones that dive.
+  #12 [swarm] Numbers, then. Hold the sky if you can.
+  #13 [feint] Feint? No — that one is real.
+  #14 [hunt] You're cruising. That ends — hunters out.
+  #19 [swarm] A swarm for a steady hand.
+  #20 [feint] One heavy thing, coming down the middle. Deal with it.
+  #21 [hunt] Too comfortable. I'm sending the ones that dive.
+  #26 [swarm] Numbers, then. Hold the sky if you can.
+  #27 [feint] Feint? No — that one is real.
+  #28 [hunt] You're cruising. That ends — hunters out.
+  #33 [swarm] A swarm for a steady hand.
+  #34 [feint] One heavy thing, coming down the middle. Deal with it.
+  #35 [hunt] Too comfortable. I'm sending the ones that dive.
+
+== mid hp0.6 kills3 wingman alive wave 3 avail regulator_drone,fog_raider,whale_scout
+whal/f fog_/h regu/h fog_/h fog_/h regu/s whal/f fog_/h fog_/h fog_/h whal/h fog_/h regu/s whal/f fog_/h fog_/h fog_/h whal/h fog_/h regu/s whal/f fog_/h fog_/h fog_/h whal/h fog_/h regu/s whal/f fog_/h fog_/h fog_/h whal/h fog_/h regu/s whal/f fog_/h fog_/h fog_/h whal/h fog_/h
+counts {"whal":11,"fog_":23,"regu":6} avg cadence 0.96
+taunts: 
+  #0 [feint] One heavy thing, coming down the middle. Deal with it.
+  #1 [hunt] Too comfortable. I'm sending the ones that dive.
+  #5 [swarm] A swarm for a steady hand.
+  #6 [feint] One heavy thing, coming down the middle. Deal with it.
+  #7 [hunt] Too comfortable. I'm sending the ones that dive.
+  #12 [swarm] Numbers, then. Hold the sky if you can.
+  #13 [feint] Feint? No — that one is real.
+  #14 [hunt] You're cruising. That ends — hunters out.
+  #19 [swarm] A swarm for a steady hand.
+  #20 [feint] One heavy thing, coming down the middle. Deal with it.
+  #21 [hunt] Too comfortable. I'm sending the ones that dive.
+  #26 [swarm] Numbers, then. Hold the sky if you can.
+  #27 [feint] Feint? No — that one is real.
+  #28 [hunt] You're cruising. That ends — hunters out.
+  #33 [swarm] A swarm for a steady hand.
+  #34 [feint] One heavy thing, coming down the middle. Deal with it.
+  #35 [hunt] Too comfortable. I'm sending the ones that dive.
+
+== hurt hp0.2 wingman alive wave 3 avail regulator_drone,fog_raider,whale_scout
+regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m
+counts {"regu":30,"fog_":10} avg cadence 1.35
+taunts: 
+  #0 [mercy] You're flying hurt. I'll lighten it — I want a fight, not an execution.
+
+== cruising hp1.0 kills8 WINGMAN DEAD wave 3 avail regulator_drone,fog_raider,whale_scout
+whal/f fog_/p regu/p fog_/p fog_/p fog_/p whal/p fog_/p fog_/p fog_/p whal/p fog_/p fog_/p fog_/p whal/p fog_/p regu/p fog_/p fog_/p fog_/p whal/p fog_/p fog_/p fog_/p whal/p fog_/p fog_/p fog_/p whal/p fog_/p regu/p fog_/p fog_/p fog_/p whal/p fog_/p fog_/p fog_/p whal/p fog_/p
+counts {"whal":9,"fog_":28,"regu":3} avg cadence 0.81
+taunts: 
+  #0 [feint] One heavy thing, coming down the middle. Deal with it.
+  #1 [press] Pressure now. No more cover coming.
+
+== hurt hp0.2 WINGMAN DEAD wave 3 avail regulator_drone,fog_raider,whale_scout
+regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m
+counts {"regu":30,"fog_":10} avg cadence 1.35
+taunts: 
+  #0 [mercy] You're flying hurt. I'll lighten it — I want a fight, not an execution.
+
+##### WAVE 4 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+
+== cruising hp1.0 kills8 wingman alive wave 4 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+whal/f rug_/h rug_/h rug_/h fog_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h
+counts {"whal":6,"rug_":23,"fog_":6,"regu":5} avg cadence 0.96
+taunts: 
+  #0 [feint] One heavy thing, coming down the middle. Deal with it.
+  #1 [hunt] Too comfortable. I'm sending the ones that dive.
+  #5 [swarm] A swarm for a steady hand.
+  #6 [feint] One heavy thing, coming down the middle. Deal with it.
+  #7 [hunt] Too comfortable. I'm sending the ones that dive.
+  #12 [swarm] Numbers, then. Hold the sky if you can.
+  #13 [feint] Feint? No — that one is real.
+  #14 [hunt] You're cruising. That ends — hunters out.
+  #19 [swarm] A swarm for a steady hand.
+  #20 [feint] One heavy thing, coming down the middle. Deal with it.
+  #21 [hunt] Too comfortable. I'm sending the ones that dive.
+  #26 [swarm] Numbers, then. Hold the sky if you can.
+  #27 [feint] Feint? No — that one is real.
+  #28 [hunt] You're cruising. That ends — hunters out.
+  #33 [swarm] A swarm for a steady hand.
+  #34 [feint] One heavy thing, coming down the middle. Deal with it.
+  #35 [hunt] Too comfortable. I'm sending the ones that dive.
+
+== mid hp0.6 kills3 wingman alive wave 4 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+whal/f rug_/h rug_/h rug_/h fog_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h
+counts {"whal":6,"rug_":23,"fog_":6,"regu":5} avg cadence 0.96
+taunts: 
+  #0 [feint] One heavy thing, coming down the middle. Deal with it.
+  #1 [hunt] Too comfortable. I'm sending the ones that dive.
+  #5 [swarm] A swarm for a steady hand.
+  #6 [feint] One heavy thing, coming down the middle. Deal with it.
+  #7 [hunt] Too comfortable. I'm sending the ones that dive.
+  #12 [swarm] Numbers, then. Hold the sky if you can.
+  #13 [feint] Feint? No — that one is real.
+  #14 [hunt] You're cruising. That ends — hunters out.
+  #19 [swarm] A swarm for a steady hand.
+  #20 [feint] One heavy thing, coming down the middle. Deal with it.
+  #21 [hunt] Too comfortable. I'm sending the ones that dive.
+  #26 [swarm] Numbers, then. Hold the sky if you can.
+  #27 [feint] Feint? No — that one is real.
+  #28 [hunt] You're cruising. That ends — hunters out.
+  #33 [swarm] A swarm for a steady hand.
+  #34 [feint] One heavy thing, coming down the middle. Deal with it.
+  #35 [hunt] Too comfortable. I'm sending the ones that dive.
+
+== hurt hp0.2 wingman alive wave 4 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m
+counts {"regu":30,"fog_":7,"rug_":3} avg cadence 1.35
+taunts: 
+  #0 [mercy] You're flying hurt. I'll lighten it — I want a fight, not an execution.
+
+== cruising hp1.0 kills8 WINGMAN DEAD wave 4 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+whal/f fog_/p rug_/p regu/p fog_/p fog_/p whal/p fog_/p fog_/p fog_/p rug_/p fog_/p whal/p fog_/p fog_/p fog_/p regu/p fog_/p whal/p rug_/p fog_/p fog_/p fog_/p whal/p fog_/p fog_/p fog_/p rug_/p fog_/p whal/p regu/p fog_/p fog_/p fog_/p rug_/p whal/p fog_/p fog_/p fog_/p whal/p
+counts {"whal":8,"fog_":24,"rug_":5,"regu":3} avg cadence 0.81
+taunts: 
+  #0 [feint] One heavy thing, coming down the middle. Deal with it.
+  #1 [press] Pressure now. No more cover coming.
+
+== hurt hp0.2 WINGMAN DEAD wave 4 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m
+counts {"regu":30,"fog_":7,"rug_":3} avg cadence 1.35
+taunts: 
+  #0 [mercy] You're flying hurt. I'll lighten it — I want a fight, not an execution.
+
+##### WAVE 6 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+
+== cruising hp1.0 kills8 wingman alive wave 6 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+whal/f rug_/h rug_/h rug_/h fog_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h
+counts {"whal":6,"rug_":23,"fog_":6,"regu":5} avg cadence 0.96
+taunts: 
+  #0 [feint] One heavy thing, coming down the middle. Deal with it.
+  #1 [hunt] Too comfortable. I'm sending the ones that dive.
+  #5 [swarm] A swarm for a steady hand.
+  #6 [feint] One heavy thing, coming down the middle. Deal with it.
+  #7 [hunt] Too comfortable. I'm sending the ones that dive.
+  #12 [swarm] Numbers, then. Hold the sky if you can.
+  #13 [feint] Feint? No — that one is real.
+  #14 [hunt] You're cruising. That ends — hunters out.
+  #19 [swarm] A swarm for a steady hand.
+  #20 [feint] One heavy thing, coming down the middle. Deal with it.
+  #21 [hunt] Too comfortable. I'm sending the ones that dive.
+  #26 [swarm] Numbers, then. Hold the sky if you can.
+  #27 [feint] Feint? No — that one is real.
+  #28 [hunt] You're cruising. That ends — hunters out.
+  #33 [swarm] A swarm for a steady hand.
+  #34 [feint] One heavy thing, coming down the middle. Deal with it.
+  #35 [hunt] Too comfortable. I'm sending the ones that dive.
+
+== mid hp0.6 kills3 wingman alive wave 6 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+whal/f rug_/h rug_/h rug_/h fog_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h
+counts {"whal":6,"rug_":23,"fog_":6,"regu":5} avg cadence 0.96
+taunts: 
+  #0 [feint] One heavy thing, coming down the middle. Deal with it.
+  #1 [hunt] Too comfortable. I'm sending the ones that dive.
+  #5 [swarm] A swarm for a steady hand.
+  #6 [feint] One heavy thing, coming down the middle. Deal with it.
+  #7 [hunt] Too comfortable. I'm sending the ones that dive.
+  #12 [swarm] Numbers, then. Hold the sky if you can.
+  #13 [feint] Feint? No — that one is real.
+  #14 [hunt] You're cruising. That ends — hunters out.
+  #19 [swarm] A swarm for a steady hand.
+  #20 [feint] One heavy thing, coming down the middle. Deal with it.
+  #21 [hunt] Too comfortable. I'm sending the ones that dive.
+  #26 [swarm] Numbers, then. Hold the sky if you can.
+  #27 [feint] Feint? No — that one is real.
+  #28 [hunt] You're cruising. That ends — hunters out.
+  #33 [swarm] A swarm for a steady hand.
+  #34 [feint] One heavy thing, coming down the middle. Deal with it.
+  #35 [hunt] Too comfortable. I'm sending the ones that dive.
+
+== hurt hp0.2 wingman alive wave 6 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m
+counts {"regu":30,"fog_":7,"rug_":3} avg cadence 1.35
+taunts: 
+  #0 [mercy] You're flying hurt. I'll lighten it — I want a fight, not an execution.
+
+== cruising hp1.0 kills8 WINGMAN DEAD wave 6 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+whal/f fog_/p rug_/p regu/p fog_/p fog_/p whal/p fog_/p fog_/p fog_/p rug_/p fog_/p whal/p fog_/p fog_/p fog_/p regu/p fog_/p whal/p rug_/p fog_/p fog_/p fog_/p whal/p fog_/p fog_/p fog_/p rug_/p fog_/p whal/p regu/p fog_/p fog_/p fog_/p rug_/p whal/p fog_/p fog_/p fog_/p whal/p
+counts {"whal":8,"fog_":24,"rug_":5,"regu":3} avg cadence 0.81
+taunts: 
+  #0 [feint] One heavy thing, coming down the middle. Deal with it.
+  #1 [press] Pressure now. No more cover coming.
+
+== hurt hp0.2 WINGMAN DEAD wave 6 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m
+counts {"regu":30,"fog_":7,"rug_":3} avg cadence 1.35
+taunts: 
+  #0 [mercy] You're flying hurt. I'll lighten it — I want a fight, not an execution.
+
+##### WAVE 10 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+
+== cruising hp1.0 kills8 wingman alive wave 10 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+whal/f rug_/h rug_/h rug_/h fog_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h
+counts {"whal":6,"rug_":23,"fog_":6,"regu":5} avg cadence 0.96
+taunts: 
+  #0 [feint] One heavy thing, coming down the middle. Deal with it.
+  #1 [hunt] Too comfortable. I'm sending the ones that dive.
+  #5 [swarm] A swarm for a steady hand.
+  #6 [feint] One heavy thing, coming down the middle. Deal with it.
+  #7 [hunt] Too comfortable. I'm sending the ones that dive.
+  #12 [swarm] Numbers, then. Hold the sky if you can.
+  #13 [feint] Feint? No — that one is real.
+  #14 [hunt] You're cruising. That ends — hunters out.
+  #19 [swarm] A swarm for a steady hand.
+  #20 [feint] One heavy thing, coming down the middle. Deal with it.
+  #21 [hunt] Too comfortable. I'm sending the ones that dive.
+  #26 [swarm] Numbers, then. Hold the sky if you can.
+  #27 [feint] Feint? No — that one is real.
+  #28 [hunt] You're cruising. That ends — hunters out.
+  #33 [swarm] A swarm for a steady hand.
+  #34 [feint] One heavy thing, coming down the middle. Deal with it.
+  #35 [hunt] Too comfortable. I'm sending the ones that dive.
+
+== mid hp0.6 kills3 wingman alive wave 10 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+whal/f rug_/h rug_/h rug_/h fog_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h regu/s whal/f rug_/h rug_/h rug_/h fog_/h rug_/h
+counts {"whal":6,"rug_":23,"fog_":6,"regu":5} avg cadence 0.96
+taunts: 
+  #0 [feint] One heavy thing, coming down the middle. Deal with it.
+  #1 [hunt] Too comfortable. I'm sending the ones that dive.
+  #5 [swarm] A swarm for a steady hand.
+  #6 [feint] One heavy thing, coming down the middle. Deal with it.
+  #7 [hunt] Too comfortable. I'm sending the ones that dive.
+  #12 [swarm] Numbers, then. Hold the sky if you can.
+  #13 [feint] Feint? No — that one is real.
+  #14 [hunt] You're cruising. That ends — hunters out.
+  #19 [swarm] A swarm for a steady hand.
+  #20 [feint] One heavy thing, coming down the middle. Deal with it.
+  #21 [hunt] Too comfortable. I'm sending the ones that dive.
+  #26 [swarm] Numbers, then. Hold the sky if you can.
+  #27 [feint] Feint? No — that one is real.
+  #28 [hunt] You're cruising. That ends — hunters out.
+  #33 [swarm] A swarm for a steady hand.
+  #34 [feint] One heavy thing, coming down the middle. Deal with it.
+  #35 [hunt] Too comfortable. I'm sending the ones that dive.
+
+== hurt hp0.2 wingman alive wave 10 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m
+counts {"regu":30,"fog_":7,"rug_":3} avg cadence 1.35
+taunts: 
+  #0 [mercy] You're flying hurt. I'll lighten it — I want a fight, not an execution.
+
+== cruising hp1.0 kills8 WINGMAN DEAD wave 10 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+whal/f fog_/p rug_/p regu/p fog_/p fog_/p whal/p fog_/p fog_/p fog_/p rug_/p fog_/p whal/p fog_/p fog_/p fog_/p regu/p fog_/p whal/p rug_/p fog_/p fog_/p fog_/p whal/p fog_/p fog_/p fog_/p rug_/p fog_/p whal/p regu/p fog_/p fog_/p fog_/p rug_/p whal/p fog_/p fog_/p fog_/p whal/p
+counts {"whal":8,"fog_":24,"rug_":5,"regu":3} avg cadence 0.81
+taunts: 
+  #0 [feint] One heavy thing, coming down the middle. Deal with it.
+  #1 [press] Pressure now. No more cover coming.
+
+== hurt hp0.2 WINGMAN DEAD wave 10 avail regulator_drone,fog_raider,whale_scout,rug_fighter
+regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m fog_/m regu/m regu/m regu/m rug_/m regu/m regu/m
+counts {"regu":30,"fog_":7,"rug_":3} avg cadence 1.35
+taunts: 
+  #0 [mercy] You're flying hurt. I'll lighten it — I want a fight, not an execution.
