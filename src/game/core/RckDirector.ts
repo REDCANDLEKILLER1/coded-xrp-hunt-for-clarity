@@ -109,6 +109,10 @@ export type DirectorState = {
   /** Decision index of the last heavy sent (0 = treated as just
    *  sent at the start, so a run does not open heavy twice). */
   heavySentAt: number;
+  /** The wave whose heavy opener has been spent. The heavy opens
+   *  EVERY wave that has one unlocked — spent only when a heavy
+   *  actually launches, never by merely intending it. */
+  openedWave: number;
 };
 
 export type DirectorWorld = {
@@ -125,7 +129,7 @@ export type DirectorWorld = {
 };
 
 export type DirectorDecision = {
-  /** The enemy key to send, or null to hold this beat. */
+  /** The enemy key to send, or null when nothing fits the room. */
   key: string | null;
   /** Multiplier on the normal spawn interval: <1 presses, >1 breathes. */
   cadence: number;
@@ -135,7 +139,7 @@ export type DirectorDecision = {
 };
 
 export function createDirector(): DirectorState {
-  return { strategy: 'probe', decisions: 0, announced: null, lastKey: null, sameKeyStreak: 0, heavySentAt: 0 };
+  return { strategy: 'probe', decisions: 0, announced: null, lastKey: null, sameKeyStreak: 0, heavySentAt: 0, openedWave: -1 };
 }
 
 const TAUNTS: Record<DirectorStrategy, readonly string[]> = {
@@ -186,14 +190,17 @@ export function directorDecide(
 ): DirectorDecision {
   let strategy = strategyFor(world, state);
   const fits = available.filter((key) => book[key] && costOf(key) <= room);
-  // The opener: a fresh director with the heavy unlocked and the
-  // room to fly it shows the big hull first — good theater, and it
-  // keeps the heavy a real part of the game instead of a rumor.
-  // Mercy and press outrank theater: a hurt player, or a fleet
-  // avenging the wingman, has no time for ceremony.
-  if (state.decisions === 0 && strategy !== 'mercy' && strategy !== 'press'
-    && fits.some((key) => book[key].hull === 'heavy')) {
-    strategy = 'feint';
+  const heavyUnlocked = available.some((key) => book[key] && book[key].hull === 'heavy');
+  const heavyFits = fits.some((key) => book[key].hull === 'heavy');
+  // The opener: every wave that has a heavy unlocked opens with
+  // it — good theater, and it keeps the heavy a real part of the
+  // game instead of a rumor. And when the heavy has been absent
+  // too long it is DUE, and the director works it back in. Mercy
+  // and press outrank theater both times: a hurt player, or a
+  // fleet avenging the wingman, has no time for ceremony.
+  if (strategy !== 'mercy' && strategy !== 'press' && heavyUnlocked) {
+    if (state.openedWave !== world.wave) strategy = 'feint';
+    else if ((strategy === 'hunt' || strategy === 'probe') && (state.decisions - state.heavySentAt) >= 8) strategy = 'feint';
   }
   state.strategy = strategy;
   let say: string | null = null;
@@ -205,8 +212,21 @@ export function directorDecide(
   if (fits.length === 0) {
     return { key: null, cadence: 1, strategy, say };
   }
+  // Feint with no room for the heavy: he SCREENS AND CLEARS —
+  // only the cheapest hulls go up, on a slow cadence, so the sky
+  // net-drains (kills and escapes free more than he spends) until
+  // the big hull fits. The arena never goes quiet while something
+  // fits — that is the game's own contract, and a director who
+  // stalls the fight to pose is not directing.
+  let screenAndClear = false;
   let pool = fits;
-  if (state.sameKeyStreak >= 3 && fits.length > 1) {
+  if (strategy === 'feint' && heavyFits) {
+    pool = fits.filter((key) => book[key].hull === 'heavy');
+  } else if (strategy === 'feint' && heavyUnlocked) {
+    screenAndClear = true;
+    const cheapest = Math.min(...fits.map((key) => costOf(key)));
+    pool = fits.filter((key) => costOf(key) === cheapest);
+  } else if (state.sameKeyStreak >= 3 && fits.length > 1) {
     pool = fits.filter((key) => key !== state.lastKey);
   }
   let best = pool[0];
@@ -220,8 +240,8 @@ export function directorDecide(
     if (s > bestScore) { bestScore = s; best = key; }
   }
   if (best === state.lastKey) state.sameKeyStreak += 1; else { state.lastKey = best; state.sameKeyStreak = 1; }
-  if (book[best].hull === 'heavy') state.heavySentAt = state.decisions;
+  if (book[best].hull === 'heavy') { state.heavySentAt = state.decisions; state.openedWave = world.wave; }
   state.decisions += 1;
-  const cadence = strategy === 'mercy' ? 1.35 : strategy === 'press' ? 0.8 : strategy === 'swarm' ? 0.7 : 1;
+  const cadence = screenAndClear ? 2.2 : strategy === 'mercy' ? 1.35 : strategy === 'press' ? 0.8 : strategy === 'swarm' ? 0.7 : 1;
   return { key: best, cadence, strategy, say };
 }

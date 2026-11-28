@@ -101,3 +101,35 @@ wingman a voice and the boss a voice ("ha ha ha, I'm the boss").
   fixed line set, wingman calm / boss taunting, music ducked
   under lines via MusicDirector. Live TTS is the heavier lift
   and is not the plan.
+
+### Playtest loop, entries #2 and #3 (same day, Remy's own harness pass)
+
+- Entry #2: an integration probe (the real Game2A loop, waves
+  3-4) showed the heavy could starve AGAIN in continuous play:
+  waves are score-derived and the arena hovers near-full, so
+  room >= 6 (the whale formation's cost) is rare after the
+  opening seconds. First fix attempted — the director HOLDING
+  spawns to drain the sky — was REJECTED by the game's own
+  hull-classes contract: "room for a light means the field must
+  not go quiet." The shipped fix is SCREEN-AND-CLEAR: while the
+  heavy is intended (per-wave opener or due), the director sends
+  only the cheapest hulls at a slowed cadence (2.2x) and launches
+  the heavy the moment a formation clear opens the sky. Proven
+  by the new repo validator (below) with a hunting player: all
+  four hulls fly, the heavy every run, 6/6 stable.
+- Entry #3: long high-score harness runs freeze the stubbed
+  world (master clock 0.0, everything static). Reproduced in
+  SOLO mode with every new system off — PRE-EXISTING harness
+  edge, not a defect of this mode. Flagged for Grok's
+  real-browser pass to judge whether anything like it exists in
+  the shipped game.
+- The battery grew: `scripts/validate-rck-wingman-director.mjs`
+  now lives in the repo (wingman launch + both dialogue voices +
+  director decisions + fleet variety + heavy flies + zero
+  runtime errors). It is not chained into `npm test` — chaining
+  is the maintainers' call; it runs standalone today.
+- Balance question handed to the playtest: in harness play the
+  wingman ejects within ~20-40s under a passive player (all
+  enemy fire concentrates while the player sits on i-frames).
+  Real players dodge and kill his attackers — Grok's pass judges
+  whether he lives long enough in human hands.

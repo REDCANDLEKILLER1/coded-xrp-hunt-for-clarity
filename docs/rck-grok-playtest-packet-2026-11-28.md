@@ -48,3 +48,26 @@ particular:
 - Do not touch the astra/* branches, production main, or
   Vercel. Deterministic only: no model calls inside the game
   loop — that is the house doctrine (curated beats smarter).
+
+## Findings already on the table (Remy's harness pass, 2026-11-28)
+
+1. The repo battery grew by one: `scripts/validate-rck-wingman-director.mjs`
+   plays the real loop (waves 3-4, hunting player) and asserts
+   the wingman, both dialogue voices, director variety, and the
+   heavy's flight. Run it; it should print OK.
+2. HARNESS EDGE, pre-existing: on long high-score runs the
+   stubbed-clock world freezes solid (master clock reads 0.0).
+   Reproduced in solo mode with the whole RCK mode off — it is
+   NOT this build's defect. Your lane can answer what the
+   harness cannot: does anything like it happen in a real
+   browser, at real scores, in real time? If yes: wave, score,
+   and what was on screen.
+3. Wingman survivability question: in harness play he ejects in
+   ~20-40s under a passive player. Judge him in human hands —
+   if he dies in the first minute of real runs too, say so
+   plainly; that is a balance fix on Remy's branch, not a
+   shrug.
+4. The director's heavy (whale_scout + its wing) costs the
+   whole arena at wave 3 — it enters through formation clears.
+   Judge whether it shows up often enough to feel like a cast
+   member rather than a rumor.
