@@ -233,3 +233,44 @@ wingman a voice and the boss a voice ("ha ha ha, I'm the boss").
   leans this way: he can be shot down, he repairs but never to
   full, and the director's mercy/press rails keep the fight a
   fight in both directions).
+
+## Playtest entry 5 — round 2 (2026-11-28, fixes at 7039a24)
+
+Grok re-played 3147db7 (4 live runs + sims + on/off comparison;
+verdicts and 19 screenshots on grok/playtest-findings-2026-11-28
+at f8ae3e5). CONFIRMED FIXED: mercy on the starter hull, no
+heavies under mercy, wingman survival + healing, hunt taunts,
+swarm line hold, boss voice, desktop dialogue box. Fixed in
+this round, each proven in the extended validator:
+- WAVE CLOCK: the wave now steps one at a time (6 s of play
+  apart) toward what the score earned and never runs backward —
+  no more 5->16 teleports after boss fights, no 2->1->2 flips.
+- BOSS PRESSURE IS DIRECTED: the boss-fight trickle asks the
+  director (room 6, his book, his rails) instead of rolling
+  dice; mercy reaches into boss fights — no pressure whales
+  over a 1-hp player. This also carries into campaign boss
+  fights, which flow through the same updateBoss path.
+- PRESS TIME-BOXED: ~24 decisions of grief after the wingman
+  falls, then the rotation resumes.
+- THE FEINT LINE only speaks on a decision that actually
+  launches a heavy; screen-and-clear and wave-1 feints are
+  silent, and the line lands WITH the whale.
+- WINGMAN KEEPS HIS SIDE: the leash slide clamps 40 px short
+  of the player, and his target discipline works his own side
+  first (Grok's N1 regression, median offset was -2 px).
+- DIALOGUE BOX on narrow screens drops to y=88, clear of the
+  STAR MAP / fullscreen buttons (his round-2 phone shots).
+- MERCY AT 1 HP on any hull (world carries playerHp): a 2-hp
+  ship at half hull is one hit from death and now gets air.
+- The validator is chained into npm test (66 validators, exit
+  0; build green; tsc clean).
+CAMPAIGN (Michael's "he's in everything"): boss-fight
+reinforcements + halfway voice in campaign now run through the
+director via the shared boss path. Still authored, by the
+decided shape: the encounter directors' scripted traffic
+(Earth/descent), the warship scramble picks, and campaign boss
+ENTRANCE lines (those bosses spawn through mission machinery,
+not the solo boss starters) — the remaining campaign seam,
+scoped for the next round. NOT YET ANSWERED: wave-1 lethality
+for a stationary player (N3, pre-existing balance, Michael's
+call) and the wingman's evade share (N2, feel).
