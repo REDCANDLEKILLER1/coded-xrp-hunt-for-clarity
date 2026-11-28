@@ -3,6 +3,7 @@ import { AssetLoader } from './AssetLoader';
 import { Input } from './Input';
 import { Loop } from './Loop';
 import { SpriteRenderer } from './Sprite';
+import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, WINGMAN_BOLT_DAMAGE, type WingmanState } from './WingmanPilot';
 import { drawBrightEnemy, drawEnemyWeapon, type EnemyWeaponVisual } from './EnemyVisuals';
 import { debugLog } from './DebugLog';
 import { sfx } from '../audio/Sfx';
@@ -597,6 +598,16 @@ export class Game2A {
   private paused = false;
   private selectedShipKey = DEFAULT_SHIP.key;
   private player: Actor = this.newPlayer();
+  // RCK wingman (Michael's order, 2026-11-28): his own ship on the
+  // player's wing, flown by WingmanPilot. On by default; the title
+  // screen toggles it (tap the line, or W). Solo play is untouched
+  // when he is off — every wingman hook checks these fields first.
+  private wingmanEnabled = true;
+  private wingman: WingmanState | null = null;
+  private wingmanDown = false;
+  private wingmanHitClock = 0;
+  private wingmanLine = '';
+  private wingmanLineClock = 0;
   private drones: EnemyActor[] = [];
   private hazards: HazardActor[] = [];
   private hostileShots: HostileProjectile[] = [];
@@ -953,6 +964,7 @@ export class Game2A {
     // The keyboard shortcut stays unconditional: it cannot be hit by accident
     // with a thumb, and it is how the panel gets opened during development.
     if (this.input.consumeDiagnostics()) this.showAssets = !this.showAssets;
+    if (this.input.consumeWingmanToggle() && this.mode === 'title') this.wingmanEnabled = !this.wingmanEnabled;
     if (this.input.consumePause() && this.mode === 'play') this.setPaused(!this.paused);
     if (this.launchClock <= 0 && this.input.consumeSpecial() && this.mode === 'play') this.useSpecial();
     if (this.launchClock <= 0 && this.input.consumeBomb() && this.mode === 'play') this.useBomb();
@@ -974,7 +986,11 @@ export class Game2A {
 
     const tap = this.input.consumeTap();
     if (!tap) return;
-    if (this.mode === 'title') { this.selectedShipKey = DEFAULT_SHIP.key; this.reset(); return; }
+    if (this.mode === 'title') {
+      // The wingman line on the title is a switch, not a start.
+      if (inside(this.wingmanToggleRect(), tap.x, tap.y)) { this.wingmanEnabled = !this.wingmanEnabled; return; }
+      this.selectedShipKey = DEFAULT_SHIP.key; this.reset(); return;
+    }
     if (this.mode === 'results') {
       const save = this.resumeCheckpoint();
       const buttons = this.resultsButtons();
@@ -1009,6 +1025,7 @@ export class Game2A {
     }
 
     this.movePlayer(dt);
+    this.updateWingman(dt);
     this.groundTravel += this.currentStage().scrollSpeed * dt;
     if(this.missionDirector.activeMission&&['ledger_city','regulatory_outpost'].includes(this.currentStage().key))this.cityPathPosition+=dt/10;
     for(const restored of this.restoredGround){restored.y+=this.currentStage().scrollSpeed*dt;restored.life-=dt;}
@@ -1631,6 +1648,58 @@ export class Game2A {
     this.seekers = this.seekers.filter((seeker) => (
       seeker.age < SEEKER_LIFE && seeker.y > -60 && seeker.y < this.h + 60 && seeker.x > -60 && seeker.x < this.w + 60
     ));
+  }
+
+  private sayWingman(line: string): void {
+    this.wingmanLine = line;
+    this.wingmanLineClock = 4.2;
+  }
+
+  /**
+   * RCK's wingman, stepped once per play frame. All decisions live
+   * in WingmanPilot; this hook only feeds it the world, spawns his
+   * bolts into the same stream the player's guns use, and shows
+   * his lines. He spawns lazily on the first play frame of a run
+   * and, once ejected, stays out until the next run (wingmanDown).
+   */
+  private updateWingman(dt: number): void {
+    if (this.wingmanLineClock > 0) this.wingmanLineClock = Math.max(0, this.wingmanLineClock - dt);
+    if (this.wingmanHitClock > 0) this.wingmanHitClock = Math.max(0, this.wingmanHitClock - dt);
+    if (!this.wingmanEnabled || this.mode !== 'play' || this.wingmanDown) return;
+    if (!this.wingman) {
+      const ship = this.playerDef();
+      this.wingman = createWingman(this.player, ship.hitbox, Math.max(6, Math.round(ship.hp * 0.7)));
+      this.sayWingman(wingmanLaunchLine(this.wingman));
+    }
+    const wm = this.wingman;
+    const lane = this.playerLane();
+    const step = stepWingman(wm, {
+      player: this.player,
+      playerTarget: null,
+      boss: this.boss && this.boss.state === 'fight' ? this.boss : null,
+      foes: this.drones,
+      hostile: this.hostileShots,
+      width: this.w,
+      laneTop: lane.top,
+      laneBottom: lane.bottom,
+    }, dt);
+    if (step.say) this.sayWingman(step.say);
+    if (step.fire) {
+      const weapon = this.currentWeapon();
+      const projectile = this.projectileDef(weapon.projectileKey);
+      this.bolts.push({
+        x: step.muzzle.x,
+        y: step.muzzle.y,
+        w: projectile.hitbox.w,
+        h: projectile.hitbox.h,
+        vx: 0,
+        vy: -projectile.speed,
+        damage: WINGMAN_BOLT_DAMAGE,
+        projectileKey: weapon.projectileKey,
+        pierce: 0,
+        hitTargets: new Set(),
+      });
+    }
   }
 
   private updateBolts(dt: number): void {
@@ -2773,6 +2842,43 @@ export class Game2A {
     }
     this.hostileShots = this.hostileShots.filter((shot) => shot.life !== 0);
 
+    // The wingman takes fire on the same terms as the player —
+    // hostile shots and ramming drones — behind a short grace
+    // clock so one burst cannot melt him in a single frame. At
+    // zero hull he ejects and is out for the rest of the run.
+    if (this.wingman && this.wingman.mode !== 'ejected') {
+      const wb = this.wingman.body;
+      if (this.wingmanHitClock <= 0) {
+        for (const shot of this.hostileShots) {
+          if (shot.life === 0) continue;
+          if (overlap(box(shot, 0.8), box(wb, 0.55))) {
+            shot.life = 0;
+            wb.hp -= shot.damage;
+            this.wingmanHitClock = 0.5;
+            break;
+          }
+        }
+      }
+      if (this.wingmanHitClock <= 0) {
+        for (const drone of this.drones) {
+          if ((drone.hp ?? 0) > 0 && overlap(box(drone, 0.62), box(wb, 0.55))) {
+            drone.hp = 0;
+            wb.hp -= 1;
+            this.wingmanHitClock = 0.5;
+            break;
+          }
+        }
+      }
+      this.hostileShots = this.hostileShots.filter((shot) => shot.life !== 0);
+      this.drones = this.drones.filter((drone) => (drone.hp ?? 0) > 0);
+      if (wb.hp <= 0) {
+        this.sayWingman(ejectWingman(this.wingman));
+        this.ring(wb.x, wb.y);
+        this.wingman = null;
+        this.wingmanDown = true;
+      }
+    }
+
     if (this.boss && this.boss.state === 'fight' && this.boss.contactClock <= 0 && overlap(box(this.boss, 0.78), box(this.player, 0.55))) {
       this.damagePlayer(1, this.player.x, this.player.y);
       this.boss.contactClock = 0.9;
@@ -3155,6 +3261,19 @@ export class Game2A {
     this.ctx.font = '12px ui-sans-serif, system-ui';
     this.ctx.fillStyle = 'rgba(216,255,232,0.7)';
     this.ctx.fillText('Drag to fly • Space pulse • B bomb • P pause', this.w / 2, this.h * 0.64);
+    const wmRect = this.wingmanToggleRect();
+    this.ctx.font = '600 12px ui-sans-serif, system-ui';
+    this.ctx.fillStyle = this.wingmanEnabled ? '#00ff00' : 'rgba(216,255,232,0.45)';
+    this.ctx.fillText(
+      this.wingmanEnabled ? 'RCK WINGMAN: ON — TAP HERE OR PRESS W FOR SOLO' : 'RCK WINGMAN: OFF — TAP HERE OR PRESS W TO FLY WITH RCK',
+      this.w / 2, wmRect.y + wmRect.h / 2 + 4,
+    );
+  }
+
+  private wingmanToggleRect(): Rect {
+    const w = Math.min(this.w - 32, 340);
+    const h = 26;
+    return { x: this.w / 2 - w / 2, y: this.h * 0.7 - h / 2, w, h };
   }
 
   private results(): void {
@@ -3245,6 +3364,7 @@ export class Game2A {
     this.drawGroundInfrastructure();
     for (const hazard of this.hazards) this.drawHazard(hazard);
     this.drawPlayer();
+    this.drawWingman();
     for (const drone of this.drones) this.drawDrone(drone);
     if (this.boss) this.drawBoss(this.boss);
     // Over the boss, not under it: the bubble is the explanation for why shots
@@ -3264,6 +3384,7 @@ export class Game2A {
     if (this.launchClock > 0) this.drawLaunchReveal();
     if (this.bossClearClock > 0) this.bossClearBanner();
     if (this.missionBannerClock > 0) this.drawMissionBanner();
+    if (this.wingmanLineClock > 0) this.drawWingmanLine();
     if (!this.bombHintShown && this.bombHintClock > 0) this.drawBombHint();
     if (this.upgradeOffer.length > 0) this.drawUpgradeChoice();
     if (this.paused) this.pause();
@@ -3389,6 +3510,60 @@ export class Game2A {
     c.arc(x, y, live * SHIELD_SWEEP_OFFSET, sweep, sweep + SHIELD_SWEEP_ARC);
     c.stroke();
     c.restore();
+  }
+
+  /** RCK's ship: the player's sprite in his own green, nose-up,
+   *  tagged so the player always knows which hull is his. */
+  private drawWingman(): void {
+    if (!this.wingman || this.wingman.mode === 'ejected') return;
+    const def = this.playerDef();
+    const wb = this.wingman.body;
+    const size = Math.max(def.draw.w, def.draw.h);
+    this.drawRimGlow(wb.x, wb.y, size, '#00ff00');
+    const drawn = this.drawFacing(def.sprite, wb.x, wb.y, def.draw.w, def.draw.h, -Math.PI / 2);
+    if (!drawn) {
+      this.ctx.save();
+      this.ctx.translate(wb.x, wb.y);
+      this.ctx.strokeStyle = '#00ff00';
+      this.ctx.fillStyle = 'rgba(0,255,0,0.15)';
+      this.ctx.beginPath();
+      this.ctx.moveTo(0, -24);
+      this.ctx.lineTo(18, 18);
+      this.ctx.lineTo(0, 10);
+      this.ctx.lineTo(-18, 18);
+      this.ctx.closePath();
+      this.ctx.fill();
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
+    this.ctx.save();
+    this.ctx.textAlign = 'center';
+    this.ctx.font = '700 9px ui-sans-serif, system-ui';
+    this.ctx.fillStyle = '#00ff00';
+    this.ctx.fillText('RCK', wb.x, wb.y - size / 2 - 6);
+    // A thin hull bar, only once he has taken damage — his state
+    // should be readable at a glance, not a second HUD to study.
+    if (wb.hp < this.wingman.maxHp) {
+      const w = 34;
+      this.ctx.fillStyle = 'rgba(0,255,0,0.25)';
+      this.ctx.fillRect(wb.x - w / 2, wb.y + size / 2 + 4, w, 3);
+      this.ctx.fillStyle = '#00ff00';
+      this.ctx.fillRect(wb.x - w / 2, wb.y + size / 2 + 4, w * Math.max(0, wb.hp / this.wingman.maxHp), 3);
+    }
+    this.ctx.restore();
+  }
+
+  /** His voice in the HUD: one line, his green, gone in seconds. */
+  private drawWingmanLine(): void {
+    if (!this.wingmanLine) return;
+    this.ctx.save();
+    this.ctx.textAlign = 'center';
+    this.ctx.font = '600 13px ui-sans-serif, system-ui';
+    this.ctx.fillStyle = '#00ff00';
+    const alpha = Math.min(1, this.wingmanLineClock / 0.8);
+    this.ctx.globalAlpha = alpha;
+    this.ctx.fillText(`RCK // ${this.wingmanLine}`, this.w / 2, this.h * 0.16);
+    this.ctx.restore();
   }
 
   private drawPlayer(): void {
@@ -5131,6 +5306,11 @@ export class Game2A {
     this.victoryPendingClock = 0;
     this.pulseHitBoss = false;
     this.playerHitClock = 0;
+    this.wingman = null;
+    this.wingmanDown = false;
+    this.wingmanHitClock = 0;
+    this.wingmanLine = '';
+    this.wingmanLineClock = 0;
     this.missionBannerClock = 0;
     this.missionBannerText = '';
     this.launchClock = 0;

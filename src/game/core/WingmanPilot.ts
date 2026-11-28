@@ -137,13 +137,24 @@ export function createWingman(
   };
 }
 
-/** Is this hostile shot or foe on a line to hurt the PLAYER soon?
- *  Simple forward projection — good enough to break for a block. */
+/** Is this hostile shot on a line to hurt the PLAYER soon?
+ *  Closest-approach test over the next ~1.1 seconds: project the
+ *  shot's path and ask whether it passes within a ship's width of
+ *  the player, early enough that breaking to the midpoint can
+ *  still matter. (First cut used a fixed 0.45s horizon and a
+ *  position window — the behavior harness showed a shot on a
+ *  perfect line to the player never tripped it, because at 0.45s
+ *  it was still 85px short. Closest approach is the right shape.) */
 function threatensPlayer(threat: WingmanThreat, player: { x: number; y: number }): boolean {
-  const t = 0.45;
-  const px = threat.x + threat.vx * t;
-  const py = threat.y + threat.vy * t;
-  return Math.abs(px - player.x) < 44 && Math.abs(py - player.y) < 44;
+  const rx = threat.x - player.x;
+  const ry = threat.y - player.y;
+  const vv = threat.vx * threat.vx + threat.vy * threat.vy;
+  if (vv < 1) return false;
+  const tStar = Math.max(0, Math.min(1.1, -(rx * threat.vx + ry * threat.vy) / vv));
+  if (tStar < 0.05) return false; // already past him
+  const cx = rx + threat.vx * tStar;
+  const cy = ry + threat.vy * tStar;
+  return Math.abs(cx) < 46 && Math.abs(cy) < 46;
 }
 
 export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number): WingmanStep {
