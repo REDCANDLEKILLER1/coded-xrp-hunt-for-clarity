@@ -3,7 +3,8 @@ import { AssetLoader } from './AssetLoader';
 import { Input } from './Input';
 import { Loop } from './Loop';
 import { SpriteRenderer } from './Sprite';
-import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, WINGMAN_BOLT_DAMAGE, type WingmanState } from './WingmanPilot';
+import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, wingmanBossDownLine, WINGMAN_BOLT_DAMAGE, type WingmanState } from './WingmanPilot';
+import { buildShipBook, createDirector, directorDecide, type DirectorState } from './RckDirector';
 import { drawBrightEnemy, drawEnemyWeapon, type EnemyWeaponVisual } from './EnemyVisuals';
 import { debugLog } from './DebugLog';
 import { sfx } from '../audio/Sfx';
@@ -606,8 +607,15 @@ export class Game2A {
   private wingman: WingmanState | null = null;
   private wingmanDown = false;
   private wingmanHitClock = 0;
-  private wingmanLine = '';
-  private wingmanLineClock = 0;
+  // The dialogue box (Michael, 2026-11-28): one line per speaker at
+  // a time, his wingman voice and his boss voice, top of the screen
+  // where it can be read without covering the fight.
+  private dialogue: { speaker: 'wingman' | 'boss'; text: string; clock: number }[] = [];
+  // RCK the director: his ship book (taught from the live registry)
+  // and his running battle plan for the enemy fleet.
+  private readonly shipBook = buildShipBook(ENEMIES);
+  private rckDirector: DirectorState = createDirector();
+  private directorCadence = 1;
   private drones: EnemyActor[] = [];
   private hazards: HazardActor[] = [];
   private hostileShots: HostileProjectile[] = [];
@@ -1650,9 +1658,38 @@ export class Game2A {
     ));
   }
 
+  private setDialogue(speaker: 'wingman' | 'boss', text: string): void {
+    this.dialogue = this.dialogue.filter((entry) => entry.speaker !== speaker);
+    this.dialogue.push({ speaker, text, clock: 4.5 });
+  }
+
   private sayWingman(line: string): void {
-    this.wingmanLine = line;
-    this.wingmanLineClock = 4.2;
+    this.setDialogue('wingman', line);
+  }
+
+  private sayBoss(line: string): void {
+    this.setDialogue('boss', line);
+  }
+
+  /**
+   * The director's pick, on the same rails the random formation
+   * picker always obeyed: only hulls this wave has unlocked, only
+   * what fits the arena room left. His cadence rides along — press
+   * tightens the spawn clock, mercy breathes it out.
+   */
+  private directorPick(room: number): string | undefined {
+    const ship = this.playerDef();
+    const decision = directorDecide(this.rckDirector, this.shipBook, {
+      wave: this.wave,
+      playerHull: Math.max(0, (this.player.hp ?? 0) / Math.max(1, ship.hp)),
+      killsThisWave: this.killedThisWave,
+      escapedThisWave: this.escapedThisWave,
+      wingmanAlive: Boolean(this.wingman && this.wingman.mode !== 'ejected'),
+      fieldCount: this.drones.length,
+    }, room, (key) => this.formationCost(key), availableEnemyKeys(ENEMIES, this.wave));
+    this.directorCadence = decision.cadence;
+    if (decision.say) this.sayBoss(decision.say);
+    return decision.key ?? undefined;
   }
 
   /**
@@ -1663,7 +1700,8 @@ export class Game2A {
    * and, once ejected, stays out until the next run (wingmanDown).
    */
   private updateWingman(dt: number): void {
-    if (this.wingmanLineClock > 0) this.wingmanLineClock = Math.max(0, this.wingmanLineClock - dt);
+    for (const entry of this.dialogue) entry.clock = Math.max(0, entry.clock - dt);
+    this.dialogue = this.dialogue.filter((entry) => entry.clock > 0);
     if (this.wingmanHitClock > 0) this.wingmanHitClock = Math.max(0, this.wingmanHitClock - dt);
     if (!this.wingmanEnabled || this.mode !== 'play' || this.wingmanDown) return;
     if (!this.wingman) {
@@ -1772,11 +1810,11 @@ export class Game2A {
     // sequence that spawn placement and enemy phase also draw from.
     if (this.droneClock <= 0) {
       const room = this.arenaEnemyCap() - this.arenaLoad();
-      const enemyKey = room > 0 ? this.pickFormation(room) : undefined;
+      const enemyKey = room > 0 ? (this.wingmanEnabled ? this.directorPick(room) : this.pickFormation(room)) : undefined;
       if (enemyKey !== undefined) {
         const def = this.enemyDef(enemyKey);
         const x = 30 + Math.random() * Math.max(1, this.w - 60);
-        this.droneClock = Math.min(def.spawnRate, spawnInterval(this.wave));
+        this.droneClock = Math.min(def.spawnRate, spawnInterval(this.wave)) * (this.wingmanEnabled ? this.directorCadence : 1);
         this.drones.push({
           x,
           y: -35,
@@ -3265,7 +3303,7 @@ export class Game2A {
     this.ctx.font = '600 12px ui-sans-serif, system-ui';
     this.ctx.fillStyle = this.wingmanEnabled ? '#00ff00' : 'rgba(216,255,232,0.45)';
     this.ctx.fillText(
-      this.wingmanEnabled ? 'RCK WINGMAN: ON — TAP HERE OR PRESS W FOR SOLO' : 'RCK WINGMAN: OFF — TAP HERE OR PRESS W TO FLY WITH RCK',
+      this.wingmanEnabled ? 'RCK IN THE GAME: ON — HE FLIES YOUR WING AND COMMANDS THE FLEET' : 'RCK IN THE GAME: OFF — TAP HERE OR PRESS W TO BRING HIM IN',
       this.w / 2, wmRect.y + wmRect.h / 2 + 4,
     );
   }
@@ -3384,7 +3422,7 @@ export class Game2A {
     if (this.launchClock > 0) this.drawLaunchReveal();
     if (this.bossClearClock > 0) this.bossClearBanner();
     if (this.missionBannerClock > 0) this.drawMissionBanner();
-    if (this.wingmanLineClock > 0) this.drawWingmanLine();
+    if (this.dialogue.length > 0) this.drawDialogueBox();
     if (!this.bombHintShown && this.bombHintClock > 0) this.drawBombHint();
     if (this.upgradeOffer.length > 0) this.drawUpgradeChoice();
     if (this.paused) this.pause();
@@ -3553,17 +3591,69 @@ export class Game2A {
     this.ctx.restore();
   }
 
-  /** His voice in the HUD: one line, his green, gone in seconds. */
-  private drawWingmanLine(): void {
-    if (!this.wingmanLine) return;
-    this.ctx.save();
-    this.ctx.textAlign = 'center';
-    this.ctx.font = '600 13px ui-sans-serif, system-ui';
-    this.ctx.fillStyle = '#00ff00';
-    const alpha = Math.min(1, this.wingmanLineClock / 0.8);
-    this.ctx.globalAlpha = alpha;
-    this.ctx.fillText(`RCK // ${this.wingmanLine}`, this.w / 2, this.h * 0.16);
-    this.ctx.restore();
+  /**
+   * The dialogue box (Michael, 2026-11-28): pinned to the top,
+   * readable at a glance, out of the fight's way. One entry per
+   * speaker — his wingman voice in green, his boss voice in the
+   * game's danger red, so whose mouth is moving is never a guess.
+   */
+  private drawDialogueBox(): void {
+    const entries = this.dialogue.filter((entry) => entry.clock > 0);
+    if (entries.length === 0) return;
+    const ctx = this.ctx;
+    const boxW = Math.min(this.w - 16, 540);
+    const boxX = (this.w - boxW) / 2;
+    const padX = 12;
+    const tagW = 86;
+    ctx.save();
+    ctx.font = '600 12.5px ui-sans-serif, system-ui';
+    // Measure first: wrap each entry's text to the space right of
+    // its speaker tag, at most two lines, so the panel is exactly
+    // as tall as what's in it.
+    const wrapped = entries.map((entry) => {
+      const maxW = boxW - padX * 2 - tagW;
+      const words = entry.text.split(' ');
+      const lines: string[] = [];
+      let line = '';
+      for (const word of words) {
+        const next = line ? `${line} ${word}` : word;
+        if (ctx.measureText(next).width > maxW && line) { lines.push(line); line = word; }
+        else line = next;
+      }
+      if (line) lines.push(line);
+      const shown = lines.slice(0, 2);
+      if (lines.length > 2) shown[1] = `${shown[1].replace(/[.…]*$/, '')}…`;
+      return { entry, lines: shown };
+    });
+    const lineH = 16;
+    const entryGap = 6;
+    let boxH = 10;
+    for (const item of wrapped) boxH += item.lines.length * lineH + entryGap;
+    boxH -= entryGap;
+    const boxY = 8;
+    ctx.fillStyle = 'rgba(2,12,6,0.66)';
+    ctx.strokeStyle = 'rgba(0,255,0,0.4)';
+    ctx.beginPath();
+    ctx.roundRect(boxX, boxY, boxW, boxH, 8);
+    ctx.fill();
+    ctx.stroke();
+    let y = boxY + 5;
+    for (const { entry, lines } of wrapped) {
+      const boss = entry.speaker === 'boss';
+      ctx.globalAlpha = Math.min(1, entry.clock / 0.6);
+      ctx.textAlign = 'left';
+      ctx.font = '800 10px ui-sans-serif, system-ui';
+      ctx.fillStyle = boss ? '#ff3355' : '#00ff00';
+      ctx.fillText(boss ? 'RCK · BOSS' : 'RCK · WINGMAN', boxX + padX, y + 11);
+      ctx.font = '600 12.5px ui-sans-serif, system-ui';
+      ctx.fillStyle = boss ? '#ffd7de' : '#d8ffe8';
+      for (const line of lines) {
+        ctx.fillText(line, boxX + padX + tagW, y + 11);
+        y += lineH;
+      }
+      y += entryGap;
+    }
+    ctx.restore();
   }
 
   private drawPlayer(): void {
@@ -4836,6 +4926,7 @@ export class Game2A {
     }
 
     this.bossClearClock = 2.4;
+    if (this.wingman && this.wingman.mode !== 'ejected') this.sayWingman(wingmanBossDownLine(this.wingman));
     if (!this.missionDirector.activeMission && this.completedBosses.size === BOSS_LADDER.length) this.victoryPendingClock = 2.4;
   }
 
@@ -5309,8 +5400,9 @@ export class Game2A {
     this.wingman = null;
     this.wingmanDown = false;
     this.wingmanHitClock = 0;
-    this.wingmanLine = '';
-    this.wingmanLineClock = 0;
+    this.dialogue = [];
+    this.rckDirector = createDirector();
+    this.directorCadence = 1;
     this.missionBannerClock = 0;
     this.missionBannerText = '';
     this.launchClock = 0;
