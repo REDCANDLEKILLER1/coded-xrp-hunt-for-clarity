@@ -210,3 +210,16 @@ wingman a voice and the boss a voice ("ha ha ha, I'm the boss").
   mothership (home). Design phase for the third post comes after
   the playtest loop closes; it lands with the mothership work,
   not inside the round-2 fix batch.
+- VISION, DEEPER (Michael, 2026-11-28 ~14:21 CT): inside the
+  ship, RCK does not stay a voice in the walls. For the interior
+  battles he takes the BODY of your current assistant — Mr
+  Zamn, or whoever holds that post at the time — and he IS that
+  crewmate: he knows who he is, where he is, what the plan is,
+  and what he has to do, because the character carries a
+  SOUL.md — the same standing-file pattern RCK himself runs on
+  (identity in a file, not in the body; the file is who they
+  are). The battle scenes may be TURN-BASED STRATEGY, and the
+  characters choose their own moves — decisions made from who
+  they are and what they have been taught, not scripted lines.
+  Design phase with the mothership work, after the playtest
+  loop; not round-2 scope.
