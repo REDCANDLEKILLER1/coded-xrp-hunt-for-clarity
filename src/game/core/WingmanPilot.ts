@@ -80,6 +80,18 @@ const ANCHOR_DY = 16;
 /** Hull fraction where he stops being brave and starts surviving. */
 const EVADE_BELOW = 0.3;
 const EVADE_UNTIL = 0.55;
+/** Field repairs while he evades — falling back IS the repair
+ *  stop. Without a heal path the evade was a one-way door: he
+ *  dropped under 30%, the return line ("Back on the wing") could
+ *  never play, and he spent the rest of every run hiding (Grok's
+ *  playtest, 2026-11-28). Repairs run only in evade and only up
+ *  to the return line — he comes back at 55%, never whole. */
+const REPAIR_RATE = 0.07;
+/** How far off his formation anchor he may slide toward his
+ *  target's column. He used to hold the anchor and fire only
+ *  when an enemy crossed it — a gunner who never steps to his
+ *  shot. The leash keeps him a wingman, not a second player. */
+const TARGET_LEASH = 80;
 /** Minimum seconds between callouts. The watchman doesn't chatter. */
 const SAY_GAP = 6;
 
@@ -163,6 +175,12 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
   const b = state.body;
   state.sayClock += dt;
 
+  // --- Field repairs (only while evading, only up to the return
+  // line, never from the grave) --------------------------------------
+  if (state.mode === 'evade' && b.hp > 0) {
+    b.hp = Math.min(state.maxHp * EVADE_UNTIL, b.hp + state.maxHp * REPAIR_RATE * dt);
+  }
+
   // --- Mode selection -------------------------------------------------
   const hull = b.hp / Math.max(1, state.maxHp);
   if (state.mode !== 'evade' && hull < EVADE_BELOW) {
@@ -186,9 +204,33 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
     state.mode = coverPoint ? 'cover' : 'formation';
   }
 
+  // --- Target discipline (chosen before movement: where he
+  // flies depends on what he's shooting) ------------------------------
+  // His target: the boss if it is up (focus — that fight is
+  // personal), else the nearest foe the player is NOT engaging,
+  // else the player's target if it is the only thing flying.
+  let target: WingmanFoe | null = null;
+  if (world.boss) {
+    target = world.boss;
+  } else {
+    let bestD: number = Number.POSITIVE_INFINITY;
+    for (const foe of world.foes) {
+      if (world.playerTarget && foe === world.playerTarget) continue;
+      const d = Math.abs(foe.x - b.x) + Math.abs(foe.y - b.y);
+      if (d < bestD) { bestD = d; target = foe; }
+    }
+    if (!target && world.playerTarget) target = world.playerTarget;
+  }
+
   // --- Movement --------------------------------------------------------
   let anchorX = world.player.x + ANCHOR_DX;
   let anchorY = world.player.y + ANCHOR_DY;
+  if (state.mode === 'formation' && target) {
+    // Step toward the shot: slide along the wing toward his
+    // target's column, leashed to the anchor so he is still
+    // flying formation — just a formation that aims.
+    anchorX += Math.max(-TARGET_LEASH, Math.min(TARGET_LEASH, target.x - anchorX));
+  }
   if (state.mode === 'cover' && coverPoint) {
     anchorX = coverPoint.x;
     anchorY = coverPoint.y;
@@ -209,22 +251,7 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
     if (state.sayClock >= SAY_GAP) out.say = pickLine(LINES.boss, state);
   }
 
-  // --- Target discipline + fire ----------------------------------------
-  // His target: the boss if it is up (focus — that fight is
-  // personal), else the nearest foe the player is NOT engaging,
-  // else the player's target if it is the only thing flying.
-  let target: WingmanFoe | null = null;
-  if (world.boss) {
-    target = world.boss;
-  } else {
-    let best: number = Number.POSITIVE_INFINITY;
-    for (const foe of world.foes) {
-      if (world.playerTarget && foe === world.playerTarget) continue;
-      const d = Math.abs(foe.x - b.x) + Math.abs(foe.y - b.y);
-      if (d < best) { best = d; target = foe; }
-    }
-    if (!target && world.playerTarget) target = world.playerTarget;
-  }
+  // --- Fire --------------------------------------------------------------
   state.fireClock -= dt;
   if (target && state.fireClock <= 0) {
     const aligned = Math.abs(target.x - b.x) < 30 && target.y < b.y + 6;

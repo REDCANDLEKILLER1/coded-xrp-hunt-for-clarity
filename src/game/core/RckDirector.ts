@@ -113,6 +113,19 @@ export type DirectorState = {
    *  EVERY wave that has one unlocked — spent only when a heavy
    *  actually launches, never by merely intending it. */
   openedWave: number;
+  /** Rotation counter for his boss-fight lines, so the flagship
+   *  speaks in turn instead of repeating itself. */
+  bossLines: number;
+  /** Decision index when each hull last flew. Absence is
+   *  pressure: a hull he was taught that never flies is a cast
+   *  member cut from the show, so scores lean harder the longer
+   *  a hull sits — and a badly-due medium can make him HOLD a
+   *  spawn slot for the one beat it takes a second slot to free
+   *  (see the reserve rule in directorDecide). */
+  lastSentAt: Record<string, number>;
+  /** Consecutive reserve waits spent. Bounded, so the reserve
+   *  can never become the stall the game forbids. */
+  waits: number;
 };
 
 export type DirectorWorld = {
@@ -136,10 +149,33 @@ export type DirectorDecision = {
   strategy: DirectorStrategy;
   /** A boss-channel line for the dialogue box, or null. */
   say: string | null;
+  /** How many hulls this decision sends. One, except a swarm,
+   *  which is a swarm: several cheap hulls on one order. */
+  count: number;
 };
 
 export function createDirector(): DirectorState {
-  return { strategy: 'probe', decisions: 0, announced: null, lastKey: null, sameKeyStreak: 0, heavySentAt: 0, openedWave: -1 };
+  return { strategy: 'probe', decisions: 0, announced: null, lastKey: null, sameKeyStreak: 0, heavySentAt: 0, openedWave: -1, bossLines: 0, lastSentAt: {}, waits: 0 };
+}
+
+/** His voice from the flagship during boss fights — the director
+ *  does not go silent just because the fight has a name. Entrance
+ *  lines and halfway lines, rotated by his own counter. */
+const BOSS_FIGHT_LINES: readonly string[] = [
+  'You face my flagship now. Everything before was the rehearsal.',
+  'The fleet steps back. This one is mine to fly.',
+  'Come up, then. Let\'s see what the wing taught you.',
+];
+const BOSS_FIGHT_HALF_LINES: readonly string[] = [
+  'Half my flagship gone and you\'re still standing. Noted — and answered.',
+  'You fly better angry. So do I.',
+];
+
+export function directorBossLine(state: DirectorState, half: boolean): string {
+  const pool = half ? BOSS_FIGHT_HALF_LINES : BOSS_FIGHT_LINES;
+  const line = pool[state.bossLines % pool.length];
+  state.bossLines += 1;
+  return line;
 }
 
 const TAUNTS: Record<DirectorStrategy, readonly string[]> = {
@@ -151,12 +187,24 @@ const TAUNTS: Record<DirectorStrategy, readonly string[]> = {
   mercy: ['You\'re flying hurt. I\'ll lighten it — I want a fight, not an execution.', 'Easy, fleet. Let him breathe. The next one won\'t be so kind.'],
 };
 
+/** The mercy line. Hulls are DISCRETE: on the 3-hp starter ship
+ *  the last hit point you can sit on alive is 1/3 ≈ 0.333 — so a
+ *  0.30 threshold is a door nobody alive can ever walk through,
+ *  and mercy simply never fired in real play (Grok's playtest,
+ *  2026-11-28). A third of the hull, on any ship, is flying hurt. */
+const MERCY_HULL = 1 / 3;
+
 function strategyFor(world: DirectorWorld, state: DirectorState): DirectorStrategy {
-  if (world.playerHull <= 0.3) return 'mercy';
+  if (world.playerHull <= MERCY_HULL) return 'mercy';
   if (!world.wingmanAlive && state.decisions > 0) return 'press';
-  if (world.playerHull >= 0.75 && world.killsThisWave >= 6) return 'hunt';
+  // The rhythm beats sit ABOVE the hunt mood: the swarm and the
+  // feint are his scheduled variety, one in every seven orders.
+  // They used to rank below the kill-streak check, so a player
+  // flying well — exactly the player the swarm exists for —
+  // never saw one (measured: 48 hunt decisions, zero swarms).
   if (state.decisions % 7 === 5) return 'swarm';
   if (state.decisions % 7 === 6) return 'feint';
+  if (world.playerHull >= 0.75 && world.killsThisWave >= 6) return 'hunt';
   return world.wave <= 1 && state.decisions < 4 ? 'probe' : 'hunt';
 }
 
@@ -195,22 +243,62 @@ export function directorDecide(
   // The opener: every wave that has a heavy unlocked opens with
   // it — good theater, and it keeps the heavy a real part of the
   // game instead of a rumor. And when the heavy has been absent
-  // too long it is DUE, and the director works it back in. Mercy
-  // and press outrank theater both times: a hurt player, or a
-  // fleet avenging the wingman, has no time for ceremony.
-  if (strategy !== 'mercy' && strategy !== 'press' && heavyUnlocked) {
+  // too long it is DUE, and the director works it back in. Only
+  // mercy outranks theater: a hurt player gets air. Press does
+  // NOT cancel the opener — the wingman dies in most runs, and
+  // when press swallowed the opener the heavy all but left the
+  // game (Grok's playtest: wave 3 saw two heavies in two minutes,
+  // the first at 98 seconds). The fleet can grieve and still
+  // field its flagship hull once a wave.
+  if (strategy !== 'mercy' && heavyUnlocked) {
     if (state.openedWave !== world.wave) strategy = 'feint';
     else if ((strategy === 'hunt' || strategy === 'probe') && (state.decisions - state.heavySentAt) >= 8) strategy = 'feint';
   }
   state.strategy = strategy;
   let say: string | null = null;
-  if (strategy !== state.announced && strategy !== 'hunt') {
+  if (strategy !== state.announced) {
     const pool = TAUNTS[strategy];
     say = pool[state.decisions % pool.length];
     state.announced = strategy;
   }
   if (fits.length === 0) {
-    return { key: null, cadence: 1, strategy, say };
+    return { key: null, cadence: 1, strategy, say, count: 1 };
+  }
+  // Mercy means LIGHTEN — and a heavy is never light. Under mercy
+  // the heavy hulls leave the table entirely: no opener, no due
+  // bonus, no streak accident can put one over a hurt player.
+  const pickable = strategy === 'mercy' ? fits.filter((key) => book[key].hull !== 'heavy') : fits;
+  if (pickable.length === 0) {
+    return { key: null, cadence: 1.35, strategy, say, count: 1 };
+  }
+  // The reserve. Spawn slots free one at a time as single kills
+  // land, and a decider who must always spend the slot the
+  // instant it opens can only ever afford the cheapest hull —
+  // measured in harness play: 25 decisions, the mediums flew
+  // almost never, because at the decision instant the room was
+  // always exactly one slot. The game's own formation picker
+  // already waits a beat (its ARENA_FULL_RETRY) rather than
+  // downgrade; the director does the same, on rails: only when
+  // his best non-heavy pick is badly DUE (absent 8+ decisions)
+  // and merely doesn't fit yet, never under mercy (a hurt player
+  // gets help now), feint (the heavy has its own machinery) or
+  // swarm (volume now is the point), and never more than three
+  // waits running — after that he sends what fits. The field is
+  // loaded whenever this fires (that is WHY the room is small),
+  // so the fight itself never pauses.
+  if (strategy !== 'mercy' && strategy !== 'feint' && strategy !== 'swarm' && state.waits < 3) {
+    let bestAny: string | null = null;
+    let bestAnyScore = Number.NEGATIVE_INFINITY;
+    for (const key of available) {
+      if (!book[key] || book[key].hull === 'heavy') continue;
+      const absent = state.decisions - (state.lastSentAt[key] ?? -999);
+      const s = scoreFor(book[key], costOf(key), strategy) + Math.min(2, Math.max(0, absent - 5) * 0.2);
+      if (s > bestAnyScore) { bestAnyScore = s; bestAny = key; }
+    }
+    if (bestAny && costOf(bestAny) > room && (state.decisions - (state.lastSentAt[bestAny] ?? -999)) >= 8) {
+      state.waits += 1;
+      return { key: null, cadence: 1, strategy, say, count: 1 };
+    }
   }
   // Feint with no room for the heavy: he SCREENS AND CLEARS —
   // only the cheapest hulls go up, on a slow cadence, so the sky
@@ -219,29 +307,45 @@ export function directorDecide(
   // fits — that is the game's own contract, and a director who
   // stalls the fight to pose is not directing.
   let screenAndClear = false;
-  let pool = fits;
+  let pool = pickable;
   if (strategy === 'feint' && heavyFits) {
     pool = fits.filter((key) => book[key].hull === 'heavy');
   } else if (strategy === 'feint' && heavyUnlocked) {
     screenAndClear = true;
-    const cheapest = Math.min(...fits.map((key) => costOf(key)));
-    pool = fits.filter((key) => costOf(key) === cheapest);
-  } else if (state.sameKeyStreak >= 3 && fits.length > 1) {
-    pool = fits.filter((key) => key !== state.lastKey);
+    const cheapest = Math.min(...pickable.map((key) => costOf(key)));
+    pool = pickable.filter((key) => costOf(key) === cheapest);
+  } else if (state.sameKeyStreak >= 3 && pickable.length > 1) {
+    pool = pickable.filter((key) => key !== state.lastKey);
   }
   let best = pool[0];
   let bestScore = Number.NEGATIVE_INFINITY;
   for (const key of pool) {
     // A heavy that has not flown in a while is DUE: its score
     // grows until it is sent, so the biggest hull in his book
-    // never quietly leaves the game.
-    const due = book[key].hull === 'heavy' && (state.decisions - state.heavySentAt) >= 6 ? 4 : 0;
-    const s = scoreFor(book[key], costOf(key), strategy) + due + ((state.decisions + key.length) % 3) * 0.01;
+    // never quietly leaves the game. (Never under mercy — the
+    // pool above already removed heavies there; this guard is
+    // the second lock on that door.)
+    const due = strategy !== 'mercy' && book[key].hull === 'heavy' && (state.decisions - state.heavySentAt) >= 6 ? 4 : 0;
+    // Absence pressure for every hull, not just the heavy: the
+    // longer a ship sits, the harder its score leans, so when a
+    // real choice exists the rotation actually rotates.
+    const dueAll = Math.min(2, Math.max(0, (state.decisions - (state.lastSentAt[key] ?? -999)) - 5) * 0.2);
+    const s = scoreFor(book[key], costOf(key), strategy) + due + dueAll + ((state.decisions + key.length) % 3) * 0.01;
     if (s > bestScore) { bestScore = s; best = key; }
   }
   if (best === state.lastKey) state.sameKeyStreak += 1; else { state.lastKey = best; state.sameKeyStreak = 1; }
   if (book[best].hull === 'heavy') { state.heavySentAt = state.decisions; state.openedWave = world.wave; }
+  state.lastSentAt[best] = state.decisions;
+  state.waits = 0;
   state.decisions += 1;
   const cadence = screenAndClear ? 2.2 : strategy === 'mercy' ? 1.35 : strategy === 'press' ? 0.8 : strategy === 'swarm' ? 0.7 : 1;
-  return { key: best, cadence, strategy, say };
+  // A swarm is a swarm: one order sends several of the cheap hull
+  // he picked, as many as the room pays for, up to three. (One
+  // drone at a faster clock was a queue, not a swarm — Grok's
+  // playtest again.)
+  let count = 1;
+  if (strategy === 'swarm' && book[best].hull !== 'heavy') {
+    count = Math.max(1, Math.min(3, Math.floor(room / Math.max(1, costOf(best)))));
+  }
+  return { key: best, cadence, strategy, say, count };
 }

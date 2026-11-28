@@ -4,7 +4,7 @@ import { Input } from './Input';
 import { Loop } from './Loop';
 import { SpriteRenderer } from './Sprite';
 import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, wingmanBossDownLine, WINGMAN_BOLT_DAMAGE, type WingmanState } from './WingmanPilot';
-import { buildShipBook, createDirector, directorDecide, type DirectorState } from './RckDirector';
+import { buildShipBook, createDirector, directorDecide, directorBossLine, type DirectorState } from './RckDirector';
 import { drawBrightEnemy, drawEnemyWeapon, type EnemyWeaponVisual } from './EnemyVisuals';
 import { debugLog } from './DebugLog';
 import { sfx } from '../audio/Sfx';
@@ -234,6 +234,11 @@ const ARENA_MAX_ENEMIES_BASE = 5;
 const ARENA_MAX_ENEMIES_CAP = 10;
 /** How soon to re-check when nothing that fits can be spawned. */
 const ARENA_FULL_RETRY = 0.35;
+/** Seconds a dialogue line holds the stage before the same
+ *  speaker may replace it. Long enough to read a taunt; short
+ *  enough that urgent lines (an eject, a boss sighting) are only
+ *  ever a beat behind. */
+const DIALOGUE_MIN_HOLD = 2.2;
 // Enemies were never able to shoot: EnemyDef had no firing fields and the only
 // hostile fire in the game came from bosses and ground turrets. Armed enemies
 // only fire while holding station or diving, never while entering or fleeing,
@@ -608,14 +613,23 @@ export class Game2A {
   private wingmanDown = false;
   private wingmanHitClock = 0;
   // The dialogue box (Michael, 2026-11-28): one line per speaker at
-  // a time, his wingman voice and his boss voice, top of the screen
-  // where it can be read without covering the fight.
-  private dialogue: { speaker: 'wingman' | 'boss'; text: string; clock: number }[] = [];
+  // a time, his wingman voice and his boss voice, below the HUD
+  // where it can be read without covering the fight. A line holds
+  // the stage for a minimum beat before the same speaker may
+  // replace it — a taunt overwritten in under a second is a line
+  // nobody read (Grok's playtest, 2026-11-28); the replacement
+  // waits in pending and takes the stage when the beat is up.
+  private dialogue: { speaker: 'wingman' | 'boss'; text: string; clock: number; age: number }[] = [];
+  private dialoguePending: Partial<Record<'wingman' | 'boss', string>> = {};
   // RCK the director: his ship book (taught from the live registry)
   // and his running battle plan for the enemy fleet.
   private readonly shipBook = buildShipBook(ENEMIES);
   private rckDirector: DirectorState = createDirector();
   private directorCadence = 1;
+  private directorCount = 1;
+  /** Set when the director's flagship has spoken its halfway
+   *  line in the current boss fight; reset at every boss spawn. */
+  private bossHalfTaunted = false;
   private drones: EnemyActor[] = [];
   private hazards: HazardActor[] = [];
   private hostileShots: HostileProjectile[] = [];
@@ -1072,6 +1086,10 @@ export class Game2A {
     this.updateRings(dt);
     if (this.bombClock > 0) this.bombClock = Math.max(0, this.bombClock - dt);
     if (this.bossClearClock > 0) this.bossClearClock = Math.max(0, this.bossClearClock - dt);
+    if (this.wingmanEnabled && !this.bossHalfTaunted && this.boss && this.boss.state === 'fight' && (this.boss.hp ?? 0) <= this.boss.maxHp / 2) {
+      this.bossHalfTaunted = true;
+      this.sayBoss(directorBossLine(this.rckDirector, true));
+    }
     if (this.missionBannerClock > 0) this.missionBannerClock = Math.max(0, this.missionBannerClock - dt);
     // The double-tap nudge only runs while it is still true and still useful:
     // in flight, with a bomb in the rack, and only until the player uses one.
@@ -1194,6 +1212,11 @@ export class Game2A {
       attackClock: BOSS_ATTACKS.aimed_volley.telegraph,
       attackAim: this.w / 2,
     };
+    // The director speaks for his flagship (Grok's playtest: his
+    // boss voice stayed silent through whole boss fights). An
+    // entrance line now, a halfway line when the fight turns.
+    this.bossHalfTaunted = false;
+    if (this.wingmanEnabled) this.sayBoss(directorBossLine(this.rckDirector, false));
   }
 
   private startRegulatoryWarship(): void {
@@ -1659,8 +1682,16 @@ export class Game2A {
   }
 
   private setDialogue(speaker: 'wingman' | 'boss', text: string): void {
+    const current = this.dialogue.find((entry) => entry.speaker === speaker);
+    if (current && current.text !== text && current.age < DIALOGUE_MIN_HOLD) {
+      // Too soon to steal the stage — hold the new line; the tick
+      // promotes it the moment the current line has had its beat.
+      this.dialoguePending[speaker] = text;
+      return;
+    }
     this.dialogue = this.dialogue.filter((entry) => entry.speaker !== speaker);
-    this.dialogue.push({ speaker, text, clock: 4.5 });
+    this.dialogue.push({ speaker, text, clock: 4.5, age: 0 });
+    delete this.dialoguePending[speaker];
   }
 
   private sayWingman(line: string): void {
@@ -1688,6 +1719,7 @@ export class Game2A {
       fieldCount: this.drones.length,
     }, room, (key) => this.formationCost(key), availableEnemyKeys(ENEMIES, this.wave));
     this.directorCadence = decision.cadence;
+    this.directorCount = decision.count;
     if (decision.say) this.sayBoss(decision.say);
     return decision.key ?? undefined;
   }
@@ -1700,7 +1732,17 @@ export class Game2A {
    * and, once ejected, stays out until the next run (wingmanDown).
    */
   private updateWingman(dt: number): void {
-    for (const entry of this.dialogue) entry.clock = Math.max(0, entry.clock - dt);
+    for (const entry of this.dialogue) {
+      entry.clock = Math.max(0, entry.clock - dt);
+      entry.age += dt;
+      const pending = this.dialoguePending[entry.speaker];
+      if (pending && (entry.age >= DIALOGUE_MIN_HOLD || entry.clock <= 0)) {
+        entry.text = pending;
+        entry.clock = 4.5;
+        entry.age = 0;
+        delete this.dialoguePending[entry.speaker];
+      }
+    }
     this.dialogue = this.dialogue.filter((entry) => entry.clock > 0);
     if (this.wingmanHitClock > 0) this.wingmanHitClock = Math.max(0, this.wingmanHitClock - dt);
     if (!this.wingmanEnabled || this.mode !== 'play' || this.wingmanDown) return;
@@ -1815,30 +1857,41 @@ export class Game2A {
         const def = this.enemyDef(enemyKey);
         const x = 30 + Math.random() * Math.max(1, this.w - 60);
         this.droneClock = Math.min(def.spawnRate, spawnInterval(this.wave)) * (this.wingmanEnabled ? this.directorCadence : 1);
-        this.drones.push({
-          x,
-          y: -35,
-          w: def.hitbox.w,
-          h: def.hitbox.h,
-          vx: 0,
-          vy: this.enemySpeed(def),
-          hp: this.enemyHp(def),
-          maxHp: this.enemyHp(def),
-          enemyKey,
-          age: 0,
-          anchorX: x,
-          phase: Math.random() * Math.PI * 2,
-          direction: Math.random() < 0.5 ? -1 : 1,
-          fireClock: 0.25 + Math.random() * 0.35,
-          stance: 'entering',
-          stationX: x,
-          stationY: this.pickStationY(),
-          stanceClock: 0,
-          patience: ENEMY_PATIENCE_MIN + Math.random() * ENEMY_PATIENCE_VARY,
-          dodgeCooldown: 0,
-          atRest: false,
-          escort: false,
-        });
+        const spawnOne = (xPos: number): void => {
+          this.drones.push({
+            x: xPos,
+            y: -35,
+            w: def.hitbox.w,
+            h: def.hitbox.h,
+            vx: 0,
+            vy: this.enemySpeed(def),
+            hp: this.enemyHp(def),
+            maxHp: this.enemyHp(def),
+            enemyKey,
+            age: 0,
+            anchorX: xPos,
+            phase: Math.random() * Math.PI * 2,
+            direction: Math.random() < 0.5 ? -1 : 1,
+            fireClock: 0.25 + Math.random() * 0.35,
+            stance: 'entering',
+            stationX: xPos,
+            stationY: this.pickStationY(),
+            stanceClock: 0,
+            patience: ENEMY_PATIENCE_MIN + Math.random() * ENEMY_PATIENCE_VARY,
+            dodgeCooldown: 0,
+            atRest: false,
+            escort: false,
+          });
+        };
+        spawnOne(x);
+        // A director swarm order sends its count on the one clock
+        // tick — several hulls shoulder to shoulder, not a queue.
+        // The count was already paid for against the room budget
+        // inside the decision, so the arena cap still holds.
+        const sends = this.wingmanEnabled ? this.directorCount : 1;
+        for (let i = 1; i < sends; i += 1) {
+          spawnOne(Math.max(30, Math.min(this.w - 30, x + (i % 2 === 0 ? 1 : -1) * 44 * Math.ceil(i / 2))));
+        }
         // A heavy arrives as a formation, not as one big ship on its own. The
         // wing is what makes the size read compositionally: small hulls beside a
         // large one give the eye the comparison, and give the player a reason to
@@ -2303,6 +2356,11 @@ export class Game2A {
       attackClock: BOSS_ATTACKS.aimed_volley.telegraph,
       attackAim: this.w / 2,
     };
+    // The director speaks for his flagship (Grok's playtest: his
+    // boss voice stayed silent through whole boss fights). An
+    // entrance line now, a halfway line when the fight turns.
+    this.bossHalfTaunted = false;
+    if (this.wingmanEnabled) this.sayBoss(directorBossLine(this.rckDirector, false));
   }
 
   /**
@@ -3592,10 +3650,14 @@ export class Game2A {
   }
 
   /**
-   * The dialogue box (Michael, 2026-11-28): pinned to the top,
-   * readable at a glance, out of the fight's way. One entry per
-   * speaker — his wingman voice in green, his boss voice in the
-   * game's danger red, so whose mouth is moving is never a guess.
+   * The dialogue box (Michael, 2026-11-28): readable at a glance,
+   * out of the fight's way. One entry per speaker — his wingman
+   * voice in green, his boss voice in the game's danger red, so
+   * whose mouth is moving is never a guess. It hangs BELOW the
+   * HUD stack (score, hull bars, boss bar, pause all live in the
+   * top ~56px) and below the strip enemies enter through — the
+   * first cut pinned it at y=8, over all of them (Grok's
+   * playtest, 2026-11-28).
    */
   private drawDialogueBox(): void {
     const entries = this.dialogue.filter((entry) => entry.clock > 0);
@@ -3630,7 +3692,7 @@ export class Game2A {
     let boxH = 10;
     for (const item of wrapped) boxH += item.lines.length * lineH + entryGap;
     boxH -= entryGap;
-    const boxY = 8;
+    const boxY = 60;
     ctx.fillStyle = 'rgba(2,12,6,0.66)';
     ctx.strokeStyle = 'rgba(0,255,0,0.4)';
     ctx.beginPath();
@@ -5401,8 +5463,11 @@ export class Game2A {
     this.wingmanDown = false;
     this.wingmanHitClock = 0;
     this.dialogue = [];
+    this.dialoguePending = {};
     this.rckDirector = createDirector();
     this.directorCadence = 1;
+    this.directorCount = 1;
+    this.bossHalfTaunted = false;
     this.missionBannerClock = 0;
     this.missionBannerText = '';
     this.launchClock = 0;

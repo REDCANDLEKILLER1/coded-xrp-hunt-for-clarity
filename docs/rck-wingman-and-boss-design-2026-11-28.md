@@ -133,3 +133,60 @@ wingman a voice and the boss a voice ("ha ha ha, I'm the boss").
   enemy fire concentrates while the player sits on i-frames).
   Real players dodge and kill his attackers — Grok's pass judges
   whether he lives long enough in human hands.
+- Entry #4 (Grok's playtest round, 2026-11-28): Grok played the
+  build headless and in a real browser and filed seven findings;
+  every one verified in code before it was touched, every fix at
+  the root in the feature, and the validator grew a deterministic
+  unit proof for each:
+  (1) Mercy could never fire on the starter ship — the 0.30 line
+  sits below the lowest living fraction of a 3-hp hull (1/3).
+  The line is now exactly 1/3, and under mercy heavies leave the
+  table entirely (no opener, no due bonus, no streak accident).
+  (2) Press cancelled the heavy opener, and since the wingman
+  dies in most runs the heavy all but left the game (wave 3: two
+  in two minutes, first at 98s). Press keeps the opener now;
+  only mercy outranks theater.
+  (3) The heavy-due bonus ignored mercy — closed by (1)'s pool.
+  (4) The wingman could never heal, so evade was a one-way door
+  and "Back on the wing" could never play. He repairs while
+  evading, up to the 55% return line, never to full.
+  (5) He held his anchor and fired only when the sky crossed his
+  column. He now steps toward his target's column on an 80px
+  leash — still formation, but a formation that aims.
+  (6) The dialogue box covered the score, hull bars, boss bar,
+  pause button and the spawn strip. It hangs below the HUD stack
+  now (y=60), and a line holds the stage for a 2.2s minimum beat
+  before its speaker may replace it (a swarm taunt was being
+  overwritten in under a second).
+  (7) Lines and modes that never played: hunt taunts were muted
+  by an announcement guard (removed — the announced-once gate is
+  the anti-spam); a swarm sent ONE drone (a decision now carries
+  a count, up to 3, paid against the room budget); the boss voice
+  stayed silent in boss fights (the director now speaks at every
+  flagship entrance and at the halfway turn, guardian fights
+  included).
+  Two more fell out of Remy's verification pass: the swarm/feint
+  rhythm beats ranked BELOW the kill-streak check, so a player
+  flying well never saw a swarm (48 hunt decisions, zero swarms)
+  — the beats now sit above the mood, below mercy and press.
+  And the slot-trickle: spawn slots free one at a time, and a
+  director who must spend each the instant it opens can only
+  ever afford the cheapest hull (probe: 25 decisions, mediums
+  almost never). He now keeps a bounded RESERVE — when his best
+  non-heavy pick is badly due (absent 8+ decisions) and merely
+  doesn't fit, he waits the game's own retry beat for a second
+  slot, at most three waits running, never under mercy, feint or
+  swarm. The field is loaded whenever it fires, so the fight
+  never pauses; absence pressure (+score the longer a hull sits)
+  backs it up when a real choice exists.
+  Entry #3 is CLOSED by Grok's browser pass: the "freeze" is the
+  level-up card waiting for a pick — the game pauses by design.
+  The same truth explained this validator's own flaky stretches:
+  the harness pilot now picks the card like a player, and
+  decision counts per run went from ~25 to 55-80.
+  Grok's open items at this entry: WASD/arrow keys did not move
+  his ship in browser play (mouse drag did) — he is checking the
+  key-handling code himself before calling it a bug; the wingman
+  fell back ~7s into wave 1 under lag-deaths (his repair loop
+  above changes that shape; his scripted real-time pilot's full
+  runs are the judge); dialogue at phone size is his next check.

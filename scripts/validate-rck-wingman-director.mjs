@@ -18,13 +18,24 @@
 //   - the boss voice uses the same dialogue box;
 //   - two simulated minutes throw no runtime error.
 //
-// Known harness edge (found 2026-11-28, pre-existing, solo mode
-// included): on long high-score runs the stubbed-clock world
-// freezes (master clock reads 0.0) — a wall every validator-style
-// harness hits, not a defect of this mode. Real-browser play is
-// the lane that can judge whether anything like it exists in the
-// shipped game. This script therefore asserts on the wave 3-4
-// stretch it can honestly reach.
+// The "freeze" question is CLOSED (Grok's playtest, 2026-11-28):
+// what long harness runs stall on is the level-up card waiting
+// for a pick the harness never makes — the game is paused by
+// design, not frozen. This script asserts on the wave 3-4 stretch
+// it can honestly reach, and unit-proves the playtest fixes
+// below the loop pass:
+//
+//   - mercy is REACHABLE on a discrete hull (1/3, not 0.30) and
+//     never fields a heavy, however due one is;
+//   - press (wingman down) still gets its per-wave heavy opener;
+//   - hunt taunts actually speak (they were muted by a guard);
+//   - a swarm decision sends a count, not a single hull;
+//   - the wingman repairs while evading and RETURNS to the wing
+//     ("Back on the wing" is a line that can play now), and he
+//     steps toward his target's column instead of waiting for
+//     the sky to cross his gun;
+//   - a dialogue line holds the stage for its minimum beat
+//     before the same speaker may replace it.
 
 import { build } from 'esbuild';
 
@@ -81,6 +92,22 @@ try {
       // The heavy's door is a cleared formation — a passive
       // drifter almost never opens it, which made this check
       // measure the pilot instead of the director.
+      // The score is PINNED at the stretch target each frame:
+      // waves are score-derived, and a harness pilot kills at a
+      // superhuman rate — unpinned, the run churned waves 3→10
+      // in 80 seconds, every wave change forcing a fresh heavy
+      // opener, and the check ended up measuring wave churn
+      // instead of the wave 3-4 director it claims to measure.
+      // A human wave lasts minutes; this stretch holds one wave
+      // still and watches the director work inside it.
+      g.score = score;
+      // A real player PICKS the level-up card. The harness used
+      // to leave it open — and the game waits on the pick by
+      // design, so whole stretches ran frozen on the card (this
+      // is also Grok's "freeze" verdict from real play: the card,
+      // waiting). Picking it is what makes the stretch a stretch
+      // of PLAY instead of a portrait of a menu.
+      if (g.upgradeOffer.length > 0) g.applyUpgrade(g.upgradeOffer[0]);
       const target = g.drones.reduce((lowest, d) => (lowest === null || d.y > lowest.y ? d : lowest), null);
       g.player.x = target ? target.x : 60 + (Math.sin(t * 0.9) * 0.5 + 0.5) * (393 - 120);
       g.player.y = 600 + Math.sin(t * 0.5) * 40;
@@ -109,6 +136,132 @@ check(bossLineSeen, 'the boss voice never used the dialogue box');
 check(g.rckDirector.decisions >= 10, `the director barely directed (${g.rckDirector.decisions} decisions)`);
 check(stretchKeys.size >= 3, `the director flew a one-ship fleet: [${[...stretchKeys].join(', ')}]`);
 check(whaleInStretch, 'the heavy (whale_scout) never flew in the wave 3-4 stretch — the director is starving a ship he was taught');
+
+// ---- Unit pass: Grok's playtest findings, proven at the root ----
+// The director and the pilot are pure modules; their defects were
+// arithmetic and priority bugs, so they get arithmetic proofs.
+const { buildShipBook, createDirector, directorDecide } = await load('src/game/core/RckDirector.ts');
+const { createWingman, stepWingman } = await load('src/game/core/WingmanPilot.ts');
+const { ENEMIES } = await load('src/game/content/registry.ts');
+const { availableEnemyKeys } = await load('src/game/content/WaveDirector.ts');
+const book = buildShipBook(ENEMIES);
+// Mirrors Game2A.formationCost for the four fleet hulls (light 1,
+// medium 2, heavy 4 + a two-light wing at 1 each = 6).
+const COST = { regulator_drone: 1, fog_raider: 2, rug_fighter: 2, whale_scout: 6 };
+const costOf = (key) => COST[key] ?? 1;
+const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedThisWave: 0, wingmanAlive: true, fieldCount: 2, ...over });
+
+// Mercy reachable on the starter ship's last hit point (1/3).
+{
+  const d = directorDecide(createDirector(), book, world({ playerHull: 1 / 3 }), 10, costOf, availableEnemyKeys(ENEMIES, 4));
+  check(d.strategy === 'mercy', `mercy did not fire at hull 1/3 (got ${d.strategy}) — the 0.30 line is unreachable on a 3-hp ship`);
+}
+// Mercy never fields a heavy, even a due one.
+{
+  const s = createDirector();
+  let heavyUnderMercy = false;
+  let spoke = 0;
+  for (let i = 0; i < 40; i += 1) {
+    const d = directorDecide(s, book, world({ playerHull: 0.2 }), 10, costOf, availableEnemyKeys(ENEMIES, 4));
+    if (d.key && book[d.key].hull === 'heavy') heavyUnderMercy = true;
+    if (d.key) spoke += 1;
+  }
+  check(!heavyUnderMercy, 'a heavy launched under mercy — lighten means lighten');
+  check(spoke >= 20, `mercy stalled the sky (${spoke}/40 decisions sent) — lightening is not stopping`);
+}
+// Press keeps the per-wave heavy opener.
+{
+  const d = directorDecide(createDirector(), book, world({ wingmanAlive: false, wave: 3 }), 10, costOf, availableEnemyKeys(ENEMIES, 3));
+  check(d.key === 'whale_scout', `press lost its heavy opener (first pick was ${d.key}) — the wingman dies most runs, and the heavy left the game with him`);
+}
+// Hunt taunts speak.
+{
+  const d = directorDecide(createDirector(), book, world({ wave: 2, killsThisWave: 8 }), 6, costOf, availableEnemyKeys(ENEMIES, 2));
+  check(d.strategy === 'hunt' && typeof d.say === 'string' && d.say.length > 0, 'the hunt taunt never spoke — the announcement guard muted a whole strategy');
+}
+// A swarm sends a count.
+{
+  const s = createDirector();
+  let swarm = null;
+  for (let i = 0; i < 6; i += 1) {
+    const d = directorDecide(s, book, world({ wave: 1 }), 6, costOf, availableEnemyKeys(ENEMIES, 1));
+    if (d.strategy === 'swarm') swarm = d;
+  }
+  check(swarm !== null && swarm.count >= 2, `the swarm sent a single hull (count ${swarm && swarm.count}) — a queue at a faster clock is not a swarm`);
+}
+// The reserve: a badly-due medium makes him hold the slot a
+// beat instead of spending it on the only thing that fits.
+{
+  const s = createDirector();
+  s.decisions = 22; // strategyFor default lane (hunt), off the swarm/feint cycle beats
+  s.openedWave = 4; // this wave's heavy opener already spent
+  s.heavySentAt = 22; // the heavy just flew — not due, not the reserve's business
+  s.lastSentAt = { whale_scout: 22, regulator_drone: 21 }; // mediums never sent — badly due
+  const waited = directorDecide(s, book, world({ wave: 4 }), 1, costOf, availableEnemyKeys(ENEMIES, 4));
+  check(waited.key === null, `the director spent a one-slot room on a drone while a medium was badly due (sent ${waited.key}) — the slot-trickle starves every hull but the cheapest`);
+  let launched = null;
+  for (let i = 0; i < 3 && !launched; i += 1) {
+    const d = directorDecide(s, book, world({ wave: 4 }), 2, costOf, availableEnemyKeys(ENEMIES, 4));
+    if (d.key && book[d.key].hull === 'medium') launched = d.key;
+  }
+  check(launched !== null, 'when the second slot freed, the due medium still did not launch — the reserve holds for nothing');
+}
+// The rotation: given room to choose, every taught hull flies.
+// The director is deterministic, so this is an exact proof, not
+// a sample — the guarantee the in-loop variety check points at.
+{
+  const s = createDirector();
+  const flown = new Set();
+  for (let i = 0; i < 48; i += 1) {
+    const d = directorDecide(s, book, world({ wave: 4, killsThisWave: 8 }), 8, costOf, availableEnemyKeys(ENEMIES, 4));
+    if (d.key) flown.add(d.key);
+  }
+  for (const key of ['regulator_drone', 'fog_raider', 'whale_scout', 'rug_fighter']) {
+    check(flown.has(key), `the rotation never flew ${key} in 48 decisions with room to choose — a taught hull is being cut from the show`);
+  }
+}
+// The wingman repairs in evade and returns to the wing.
+{
+  const wm = createWingman({ x: 200, y: 600 }, { w: 26, h: 26 }, 10);
+  wm.body.hp = 1; // 10% — deep damage, the common focus-fire case
+  const w = { player: { x: 200, y: 600, hp: 3 }, playerTarget: null, boss: null, foes: [], hostile: [], width: 393, laneTop: 60, laneBottom: 700 };
+  let returned = false;
+  let backLine = false;
+  for (let i = 0; i < 60 * 14; i += 1) {
+    const step = stepWingman(wm, w, 1 / 60);
+    if (step.say === 'Back on the wing.') backLine = true;
+    if (wm.mode === 'formation' && wm.body.hp >= 5.4) { returned = true; break; }
+  }
+  check(returned, `the wingman never returned from evade (mode ${wm.mode}, hp ${wm.body.hp.toFixed(1)}) — evade was a one-way door`);
+  check(backLine, 'the "Back on the wing" line never played on his return');
+}
+// The wingman steps toward his target's column and fires.
+{
+  const wm = createWingman({ x: 200, y: 600 }, { w: 26, h: 26 }, 10);
+  const foe = { x: 230, y: 300, w: 26, h: 26, hp: 3 };
+  const w = { player: { x: 200, y: 600, hp: 3 }, playerTarget: null, boss: null, foes: [foe], hostile: [], width: 393, laneTop: 60, laneBottom: 700 };
+  let fired = false;
+  for (let i = 0; i < 60 * 3; i += 1) {
+    const step = stepWingman(wm, w, 1 / 60);
+    if (step.fire) fired = true;
+  }
+  check(wm.body.x > 190, `the wingman held his anchor instead of stepping to the shot (x ${wm.body.x.toFixed(0)} vs anchor 142)`);
+  check(fired, 'the wingman never fired at a foe 88px off his anchor — his gun only spoke when the sky crossed it');
+}
+// A dialogue line holds its beat before its speaker replaces it.
+{
+  const g2 = new Game2A(stubCanvas());
+  g2.deployTestMode();
+  g2.reset();
+  g2.setDialogue('boss', 'LINE ONE');
+  g2.setDialogue('boss', 'LINE TWO');
+  for (let i = 0; i < 30; i += 1) g2.updateWingman(1 / 60);
+  const early = g2.dialogue.find((e) => e.speaker === 'boss');
+  check(early && early.text === 'LINE ONE', `a taunt was overwritten inside its first beat (showing "${early && early.text}")`);
+  for (let i = 0; i < 60 * 2; i += 1) g2.updateWingman(1 / 60);
+  const later = g2.dialogue.find((e) => e.speaker === 'boss');
+  check(later && later.text === 'LINE TWO', `the held line never took the stage (showing "${later && later.text}")`);
+}
 
 if (failures.length) {
   console.error('rck-wingman-director: FAIL');
