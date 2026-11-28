@@ -7,6 +7,8 @@ Date: 2026-11-28 (America/Chicago). Author: Grok.
 Severity: **S1** = breaks an explicit promise of the design / player-visible bug on the common path.
 **S2** = works but feels wrong. **S3** = polish / dead code.
 
+> **Michael's decision (Nov 28, 2026, 4:36 PM CT):** RCK's director should run the **campaign acts**, not just solo/arcade (currently skipped at `Game2A.ts:1045-1062`). Michael would rather **drop arcade mode entirely**. Remy: treat director-in-campaign as a priority item and plan arcade's removal (confirm scope with Michael before deleting it).
+
 ## Re-play round 2 — tested `3147db7` (Remy's round-1 fixes) — READ THIS FIRST
 
 **Commit tested:** `3147db7` (tip of `muse/rck-wingman-boss`; `96bed71` fixes + packet note). Fetched at 2:12 PM CT; nothing newer.
