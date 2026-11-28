@@ -52,6 +52,11 @@ check(armed.length >= 4, `only ${armed.length} armed enemies -- this check would
 const g = new Game2A(stubCanvas());
 g.deployTestMode();
 g.reset();
+// Stand past the wave-1 opening grace: by design (Grok's game-feel
+// verdict) every gun in the game holds fire for the first seconds of
+// a run, and this validator proves gun mechanics, not the grace.
+// The grace itself is proven in validate-rck-wingman-director.mjs.
+g.runClock = 999;
 g.player.x = 196;
 g.player.y = 700;
 

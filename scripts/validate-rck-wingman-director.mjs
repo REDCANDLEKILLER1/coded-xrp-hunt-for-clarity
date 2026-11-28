@@ -371,6 +371,74 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   check(!mercyKeys.includes('whale_scout'), `a pressure whale launched over a 1-hp player during a boss fight: [${mercyKeys.join(', ')}] — mercy stops at the boss door no longer`);
 }
 
+// ---- Feel batch (Grok's game-feel verdict, Michael's go) ----
+// The chain: kills close together raise the multiplier, a
+// lull breaks it, milestones are marked.
+{
+  const { createChain, chainKill, chainTick } = await load('src/game/core/Chain.ts');
+  const c = createChain();
+  let r = chainKill(c);
+  check(r.mult === 1 && r.milestone === null, 'the first kill of a chain paid above x1');
+  chainKill(c); chainKill(c);
+  r = chainKill(c);
+  check(r.mult === 2, `four chained kills should pay x2 (got x${r.mult})`);
+  for (let i = 0; i < 4; i += 1) r = chainKill(c);
+  check(r.mult === 3 && r.milestone === 3, `eight chained kills should reach the x3 milestone (got x${r.mult}, milestone ${r.milestone})`);
+  check(chainTick(c, 1.4) === 0 && c.mult === 3, 'the chain broke inside its own window');
+  check(chainTick(c, 0.2) === 3 && c.mult === 1 && c.count === 0, 'the chain survived a lull — the risk half of risk-for-reward is missing');
+}
+// The evade rework: fallbacks are SHORT (repairs at the new
+// rate), a return is protected by a grace, and only a
+// near-death hull may bail inside that grace.
+{
+  const wm = createWingman({ x: 200, y: 600 }, { w: 26, h: 26 }, 10);
+  const w = { player: { x: 200, y: 600, hp: 3 }, playerTarget: null, boss: null, foes: [], hostile: [], width: 393, laneTop: 60, laneBottom: 700 };
+  wm.body.hp = 2.5;
+  stepWingman(wm, w, 1 / 60);
+  check(wm.mode === 'evade', 'the wingman did not fall back at a quarter hull');
+  let evadeSeconds = 0;
+  while (wm.mode === 'evade' && evadeSeconds < 6) { stepWingman(wm, w, 1 / 60); evadeSeconds += 1 / 60; }
+  check(wm.mode === 'formation' && evadeSeconds < 2.6, `a fallback lasted ${evadeSeconds.toFixed(1)}s — at the old repair rate it was ~4.3s; retreats should be short`);
+  check(wm.burst > 0 && wm.returnGrace > 0, 'the return carried no burst and no grace — the comeback moment is missing');
+  wm.body.hp = 2;
+  stepWingman(wm, w, 1 / 60);
+  check(wm.mode === 'formation', 'the wingman bailed again inside his return grace at 20% hull — bounce, not survivor');
+  wm.body.hp = 1;
+  stepWingman(wm, w, 1 / 60);
+  check(wm.mode === 'evade', 'a near-death wingman refused to bail inside the grace — the desperate door is shut');
+}
+// The opening grace: a parked player takes NO fire during
+// wave 1's first seconds — then the guns come live and the
+// same parked player starts getting hit.
+{
+  const g5 = new Game2A(stubCanvas());
+  g5.deployTestMode();
+  g5.reset();
+  g5.completedBosses = new Set(Object.keys(BOSSES));
+  const fullHp = g5.player.hp;
+  let graceClean = true;
+  let hitAfterGrace = false;
+  for (let frame = 0; frame < 60 * 30; frame += 1) {
+    g5.score = 0;
+    if (g5.upgradeOffer.length > 0) g5.applyUpgrade(g5.upgradeOffer[0]);
+    g5.player.x = 200;
+    g5.player.y = 600;
+    g5.update(1 / 60);
+    if (frame < 60 * 18 && g5.player.hp < fullHp) graceClean = false;
+    if (frame >= 60 * 18 && g5.player.hp < fullHp) hitAfterGrace = true;
+  }
+  check(graceClean, 'the parked player took damage during the opening grace — wave 1 still opens with live guns');
+  check(hitAfterGrace, 'the parked player was never hit after the grace ended — the guns never came live');
+}
+// Kill score runs through the chain in the real game object.
+{
+  const g6 = new Game2A(stubCanvas());
+  g6.deployTestMode();
+  g6.reset();
+  const pays = [g6.chainKillScore(100), g6.chainKillScore(100), g6.chainKillScore(100), g6.chainKillScore(100)];
+  check(pays.join(',') === '100,100,100,200', `kill score did not run through the chain (paid ${pays.join(',')})`);
+}
+
 if (failures.length) {
   console.error('rck-wingman-director: FAIL');
   for (const failure of failures) console.error(`  - ${failure}`);

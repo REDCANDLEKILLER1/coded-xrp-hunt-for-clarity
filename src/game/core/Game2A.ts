@@ -5,6 +5,7 @@ import { Loop } from './Loop';
 import { SpriteRenderer } from './Sprite';
 import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, wingmanBossDownLine, WINGMAN_BOLT_DAMAGE, type WingmanState } from './WingmanPilot';
 import { buildShipBook, createDirector, directorDecide, directorBossLine, type DirectorDecision, type DirectorState } from './RckDirector';
+import { createChain, chainKill, chainTick, type ChainState } from './Chain';
 import { drawBrightEnemy, drawEnemyWeapon, type EnemyWeaponVisual } from './EnemyVisuals';
 import { debugLog } from './DebugLog';
 import { sfx } from '../audio/Sfx';
@@ -573,6 +574,9 @@ const BOSS_PRESSURE_CAP = 5;
  *  score has earned more than one wave at once (see the wave
  *  clock in updateDrones). */
 const WAVE_STEP_SECONDS = 6;
+/** The opening grace: seconds at the start of wave 1 where
+ *  drones fly but hold fire (see enemyFire). */
+const OPENING_GRACE_SECONDS = 18;
 /** Warship hangar launches: engine phase, then faster once the hangar is up. */
 const WARSHIP_LAUNCH_INTERVAL = 4.2;
 const WARSHIP_LAUNCH_FAST = 2.6;
@@ -629,6 +633,13 @@ export class Game2A {
   // and his running battle plan for the enemy fleet.
   private readonly shipBook = buildShipBook(ENEMIES);
   private rckDirector: DirectorState = createDirector();
+  /** The kill chain — the scoring loop (see Chain.ts). */
+  private chain: ChainState = createChain();
+  /** Seconds of play since the run started; drives the wave-1
+   *  opening grace in enemyFire. */
+  private runClock = 0;
+  private graceLineSaid = false;
+  private wingmanSmokeClock = 0;
   private directorCadence = 1;
   private directorCount = 1;
   /** Set when the director's flagship has spoken its halfway
@@ -1078,6 +1089,19 @@ export class Game2A {
         this.updateDrones(dt);
         this.updateHazards(dt);
       }
+    }
+
+    // Run-level clocks, once per play frame in every mode: the
+    // opening grace timer, and the chain — which breaks here,
+    // in the open, where both of RCK's voices can mark it.
+    this.runClock += dt;
+    const lostMult = chainTick(this.chain, dt);
+    if (lostMult >= 5 && this.wingmanEnabled) {
+      this.sayBoss('There it goes. Momentum is a loan, pilot.');
+    }
+    if (this.wave === 1 && !this.graceLineSaid && this.runClock >= OPENING_GRACE_SECONDS) {
+      this.graceLineSaid = true;
+      if (this.wingmanEnabled) this.sayWingman('Guns are live — keep moving!');
     }
 
     this.updateCombatLifecycle(dt);
@@ -1743,6 +1767,26 @@ export class Game2A {
   }
 
   /**
+   * Pay a kill through the chain: the kill feeds the chain,
+   * the chain sets the price. Milestones get a voice — his
+   * wingman cheers the climb, his commander answers it — and
+   * only in the directed mode; the chain itself scores in
+   * every mode. XP is NOT multiplied (it is awarded on base
+   * score at the kill sites): the chain is a score chase,
+   * not a progression accelerator.
+   */
+  private chainKillScore(base: number): number {
+    const { mult, milestone } = chainKill(this.chain);
+    if (this.wingmanEnabled && milestone !== null) {
+      if (milestone === 3) this.sayWingman('x3 — keep it rolling!');
+      else if (milestone === 5) this.sayWingman("x5 — now you're flying!");
+      else if (milestone === 8) this.sayBoss("He's getting cocky. End it.");
+      else if (milestone === 10) this.sayBoss('x10. Nobody holds that. Nobody.');
+    }
+    return base * mult;
+  }
+
+  /**
    * RCK's wingman, stepped once per play frame. All decisions live
    * in WingmanPilot; this hook only feeds it the world, spawns his
    * bolts into the same stream the player's guns use, and shows
@@ -1782,6 +1826,15 @@ export class Game2A {
       laneBottom: lane.bottom,
     }, dt);
     if (step.say) this.sayWingman(step.say);
+    // A limping ship trails sparks — the player should SEE the
+    // fallback, not just hear about it.
+    if (wm.mode === 'evade') {
+      this.wingmanSmokeClock -= dt;
+      if (this.wingmanSmokeClock <= 0) {
+        this.spawnDebris(wm.body.x, wm.body.y);
+        this.wingmanSmokeClock = 0.12;
+      }
+    }
     if (step.fire) {
       const weapon = this.currentWeapon();
       const projectile = this.projectileDef(weapon.projectileKey);
@@ -2039,6 +2092,14 @@ export class Game2A {
   /** An armed enemy shoots at the player while it is holding or diving. */
   private enemyFire(drone: EnemyActor, def: EnemyDef, dt: number): void {
     if (!def.fireRate || !def.projectileSpeed) return;
+    // The opening grace (Grok's game-feel verdict): the great
+    // shooters are generous early — their first seconds teach
+    // power and movement, and the first death should feel like
+    // the player's fault. Wave 1 used to kill a player who
+    // hadn't learned to move in 6-8 seconds. So for the first
+    // seconds of a run the fleet flies and menaces but holds
+    // fire entirely; the guns come live together, announced.
+    if (this.wave === 1 && this.runClock < OPENING_GRACE_SECONDS) return;
     drone.fireClock -= dt;
     if (drone.fireClock > 0) return;
     const tactics = ENEMY_TACTICS[def.behavior];
@@ -2281,19 +2342,25 @@ export class Game2A {
   }
 
   private moveHazards(dt: number): void {
+    // The opening grace covers ground fire too: a turret does
+    // not get to teach a different lesson than the fleet does.
+    // Its state machine simply holds at idle until the grace
+    // ends — no tells, no beams, no rounds.
+    const openingGrace = this.wave === 1 && this.runClock < OPENING_GRACE_SECONDS;
     let activeGround=this.hazards.filter(groundAttacking).length;
     for (const hazard of this.hazards) {
       const hazardDef = this.hazardDef(hazard.hazardKey);
       hazard.y += hazard.vy * dt;
       if(hazard.ground){
         const wasActive=groundAttacking(hazard);
-        for(const shot of tickGround(hazard,dt,this.player,this.h,activeGround<2)){
+        for(const shot of openingGrace ? [] : tickGround(hazard,dt,this.player,this.h,activeGround<2)){
           this.hostileShots.push({...groundMuzzle(hazard),w:shot.size,h:shot.size,vx:Math.cos(shot.angle)*shot.speed,vy:Math.sin(shot.angle)*shot.speed,
             damage:shot.damage,color:'#ff3030',projectileKey:shot.key,size:shot.size,homing:shot.homing,track:shot.track,interceptible:shot.interceptible,groundGroup:hazard.ground.group});
         }
         activeGround+=Number(groundAttacking(hazard))-Number(wasActive);continue;
       }
       if (!hazardDef.fires) continue;
+      if (openingGrace) continue;
       hazard.fireClock -= dt;
       // The firing window used a fixed 96px bottom margin, which on a short
       // landscape screen left almost no band in which a turret could shoot.
@@ -4600,7 +4667,7 @@ export class Game2A {
     this.ctx.textAlign = 'left';
     this.ctx.fillStyle = 'rgba(216,255,232,0.9)';
     this.ctx.font = '800 11px ui-sans-serif, system-ui';
-    this.ctx.fillText(`SCORE ${this.score}`, 14, 15);
+    this.ctx.fillText(this.chain.mult > 1 ? `SCORE ${this.score}  CHAIN x${this.chain.mult}` : `SCORE ${this.score}`, 14, 15);
 
     // Health, then shield, then XP -- three 3px bars stacked under the score.
     // Shield only takes a row when the hull actually has one.
@@ -5002,7 +5069,7 @@ export class Game2A {
     const guardian = guardianPlanFor(this.missionDirector.currentAct?.key);
     const missionGuardian = guardian && guardian.bossKey === boss.bossKey ? guardian : null;
     this.completedBosses.add(boss.bossKey);
-    this.score += def.score;
+    this.score += this.chainKillScore(def.score);
     this.special = 100;
     // A boss is worth a free pick. Killing one used to hand over score and a
     // hull point and nothing you could choose, which made the biggest fight in
@@ -5132,7 +5199,7 @@ export class Game2A {
       if (this.screenClock === 0 && this.boss) this.endScreen(this.boss, false);
     }
     const def = this.enemyDef(drone.enemyKey);
-    this.score += def.score;
+    this.score += this.chainKillScore(def.score);
     this.killedThisWave += 1;
     this.special = Math.min(100, this.special + 8 * this.pulsePower);
     this.kills += 1;
@@ -5528,6 +5595,9 @@ export class Game2A {
     this.dialogue = [];
     this.dialoguePending = {};
     this.rckDirector = createDirector();
+    this.chain = createChain();
+    this.runClock = 0;
+    this.graceLineSaid = false;
     this.directorCadence = 1;
     this.directorCount = 1;
     this.bossHalfTaunted = false;

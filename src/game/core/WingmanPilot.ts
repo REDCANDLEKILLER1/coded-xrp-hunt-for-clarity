@@ -57,6 +57,15 @@ export type WingmanState = {
   lastLine: string | null;
   bossSeen: boolean;
   coverThanks: boolean;
+  /** Seconds after a return during which he will not fall back
+   *  again unless he is nearly dead — he just came back; a
+   *  wingman who bounces in and out reads as a coward, not a
+   *  survivor (Grok's game-feel verdict, 2026-11-28). */
+  returnGrace: number;
+  /** Seconds of comeback burst left: double fire rate on the
+   *  return, so coming back is a moment that clears a lane
+   *  instead of a quiet reappearance. */
+  burst: number;
 };
 
 export type WingmanStep = {
@@ -85,8 +94,19 @@ const EVADE_UNTIL = 0.55;
  *  dropped under 30%, the return line ("Back on the wing") could
  *  never play, and he spent the rest of every run hiding (Grok's
  *  playtest, 2026-11-28). Repairs run only in evade and only up
- *  to the return line — he comes back at 55%, never whole. */
-const REPAIR_RATE = 0.07;
+ *  to the return line — he comes back at 55%, never whole. The
+ *  rate doubled in the feel pass: at 0.07 a single fallback ate
+ *  ~3.6 s and he spent a quarter to half of every run hiding;
+ *  retreats should be short, rare and dramatic (Grok's
+ *  game-feel verdict), and the return grace below keeps them
+ *  rare. */
+const REPAIR_RATE = 0.16;
+/** After a return he stays in the fight this long before he
+ *  may fall back again (a near-death hull still bails). */
+const RETURN_GRACE = 4;
+const DESPERATE_HULL = 0.12;
+/** The comeback burst: seconds of double fire rate on return. */
+const BURST_SECONDS = 2.5;
 /** How far off his formation anchor he may slide toward his
  *  target's column. He used to hold the anchor and fire only
  *  when an enemy crossed it — a gunner who never steps to his
@@ -146,6 +166,8 @@ export function createWingman(
     lastLine: null,
     bossSeen: false,
     coverThanks: false,
+    returnGrace: 0,
+    burst: 0,
   };
 }
 
@@ -182,13 +204,24 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
   }
 
   // --- Mode selection -------------------------------------------------
+  state.returnGrace = Math.max(0, state.returnGrace - dt);
+  state.burst = Math.max(0, state.burst - dt);
   const hull = b.hp / Math.max(1, state.maxHp);
-  if (state.mode !== 'evade' && hull < EVADE_BELOW) {
+  if (state.mode !== 'evade' && hull < EVADE_BELOW && (state.returnGrace <= 0 || hull < DESPERATE_HULL)) {
     state.mode = 'evade';
     if (state.sayClock >= SAY_GAP) out.say = pickLine(LINES.lowHull, state);
   } else if (state.mode === 'evade' && hull >= EVADE_UNTIL) {
     state.mode = 'formation';
-    if (state.sayClock >= SAY_GAP) out.say = pickLine(LINES.recovered, state);
+    state.returnGrace = RETURN_GRACE;
+    state.burst = BURST_SECONDS;
+    // The return line is a promised beat, not chatter: it is
+    // NOT hostage to the quiet rule. At the old slow repair
+    // rate the timing happened to clear the gap; at the feel
+    // pass's faster rate he came back inside it and the line
+    // silently never played (the validator caught the
+    // regression). Game2A's dialogue queue holds the line
+    // until the stage is free, so speaking here is safe.
+    out.say = pickLine(LINES.recovered, state);
   }
   let coverPoint: { x: number; y: number } | null = null;
   if (state.mode !== 'evade') {
@@ -278,7 +311,10 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
     if (aligned && inRange) {
       out.fire = true;
       out.muzzle = { x: b.x, y: b.y - 24 };
-      state.fireClock = WINGMAN_FIRE_RATE;
+      // The comeback burst: for a few seconds after a return
+      // his gun runs at double rate — the lane-clearing moment
+      // the return line promises.
+      state.fireClock = WINGMAN_FIRE_RATE * (state.burst > 0 ? 0.5 : 1);
     } else {
       state.fireClock = Math.min(state.fireClock, 0.05);
     }

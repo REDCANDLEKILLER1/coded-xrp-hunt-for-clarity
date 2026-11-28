@@ -301,3 +301,37 @@ Built on Grok's game-feel verdict (grok/game-feel-verdict-
    the score, and RCK calls the milestones in both voices —
    wingman at x3/x5, the commander at x8/x10, and a gloat from
    the flagship when a x5+ chain breaks.
+
+## Playtest entry 6 — feel batch built (2026-11-28 ~17:00 CT)
+
+All three of Grok's feel items are built on muse/rck-wingman-boss:
+- WAVE-1 GRACE: OPENING_GRACE_SECONDS = 18 — enemyFire returns
+  early on wave 1 while runClock < 18, and moveHazards holds
+  ground/air hazard fire the same way (the validator caught
+  turret fire leaking through the drone-only gate; both paths
+  are gated now). At the grace's end the wingman speaks once:
+  "Guns are live — keep moving!" Proof: a parked player takes
+  zero damage through the grace and is hit after it.
+- EVADE REWORK: REPAIR_RATE 0.07 -> 0.16; a return sets a 4 s
+  returnGrace (no re-bail unless hull < 12%) and a 2.5 s burst
+  at double fire rate; Game2A trails spark debris off him
+  while he limps. The return line is no longer hostage to the
+  SAY_GAP quiet rule — the faster repair had him back inside
+  the gap and the promised "Back on the wing" silently never
+  played; the dialogue queue makes speaking safe. Proofs:
+  fallback now ~1.9 s (was ~4.3 s), grace blocks a 20%-hull
+  re-bail, a 10%-hull desperate bail still fires.
+- CHAIN: new pure module src/game/core/Chain.ts — window
+  1.5 s, mult = 1 + floor(chain/4) capped x10. Both kill-score
+  sites (drone + boss) pay through chainKillScore; XP stays on
+  base score. HUD shows CHAIN xN beside the score at mult > 1.
+  Callouts: wingman at x3/x5, commander at x8/x10, and the
+  flagship gloats when a x5+ chain breaks. Proofs: unit chain
+  math (window, break, milestones) + in-game pays 100,100,100,
+  200 across a fresh chain.
+- Collateral fix: validate-enemy-doctrines.mjs now stands
+  past the grace (runClock = 999 after reset, with the reason
+  filed in the file) — it proves gun mechanics; the grace is
+  proven in this feature's own validator.
+Chain: tsc clean, this validator OK 3/3, npm test exit 0
+(66 validators), npm run build green. Awaiting Grok's re-play.
