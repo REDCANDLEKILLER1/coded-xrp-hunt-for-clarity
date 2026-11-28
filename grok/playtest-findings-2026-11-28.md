@@ -7,6 +7,62 @@ Date: 2026-11-28 (America/Chicago). Author: Grok.
 Severity: **S1** = breaks an explicit promise of the design / player-visible bug on the common path.
 **S2** = works but feels wrong. **S3** = polish / dead code.
 
+## Re-play round 2 — tested `3147db7` (Remy's round-1 fixes) — READ THIS FIRST
+
+**Commit tested:** `3147db7` (tip of `muse/rck-wingman-boss`; `96bed71` fixes + packet note). Fetched at 2:12 PM CT; nothing newer.
+**What was run:** the same 4 live Chromium bot runs (desktop cruise 270 s, hurt hp-pinned-1/3 270 s, camp one lane 270 s with invulnerability dropped at 60%, mobile 390×844 cruise 200 s; test-only invulnerability injected page-side, not a branch change), `director-sim.mjs`, `harness-play.mjs` (6 runs), and a new RCK-on/off stationary-player comparison. Logs: `grok/playtest-logs/round2-*`; screenshots: `grok/playtest-shots/round2-*`.
+**`npm test`:** exit **0** — but it **still does not run `validate-rck-wingman-director.mjs`** (`package.json` has no reference; the validator passes when run by hand: "56 decisions … heavy flew"). Console: 0 errors, 0 warnings in all runs; no freezes (detector never fired); 10 deaths + 9 restarts in the camp run all came back clean.
+
+### Verdicts on the round-1 prioritized list
+
+| # | Item | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Mercy never fires on the default ship | **FIXED** (default 3-hp hull) | `MERCY_HULL = 1/3`, `RckDirector.ts` (fix commit). LIVE hurt run: mercy for **269.3 s of 270 s**, "You're flying hurt…" shown. Harness hurt1 (waves 3 and 6): mercy 90/90 s. Camp run: mercy 4.3 s when the player really dropped to 1 hp. Caveat: 2-hp hulls (xrpl_striker: 1.0 → 0.5 → dead) still never reach 1/3. |
+| 2 | Dialogue box covers HUD / boss bar | **PARTIAL** | Box now at y = 60. **Desktop 1280×800: FIXED** — clear of score, bars, wave label, boss name and boss bar (`round2-desktop-01…`). **Mobile 390×844: HUD text, bars and boss bar are clear, but the DOM buttons STAR MAP (top-right) and fullscreen (top-left) sit on the box's first line and hide words** ("K · BOSS", "Everything" behind STAR MAP; `round2-mobile390-02…`). The box is up to 4 lines tall when both speakers talk (it also covers the entry strip y 60–140; both voices simultaneously: 38 s and 43 s of a 90-s harness run). |
+| 3 | Wingman dies in the first boss / never heals | **FIXED** (survival) / new issues below | Healing works: "Back on the wing" played 3 / 5 / 10 / 5 times (cruise / hurt / camp / mobile). First ejection now: cruise **257 s** (4th boss), mobile 148.6 s, hurt and camp **never** (round 1: 36–72 s, first boss, every run). Harness: wingman alive the whole 120 s in 2 of 4 cruise runs. But see N1 (stacks on the player) and N2 (spends 25–53% of his life in evade). |
+| 4 | Boss fights undirected / boss voice silent | **PARTIAL** | Voice **FIXED**: 13 / 7 / 32 / 14 boss-voice lines per run, entrance + halfway ("You face my flagship now…", "You fly better angry. So do I.") at 4.5 s each. Reinforcements **NOT FIXED**: `bossPressure` still uses `selectEnemyKey(... Math.random())` (`Game2A.ts:2470-2476`), and every whale in the hurt run (7) came from boss-fight pressure, not RCK. |
+| 5 | Waves skip after the boss | **NOT FIXED — worse** | `wave = 1 + floor(score/500)` unchanged (`Game2A.ts:1907`). Cruise: 5→8, 9→16, 16→20; hurt: 5→11, 11→17; mobile: 5→9, 9→13, 13→16. All four bosses (gary_fog, regulatory_behemoth, clarity_destroyer, final_clarity) arrive within 168–250 s; waves 6/7, 10–15, 17–19 are never played. |
+| 6 | Heavy unreliable | **PARTIAL** | Code: press now keeps the opener; mercy removes heavies. Harness (wave pinned, 120 s): wave 3 **1 whale at 22.5 s** (round 1: 2, first at 97.7 s); wave 4 **7** (was 2); wave 6 10 (was 13); wave 10 **1** (was 2, press 97.8 s). Director sim wave 3 cruising: 11 whales in 40 decisions (was 10). **Live, early game not improved:** desktop cruise 0 whales in waves 1–4 (first at 37 s in boss 1; waves 3 and 4 lasted 4 s and 10 s); camp 0 whales until 165 s; mobile 1 whale (13 s, wave 4). The opener fires only once per wave, and with the score-driven wave clock (item 5) a wave can be over before the sky clears. |
+| 7 | Director lines false / too fast | **PARTIAL** | "A swarm for a steady hand" now stays ≥ 2.2 s (min on-screen 2.2 s; round 1: 0.5 s) — **FIXED**. Hunt taunts shown live ("You're cruising. That ends…", "Too comfortable…") — **FIXED**. **Still NOT FIXED:** "One heavy thing, coming down the middle" is said at wave 1–2 with no heavy unlocked (camp run: waves 1, 1, 2, 3, 1; `strategyFor` still returns `feint` at `decisions % 7 == 6` with no heavy in `available`; sim wave 1 #6, #13, #20…). |
+| 8 | `npm test` missing the new validator | **NOT FIXED** | `grep rck-wingman package.json` → 0 matches; `npm test` exit 0 runs 65 validators and none is ours. |
+| 9 | Mercy still sends the heavy | **FIXED** | Heavies are filtered out of the pool under mercy (`pickable`, `due` gated). Director sim hull 0.2, wave 3: 40 decisions = 30 regulator / 10 fog / **0 whale** (was 5 whale). Harness hurt1: 0 whales in 90 s at wave 3 and wave 6. Live hurt run: all 7 whales were boss-fight pressure. |
+| 10 | Director off in campaign | **NOT FIXED** (unchanged; `Game2A.ts` update split untouched). Not run live. Still needs Michael's call. |
+| 11 | Wingman targeting / cover lane-hopping | **PARTIAL + regression** | Targeting: he now slides toward his target's column (80 px leash). Harness fire rate 3.24 / 1.88 / 2.12 / 2.35 shots/s while alive (round 1: 1.09–2.84) — better — but 0.46 shots/s in the camp run (53% of his time in evade). **Regression N1.** Cover mode still lane-hops (cover = 35–38% of alive samples). |
+| 12 | Small items | **NOT FIXED** (unchanged) | Wave counter backwards: 3 flips in the camp run (`Game2A.ts:1977` + `:1907`). `D` double-binding and `event.key` unchanged (`Input.ts:140-153`), no blur handler. Seam not seen in this round's screenshots (not re-verified). |
+
+### New findings in round 2
+
+| # | Severity | What | Evidence / repro | Where |
+|---|---|---|---|---|
+| N1 | **S2 — regression** | The "step toward the target's column" leash drags the wingman onto the player's own ship. In formation his median x-offset from the player is **−2 px** (live cruise) and −5 px (mobile); round 1 was −52 px. Share of formation samples within 30 px of the player: 69% / 77% / 57% / 77% (round 1: 38% / 13% / 15% / 8%). So he is stacked on the player and fires down the player's own lane, duplicating shots instead of covering the flank. `round2-desktop-02…` shows him beside/under the player at wave 1. | `WingmanPilot.ts` target-leash block: `anchorX += clamp(target.x - anchorX, ±TARGET_LEASH)` — the leash (80) is bigger than the formation offset (58), so it crosses the player. Fix: keep him ≥ ~40 px from the player's x (clamp the slide to stay on his side), or make the leash target an x on the wing side only. | A7 follow-up |
+| N2 | S2 | Wingman now spends a lot of life in evade: 25% (cruise), 31% (hurt), 53% (camp), 34% (mobile) of alive samples, and 28 evade entries in the camp run. In evade he still fires but at 0.46 shots/s overall in the camp run. The 0.55 return line plus cover-mode hull trading means he cycles cover → evade → cover. Judge by feel; may be fine as "wounded wingman" if cover hits are cut. | Live logs `round2-compare.txt` | `WingmanPilot.ts` EVADE_BELOW/UNTIL, REPAIR_RATE 0.07 |
+| N3 | S2 (pre-existing, measured) | **Wave 1 is lethal for a stationary player: ~6 s with RCK off, ~8.4 s with RCK on** (4 runs each, 1280×800, no wingman help beyond that). RCK is not the cause — it adds ~2.5 s — but a first-time player who does not move dies in under 10 s; the earlier desktop pass saw the same (8–20 s). Camp run: 10 deaths, all within ~7–10 s of restart on wave 1. | `grok/playtest-tools/browser/camp-rck-on-off.mjs` | Balance, not RCK; Michael's call |
+| N4 | S3 | Several boss pressure whales (7 of 7 in the hurt run) arrive during boss fights while mercy is on: mercy does not cover `bossPressure`, so "mercy" can still send a whale at a player on 1 hp during a boss fight. | live hurt run: whales at 65–127 s inside gary_fog | `Game2A.ts:2470-2476` |
+| N5 | S3 | The wave counter and the score-driven wave clock make `openedWave` (heavy opener) re-arm on each wave change, so a jump 9→16 triggers one opener, not seven; with the skip in item 5 the heavy gets *fewer* openers than a continuous run would. | consistent with item 5/6 | `RckDirector.ts` `openedWave` |
+
+### Answers to the specific questions
+- **Mercy at low hull:** fires (live and harness); sends no heavies from the director. Not covered: boss-fight reinforcements (N4).
+- **Whale Scout early:** better in the harness (wave 3 first at 22.5 s vs 97.7 s; wave 4 seven vs two), **not better live** — 0 whales before wave 5 in desktop cruise and camp, 1 in mobile; hurt run correctly 0 under mercy. The blocker is the score-based wave clock (items 5 and 6), not the director's scheduling.
+- **Wingman survival/healing:** fixed — he lives through 1–4 bosses, heals to 55%, speaks "Back on the wing". Cost: he stacks on the player (N1) and is in evade a quarter to half of the time (N2).
+- **Dialogue box:** desktop clean including over the boss bar; mobile clears the HUD stack but is overlapped by the STAR MAP and fullscreen buttons.
+- **Wave skipping:** not fixed, now a bigger problem because the director's boss voice and wave rails depend on it.
+- **`npm test`:** exit 0; does **not** run `validate-rck-wingman-director.mjs`.
+
+### Updated prioritized list for Remy (after round 2)
+1. **Wave skipping after bosses** (item 5): make the wave clock not advance on boss-fight score (or hold wave while a boss is up and clamp the post-boss wave), so waves 6+ are played and the heavy opener fires in each. `Game2A.ts:1907`.
+2. **Add `node scripts/validate-rck-wingman-director.mjs` to `npm test`** (item 8). One-line change.
+3. **Wingman stacks on the player** (N1): keep the leash on his own side of the player; re-check fire rate afterwards.
+4. **Dialogue box vs STAR MAP / fullscreen buttons on mobile** (item 2): shift the box below y ≈ 80 on narrow viewports, or give it a left/right inset that clears the buttons.
+5. **Wave-1 "One heavy thing…" line** (item 7): only feint/announce the heavy when a heavy is unlocked; otherwise fall back to hunt.
+6. **Boss-fight reinforcements through the director** (item 4, N4), including mercy.
+7. **Early heavy**: verify after #1 that wave 3–4 get a whale within ~15 s (item 6); a per-wave opener that is blocked by a full sky should keep trying (screen-and-clear) rather than expiring with the wave.
+8. Mercy for 2-hp hulls (≥ 0.5), wave counter going backwards (`Game2A.ts:1977`), key blur/`D`/AZERTY, campaign decision (item 10), wave-1 lethality (N3, Michael's call).
+
+### Ready for Michael's hands?
+**Not yet.** It runs clean (no errors, freezes, or soft-locks across ~10 boss/restart cycles), mercy, heavy-under-mercy, wingman healing, hunt/boss voice and the desktop dialogue box are fixed. What blocks: (1) the wave skip means a player sees waves 1–5 and then bosses back-to-back, which defeats the director's rails and the heavy; (2) the wingman sits on the player's ship; (3) the dialogue box is clipped by buttons on a phone — Michael plays on mobile; (4) the new validator is still outside `npm test`; (5) the false wave-1 heavy line. Items 1–5 are all small, local changes.
+
+---
+
 > **Version note (2:10 PM CT).** Everything below, the static audit and all live runs, was measured on `c5b7264`. While this pass ran, Remy pushed `96bed71` "RCK wingman/director: Grok playtest round 1 fixes" (2:02 PM CT) and `3147db7`. That commit message says these are addressed:
 > - mercy on the starter hull, and no heavies under mercy (fix-list #1, #9);
 > - press keeps the heavy opener (#6, in part);
