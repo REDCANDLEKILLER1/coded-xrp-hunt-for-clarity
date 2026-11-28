@@ -213,11 +213,21 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
   if (world.boss) {
     target = world.boss;
   } else {
+    // Lane discipline: the sky right of the player is the
+    // player's lane. He works his own side first — a foe over
+    // there is only his when nothing on his side is flying
+    // (his separation clamp keeps him out of that lane anyway,
+    // so a bolt at it would be fired from a column it can
+    // never reach).
     let bestD: number = Number.POSITIVE_INFINITY;
-    for (const foe of world.foes) {
-      if (world.playerTarget && foe === world.playerTarget) continue;
-      const d = Math.abs(foe.x - b.x) + Math.abs(foe.y - b.y);
-      if (d < bestD) { bestD = d; target = foe; }
+    for (const pass of [0, 1]) {
+      for (const foe of world.foes) {
+        if (world.playerTarget && foe === world.playerTarget) continue;
+        if (pass === 0 && foe.x > world.player.x + 10) continue;
+        const d = Math.abs(foe.x - b.x) + Math.abs(foe.y - b.y);
+        if (d < bestD) { bestD = d; target = foe; }
+      }
+      if (target) break;
     }
     if (!target && world.playerTarget) target = world.playerTarget;
   }
@@ -230,6 +240,15 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
     // target's column, leashed to the anchor so he is still
     // flying formation — just a formation that aims.
     anchorX += Math.max(-TARGET_LEASH, Math.min(TARGET_LEASH, target.x - anchorX));
+    // But the wing is HIS side. The leash (80) is longer than
+    // the formation offset (58), so an unclamped slide carried
+    // him clean across the player and stacked him on the
+    // player's own ship, firing down the player's lane (Grok's
+    // round 2: median offset -2 px, on top of the player in up
+    // to 77% of formation samples). He may lean toward the
+    // player's lane; he may not move into it — 40 px of air
+    // always stays between the two ships.
+    anchorX = Math.min(anchorX, world.player.x - 40);
   }
   if (state.mode === 'cover' && coverPoint) {
     anchorX = coverPoint.x;

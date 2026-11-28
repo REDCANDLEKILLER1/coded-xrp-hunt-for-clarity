@@ -126,6 +126,12 @@ export type DirectorState = {
   /** Consecutive reserve waits spent. Bounded, so the reserve
    *  can never become the stall the game forbids. */
   waits: number;
+  /** Decision index when the current press began (-1 = not
+   *  pressing). Press is a grief BEAT after his wingman falls,
+   *  not a life sentence: it used to hold for the rest of the
+   *  run (54-108 s of every run Grok measured), and the rest of
+   *  the strategy list barely played. */
+  pressSince: number;
 };
 
 export type DirectorWorld = {
@@ -139,6 +145,11 @@ export type DirectorWorld = {
   wingmanAlive: boolean;
   /** Enemies currently on the field. */
   fieldCount: number;
+  /** Player hit points left, absolute (optional: older callers
+   *  pass only the fraction). Mercy is "one hit from death" —
+   *  on a 2-hp hull that is a hull fraction of 0.5, which no
+   *  fraction line at 1/3 can ever see. */
+  playerHp?: number;
 };
 
 export type DirectorDecision = {
@@ -155,7 +166,7 @@ export type DirectorDecision = {
 };
 
 export function createDirector(): DirectorState {
-  return { strategy: 'probe', decisions: 0, announced: null, lastKey: null, sameKeyStreak: 0, heavySentAt: 0, openedWave: -1, bossLines: 0, lastSentAt: {}, waits: 0 };
+  return { strategy: 'probe', decisions: 0, announced: null, lastKey: null, sameKeyStreak: 0, heavySentAt: 0, openedWave: -1, bossLines: 0, lastSentAt: {}, waits: 0, pressSince: -1 };
 }
 
 /** His voice from the flagship during boss fights — the director
@@ -194,9 +205,19 @@ const TAUNTS: Record<DirectorStrategy, readonly string[]> = {
  *  2026-11-28). A third of the hull, on any ship, is flying hurt. */
 const MERCY_HULL = 1 / 3;
 
+/** How long press holds after the wingman falls, in decisions
+ *  (roughly one per second of spawn clock: ~20-30 s of grief,
+ *  then the rotation resumes — Grok's round-1 fix direction). */
+const PRESS_SPAN = 24;
+
 function strategyFor(world: DirectorWorld, state: DirectorState): DirectorStrategy {
-  if (world.playerHull <= MERCY_HULL) return 'mercy';
-  if (!world.wingmanAlive && state.decisions > 0) return 'press';
+  if (world.playerHull <= MERCY_HULL || world.playerHp === 1) return 'mercy';
+  if (!world.wingmanAlive && state.decisions > 0) {
+    if (state.pressSince < 0) state.pressSince = state.decisions;
+    if (state.decisions - state.pressSince <= PRESS_SPAN) return 'press';
+  } else if (world.wingmanAlive) {
+    state.pressSince = -1;
+  }
   // The rhythm beats sit ABOVE the hunt mood: the swarm and the
   // feint are his scheduled variety, one in every seven orders.
   // They used to rank below the kill-streak check, so a player
@@ -255,13 +276,31 @@ export function directorDecide(
     else if ((strategy === 'hunt' || strategy === 'probe') && (state.decisions - state.heavySentAt) >= 8) strategy = 'feint';
   }
   state.strategy = strategy;
+  const prevAnnounced = state.announced;
   let say: string | null = null;
   if (strategy !== state.announced) {
     const pool = TAUNTS[strategy];
     say = pool[state.decisions % pool.length];
     state.announced = strategy;
   }
+  // The feint line is a PROMISE — "One heavy thing, coming down
+  // the middle" — and a promise is only kept by a heavy actually
+  // launching. The rhythm feint used to announce it at waves 1-2,
+  // where no heavy exists, and on screen-and-clear decisions
+  // where the pick was a drone (Grok, both rounds: the line lied
+  // in every run). So a feint announcement is held until the
+  // pick is known: if this decision does not send a heavy, the
+  // line is swallowed and the announcement un-spent, so it can
+  // land WITH the whale when the whale actually comes.
+  const feintSayPending = strategy === 'feint' && say !== null;
+  const settleSay = (sentHeavy: boolean): void => {
+    if (feintSayPending && !sentHeavy) {
+      say = null;
+      state.announced = prevAnnounced;
+    }
+  };
   if (fits.length === 0) {
+    settleSay(false);
     return { key: null, cadence: 1, strategy, say, count: 1 };
   }
   // Mercy means LIGHTEN — and a heavy is never light. Under mercy
@@ -269,6 +308,7 @@ export function directorDecide(
   // bonus, no streak accident can put one over a hurt player.
   const pickable = strategy === 'mercy' ? fits.filter((key) => book[key].hull !== 'heavy') : fits;
   if (pickable.length === 0) {
+    settleSay(false);
     return { key: null, cadence: 1.35, strategy, say, count: 1 };
   }
   // The reserve. Spawn slots free one at a time as single kills
@@ -297,6 +337,7 @@ export function directorDecide(
     }
     if (bestAny && costOf(bestAny) > room && (state.decisions - (state.lastSentAt[bestAny] ?? -999)) >= 8) {
       state.waits += 1;
+      settleSay(false);
       return { key: null, cadence: 1, strategy, say, count: 1 };
     }
   }
@@ -347,5 +388,6 @@ export function directorDecide(
   if (strategy === 'swarm' && book[best].hull !== 'heavy') {
     count = Math.max(1, Math.min(3, Math.floor(room / Math.max(1, costOf(best)))));
   }
+  settleSay(book[best].hull === 'heavy');
   return { key: best, cadence, strategy, say, count };
 }

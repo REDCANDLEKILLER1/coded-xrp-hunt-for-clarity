@@ -235,18 +235,29 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   check(returned, `the wingman never returned from evade (mode ${wm.mode}, hp ${wm.body.hp.toFixed(1)}) — evade was a one-way door`);
   check(backLine, 'the "Back on the wing" line never played on his return');
 }
-// The wingman steps toward his target's column and fires.
+// The wingman steps toward his target's column and fires —
+// on HIS side of the sky.
 {
   const wm = createWingman({ x: 200, y: 600 }, { w: 26, h: 26 }, 10);
-  const foe = { x: 230, y: 300, w: 26, h: 26, hp: 3 };
+  const foe = { x: 90, y: 300, w: 26, h: 26, hp: 3 };
   const w = { player: { x: 200, y: 600, hp: 3 }, playerTarget: null, boss: null, foes: [foe], hostile: [], width: 393, laneTop: 60, laneBottom: 700 };
   let fired = false;
   for (let i = 0; i < 60 * 3; i += 1) {
     const step = stepWingman(wm, w, 1 / 60);
     if (step.fire) fired = true;
   }
-  check(wm.body.x > 190, `the wingman held his anchor instead of stepping to the shot (x ${wm.body.x.toFixed(0)} vs anchor 142)`);
-  check(fired, 'the wingman never fired at a foe 88px off his anchor — his gun only spoke when the sky crossed it');
+  check(wm.body.x < 120, `the wingman held his anchor instead of stepping to the shot (x ${wm.body.x.toFixed(0)} vs anchor 142)`);
+  check(fired, 'the wingman never fired at a foe on his own side — his gun only spoke when the sky crossed it');
+}
+// And he never stacks on the player: a foe deep in the
+// player's lane draws a lean to the boundary, not a merger
+// (Grok's round 2, N1 — the round-1 leash crossed him over).
+{
+  const wm = createWingman({ x: 200, y: 600 }, { w: 26, h: 26 }, 10);
+  const foe = { x: 340, y: 300, w: 26, h: 26, hp: 3 };
+  const w = { player: { x: 200, y: 600, hp: 3 }, playerTarget: null, boss: null, foes: [foe], hostile: [], width: 393, laneTop: 60, laneBottom: 700 };
+  for (let i = 0; i < 60 * 3; i += 1) stepWingman(wm, w, 1 / 60);
+  check(wm.body.x > 148 && wm.body.x <= 168, `the wingman stacked on the player or refused to lean (x ${wm.body.x.toFixed(0)}; the boundary is 160, the player at 200)`);
 }
 // A dialogue line holds its beat before its speaker replaces it.
 {
@@ -261,6 +272,103 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   for (let i = 0; i < 60 * 2; i += 1) g2.updateWingman(1 / 60);
   const later = g2.dialogue.find((e) => e.speaker === 'boss');
   check(later && later.text === 'LINE TWO', `the held line never took the stage (showing "${later && later.text}")`);
+}
+
+// ---- Round 2 (Grok's re-play of the round-1 build) ----
+// Mercy is "one hit from death" on EVERY hull: a 2-hp ship at
+// 1 hp sits at a hull fraction of 0.5, above any 1/3 line.
+{
+  const d = directorDecide(createDirector(), book, world({ playerHull: 0.5, playerHp: 1 }), 8, costOf, availableEnemyKeys(ENEMIES, 4));
+  check(d.strategy === 'mercy', `mercy did not fire at 1 hp on a 2-hp hull (got ${d.strategy}) — the fraction line cannot see one-hit-from-death above 1/3`);
+  const control = directorDecide(createDirector(), book, world({ playerHull: 0.5, playerHp: 2 }), 8, costOf, availableEnemyKeys(ENEMIES, 4));
+  check(control.strategy !== 'mercy', 'mercy fired at 2 hp on a 2-hp hull — half a hull is hurt, not dying');
+}
+// Press is a beat, not a life sentence: it holds for its span
+// after the wingman falls, then the rotation resumes.
+{
+  const s = createDirector();
+  const strategies = [];
+  for (let i = 0; i < 40; i += 1) {
+    strategies.push(directorDecide(s, book, world({ wave: 4, wingmanAlive: false }), 8, costOf, availableEnemyKeys(ENEMIES, 4)).strategy);
+  }
+  const earlyPress = strategies.slice(1, 26).filter((x) => x === 'press').length;
+  check(earlyPress >= 20, `press barely held after the wingman fell (${earlyPress}/25 decisions) — the grief beat is gone`);
+  const latePress = strategies.slice(27).filter((x) => x === 'press').length;
+  check(latePress === 0, `press never let go (${latePress} press decisions after its span) — one strategy ate the whole run again`);
+}
+// The feint line only speaks when a heavy actually launches.
+{
+  const s = createDirector();
+  let lied = false;
+  for (let i = 0; i < 21; i += 1) {
+    const d = directorDecide(s, book, world({ wave: 1 }), 8, costOf, availableEnemyKeys(ENEMIES, 1));
+    if (d.say && /heavy/i.test(d.say)) lied = true;
+  }
+  check(!lied, 'the "One heavy thing" line played at wave 1, where no heavy exists — the director lied to the player');
+  const opener = directorDecide(createDirector(), book, world({ wave: 3 }), 8, costOf, availableEnemyKeys(ENEMIES, 3));
+  check(opener.key === 'whale_scout' && typeof opener.say === 'string' && /heavy/i.test(opener.say),
+    `the wave-3 opener lost its line or its whale (key ${opener.key}, say ${JSON.stringify(opener.say)}) — the promise should land WITH the heavy`);
+}
+// The wave clock steps, never teleports — and never runs
+// backward. In-game: pin a score that earns wave 6 and watch
+// the wave climb 1,2,3,4,5,6 through play, then drop the score
+// (escape penalties) and watch it hold.
+{
+  const g3 = new Game2A(stubCanvas());
+  g3.deployTestMode();
+  g3.reset();
+  g3.completedBosses = new Set(Object.keys(BOSSES));
+  const wavesSeen = new Set([g3.wave]);
+  let frames = 0;
+  let t3 = 0;
+  while (g3.wave < 6 && frames < 60 * 40) {
+    g3.score = 2600;
+    if (g3.upgradeOffer.length > 0) g3.applyUpgrade(g3.upgradeOffer[0]);
+    const target = g3.drones.reduce((lowest, d) => (lowest === null || d.y > lowest.y ? d : lowest), null);
+    g3.player.x = target ? target.x : 200;
+    g3.player.y = 600;
+    g3.playerHitClock = 1;
+    g3.update(1 / 60);
+    t3 += 1 / 60;
+    frames += 1;
+    wavesSeen.add(g3.wave);
+  }
+  check(g3.wave === 6, `the wave never reached what the score earned (stuck at ${g3.wave})`);
+  check([1, 2, 3, 4, 5, 6].every((w) => wavesSeen.has(w)), `the wave teleported (visited: ${[...wavesSeen].join(', ')}) — bands of the game are being skipped again`);
+  for (let i = 0; i < 90; i += 1) {
+    g3.score = 400;
+    g3.playerHitClock = 1;
+    g3.update(1 / 60);
+  }
+  check(g3.wave === 6, `the wave ran backward when the score dropped (now ${g3.wave}) — penalties cost score, not ground`);
+}
+// Boss-fight reinforcements are the director's orders — and
+// mercy reaches into the boss fight: no pressure whales over
+// a player on one hit point.
+{
+  const g4 = new Game2A(stubCanvas());
+  g4.deployTestMode();
+  g4.reset();
+  g4.wave = 3;
+  const pressureKeys = [];
+  for (let i = 0; i < 12; i += 1) {
+    g4.drones = [];
+    g4.bossSpawnClock = 0;
+    g4.bossPressure(0);
+    for (const d of g4.drones) pressureKeys.push(d.enemyKey);
+  }
+  check(pressureKeys.length >= 10, `boss pressure barely trickled through the director (${pressureKeys.length}/12 ticks sent)`);
+  check(pressureKeys.every((k) => k in book), `boss pressure sent a hull outside the director's book: [${pressureKeys.join(', ')}]`);
+  g4.player.hp = 1;
+  const mercyKeys = [];
+  for (let i = 0; i < 16; i += 1) {
+    g4.drones = [];
+    g4.bossSpawnClock = 0;
+    g4.bossPressure(0);
+    for (const d of g4.drones) mercyKeys.push(d.enemyKey);
+  }
+  check(mercyKeys.length >= 8, `boss pressure stalled under mercy (${mercyKeys.length}/16 ticks sent) — lightening is not stopping`);
+  check(!mercyKeys.includes('whale_scout'), `a pressure whale launched over a 1-hp player during a boss fight: [${mercyKeys.join(', ')}] — mercy stops at the boss door no longer`);
 }
 
 if (failures.length) {

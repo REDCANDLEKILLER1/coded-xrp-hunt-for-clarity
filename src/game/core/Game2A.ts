@@ -4,7 +4,7 @@ import { Input } from './Input';
 import { Loop } from './Loop';
 import { SpriteRenderer } from './Sprite';
 import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, wingmanBossDownLine, WINGMAN_BOLT_DAMAGE, type WingmanState } from './WingmanPilot';
-import { buildShipBook, createDirector, directorDecide, directorBossLine, type DirectorState } from './RckDirector';
+import { buildShipBook, createDirector, directorDecide, directorBossLine, type DirectorDecision, type DirectorState } from './RckDirector';
 import { drawBrightEnemy, drawEnemyWeapon, type EnemyWeaponVisual } from './EnemyVisuals';
 import { debugLog } from './DebugLog';
 import { sfx } from '../audio/Sfx';
@@ -569,6 +569,10 @@ const SCREEN_OVERLOAD_RECOVER = 2;
  */
 const BOSS_PRESSURE_INTERVAL = 3.4;
 const BOSS_PRESSURE_CAP = 5;
+/** Seconds of drone-phase play between wave steps when the
+ *  score has earned more than one wave at once (see the wave
+ *  clock in updateDrones). */
+const WAVE_STEP_SECONDS = 6;
 /** Warship hangar launches: engine phase, then faster once the hangar is up. */
 const WARSHIP_LAUNCH_INTERVAL = 4.2;
 const WARSHIP_LAUNCH_FAST = 2.6;
@@ -642,6 +646,7 @@ export class Game2A {
   private debris: Particle[] = [];
   private score = 0;
   private wave = 1;
+  private waveStepClock = 0;
   private boltClock = 0;
   private droneClock = 0;
   private hazardClock = DEFAULT_HAZARD.spawnRate;
@@ -1709,10 +1714,23 @@ export class Game2A {
    * tightens the spawn clock, mercy breathes it out.
    */
   private directorPick(room: number): string | undefined {
+    const decision = this.askDirector(room);
+    return decision.key ?? undefined;
+  }
+
+  /**
+   * One decision from the director, whoever is asking — the
+   * drone clock in open play, or the boss's pressure trickle
+   * during a fight. Same book, same rails, same voice: there is
+   * one commander in this game, and every enemy that arrives
+   * outside the authored mission scripts is his order.
+   */
+  private askDirector(room: number): DirectorDecision {
     const ship = this.playerDef();
     const decision = directorDecide(this.rckDirector, this.shipBook, {
       wave: this.wave,
       playerHull: Math.max(0, (this.player.hp ?? 0) / Math.max(1, ship.hp)),
+      playerHp: this.player.hp ?? 0,
       killsThisWave: this.killedThisWave,
       escapedThisWave: this.escapedThisWave,
       wingmanAlive: Boolean(this.wingman && this.wingman.mode !== 'ejected'),
@@ -1721,7 +1739,7 @@ export class Game2A {
     this.directorCadence = decision.cadence;
     this.directorCount = decision.count;
     if (decision.say) this.sayBoss(decision.say);
-    return decision.key ?? undefined;
+    return decision;
   }
 
   /**
@@ -1904,7 +1922,29 @@ export class Game2A {
       }
     }
     this.moveDrones(dt);
-    this.wave = 1 + Math.floor(this.score / 500);
+    // The wave is a PACING clock, not a score readout. It used
+    // to be recomputed straight from the score every frame —
+    // and score accrues all through a boss fight (the pressure
+    // drones alone are worth hundreds), so the moment a boss
+    // fell the wave teleported: 5 -> 10, 9 -> 16, whole bands of
+    // waves never played, and the next boss arrived 1.5 s later
+    // (Grok's playtest, both rounds, worse in round 2). Now the
+    // wave climbs ONE step at a time, a few seconds of play
+    // apart, until it reaches what the score has earned — and
+    // it never runs backward: an escape penalty costs score,
+    // not ground already won (the counter used to flip 2->1->2
+    // at the 500 line, re-arming the director's per-wave rails
+    // each flip).
+    const earnedWave = 1 + Math.floor(this.score / 500);
+    if (earnedWave > this.wave) {
+      this.waveStepClock -= dt;
+      if (this.waveStepClock <= 0) {
+        this.wave += 1;
+        this.waveStepClock = WAVE_STEP_SECONDS;
+      }
+    } else {
+      this.waveStepClock = 0;
+    }
   }
 
   private moveDrones(dt: number): void {
@@ -2473,7 +2513,25 @@ export class Game2A {
     this.bossSpawnClock = BOSS_PRESSURE_INTERVAL;
     if (this.drones.length >= BOSS_PRESSURE_CAP) return;
 
-    const enemyKey = selectEnemyKey(ENEMIES, this.wave, Math.random());
+    // Directed, not rolled. This trickle used to pick by dice —
+    // which meant the boss voice's owner commanded nothing in
+    // his own fights, and "mercy" never reached here: pressure
+    // sent Whale Scouts at a player on one hit point (Grok's
+    // playtest: 7 of 7 hurt-run whales were boss pressure). With
+    // the mode on, the director chooses — room 6, any single
+    // hull in his book — and his rails ride along: under mercy
+    // the heavies leave this table too, and when he says send
+    // nothing, nothing comes. With the mode off, the old dice
+    // pick stands untouched. The pressure ship flies alone, as
+    // it always has here; the wing is an open-sky formation.
+    let enemyKey: string;
+    if (this.wingmanEnabled) {
+      const decision = this.askDirector(6);
+      if (!decision.key) return;
+      enemyKey = decision.key;
+    } else {
+      enemyKey = selectEnemyKey(ENEMIES, this.wave, Math.random());
+    }
     const def = this.enemyDef(enemyKey);
     const x = 30 + Math.random() * Math.max(1, this.w - 60);
     this.drones.push({
@@ -3692,7 +3750,12 @@ export class Game2A {
     let boxH = 10;
     for (const item of wrapped) boxH += item.lines.length * lineH + entryGap;
     boxH -= entryGap;
-    const boxY = 60;
+    // Below the whole HUD stack (score, bars, boss bar, pause) —
+    // and on narrow screens below the DOM buttons too: STAR MAP
+    // and the fullscreen button hang into the 60s on a phone and
+    // clipped the box's first line ("K · BOSS", words hidden
+    // behind STAR MAP — Grok's round-2 phone shots).
+    const boxY = this.w < 560 ? 88 : 60;
     ctx.fillStyle = 'rgba(2,12,6,0.66)';
     ctx.strokeStyle = 'rgba(0,255,0,0.4)';
     ctx.beginPath();
@@ -5558,6 +5621,7 @@ export class Game2A {
     this.player = this.newPlayer();
     this.score = 0;
     this.wave = 1;
+    this.waveStepClock = 0;
     this.kills = 0;
     this.earthEncounterDirector.clear();
   }
