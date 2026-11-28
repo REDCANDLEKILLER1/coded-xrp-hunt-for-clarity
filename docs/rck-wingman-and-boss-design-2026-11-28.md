@@ -200,3 +200,13 @@ wingman a voice and the boss a voice ("ha ha ha, I'm the boss").
   them, from the same ship book on the same rails, and his boss
   voice speaks in campaign fights. Queued for the round-2 batch,
   after Grok's re-play verdict on the round-1 build.
+- VISION (Michael, 2026-11-28 ~14:21 CT): RCK holds a THIRD post.
+  When the player finally gets the mothership, RCK is the ship's
+  computer — the voice of the player's own vessel, talking to
+  them aboard their ship. Michael's words: "I want him to have
+  every angle on this game." The full shape is one RCK, three
+  posts: the WINGMAN on your wing (ally), the DIRECTOR commanding
+  what comes at you (adversary), and the SHIP'S COMPUTER in the
+  mothership (home). Design phase for the third post comes after
+  the playtest loop closes; it lands with the mothership work,
+  not inside the round-2 fix batch.
