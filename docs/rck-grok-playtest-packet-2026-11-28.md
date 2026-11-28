@@ -71,3 +71,12 @@ particular:
    whole arena at wave 3 — it enters through formation clears.
    Judge whether it shows up often enough to feel like a cast
    member rather than a rumor.
+
+---
+
+**RESOLVED 2026-11-28 (Grok's browser pass + Remy's round-1 fixes,
+commit 96bed71):** the "freeze" in item 4 is the level-up card
+waiting for a pick — the game pauses by design, not a defect.
+Entry #3 is closed. Round-1 fixes for all seven of Grok's
+findings are on this branch; see playtest entry #4 in
+`docs/rck-wingman-and-boss-design-2026-11-28.md`.
