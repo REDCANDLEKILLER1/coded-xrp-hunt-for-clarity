@@ -1,0 +1,35 @@
+==  out-cruise-1280x800
+errors undefined
+console non-log: []
+maxWave 10 final {"t":216.5,"wave":10,"score":4705,"mode":"play","hp":3,"strat":"feint","wm":"ejected","wx":null,"wy":null,"drones":4,"shots":20,"boss":"fight","cadence":2.2,"lvl":2}
+whales 10 first 39.25s whale 1 [w5 sc2070 hp3 play] times 39.25(w5) 46.08(w5) 53.2(w5) 56.78(w5) 121.92(w5) 128.75(w5) 136.05(w5) 171.9(w10) 175.31(w10) 203.13(w10)
+KEY EVENTS:
+0s mode title [w1 sc0 hp3 title]
+0.34s mode play [w1 sc0 hp3 play]
+12.07s wave 2 [w2 sc500 hp3 play]
+15.24s wave 1 [w1 sc460 hp3 play]
+15.97s wave 2 [w2 sc810 hp3 play]
+19.32s wave 3 [w3 sc1095 hp3 play]
+26.67s wingman evade [w3 sc1495 hp3 play] whp1
+28.46s wave 4 [w4 sc1620 hp3 play]
+30.74s wave 5 [w5 sc2070 hp3 play]
+32.2s boss_start gary_fog [w5 sc2070 hp3 play]
+38.82s wingman ejected [w5 sc2070 hp3 play]
+132.75s levelup  [w5 sc3800 hp3 play]
+133.2s picked bomb [w5 sc3800 hp3 play]
+156.15s boss_end  [w5 sc4840 hp3 play]
+156.17s wave 10 [w10 sc4840 hp3 play]
+157.83s boss_start regulatory_behemoth [w10 sc4840 hp3 play]
+201.61s levelup  [w10 sc4685 hp3 play]
+202.09s picked pulse [w10 sc4685 hp3 play]
+strategy seconds {"probe":3.2,"hunt":13.5,"swarm":0.9,"feint":199} changes 6
+strategy timeline (compressed): 0:p 3:h 4:s 5:f 7:h 19:f
+wingman samples alive 77 cover 19 evade 24
+wingman within 30px of player (samples) 13
+DIALOGUE:
+  0.46s→3.94s (3.48s) w1 [boss] Let's see how you fly. Sending something light.
+  3.94s→4.8s (0.86s) w1 [boss] A swarm for a steady hand.
+  0.46s→4.95s (4.49s) w1 [wingman] Wingman up. Watch your right; I have the left — and the fleet answers to me.
+  4.8s→9.32s (4.52s) w1 [boss] One heavy thing, coming down the middle. Deal with it.
+  26.67s→31.19s (4.52s) w5 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  38.82s→43.34s (4.52s) w5 [wingman] I'm out. What's left up there still takes my orders. Fly well.
