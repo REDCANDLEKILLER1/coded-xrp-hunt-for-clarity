@@ -274,3 +274,30 @@ not the solo boss starters) — the remaining campaign seam,
 scoped for the next round. NOT YET ANSWERED: wave-1 lethality
 for a stationary player (N3, pre-existing balance, Michael's
 call) and the wingman's evade share (N2, feel).
+
+## Feel batch (Michael's go, 2026-11-28 ~16:50 CT — all three)
+
+Built on Grok's game-feel verdict (grok/game-feel-verdict-
+2026-11-28.md, from his expert pass at Michael's direction):
+1. WAVE-1 GRACE: the opening of a run is generous, like the
+   classics he cited — for the first 18 s of wave 1, drones
+   hold fire entirely (they fly and menace; they do not shoot),
+   then guns come live with a wingman beat ("Guns are live —
+   keep moving!"). A stationary player should now survive
+   ~20 s+ on wave 1 instead of dying at 6-8 s.
+2. EVADE REWORK: he read as a coward at 25-50% evade share.
+   Repairs run faster (0.07 -> 0.16 of max hull/s), a return
+   carries a 4 s grace where he will not bail again unless he
+   is nearly dead (< 12%), and every return opens a 2.5 s
+   BURST at double fire rate — the comeback is a moment, with
+   smoke trailing him while he limps. Target: ~10-15% share.
+3. CHAIN MULTIPLIER (his #1 fun-per-hour change; his stated
+   prerequisite — the wave skip — was already fixed in round
+   2): kills within 1.5 s of the last raise a multiplier,
+   x = 1 + floor(chain/4), capped at x10; a longer gap breaks
+   the chain back to x1. Kill score (drones and bosses) is
+   paid at the multiplier; XP stays on base score so
+   progression is not inflated. The HUD shows the chain beside
+   the score, and RCK calls the milestones in both voices —
+   wingman at x3/x5, the commander at x8/x10, and a gloat from
+   the flagship when a x5+ chain breaks.
