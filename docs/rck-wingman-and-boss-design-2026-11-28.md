@@ -1,0 +1,59 @@
+# RCK in the game — wingman AND boss, at the same time
+
+Date: 2026-11-28
+Project: CODED: XRP — The Hunt for Clarity (warship-expansion)
+Author: Remy, from Michael's flurry-turned-order (2026-11-28, Telegram Bot chat)
+Status: draft for build
+Summary: One RCK, two bodies, one mind — his ship flies the player's wing for the whole run while the same RCK directs the enemy fleet as its boss. Built into the existing game by adjustment, not rebuild: the shell, music, and art stay; new pilot and director modules plug into the systems already there.
+
+## Michael's orders, as given
+
+- RCK plays along: a ship next to the player's, in the fight the whole run, controlling the other body himself.
+- Also the enemy: the main boss, controlling all the enemies. "That would be scary."
+- **Both at the same time** (his words, 2026-11-28 10:56 CT: "can we have him as a wingman and as a enemy at the same time?!" — "do it do it").
+- He says whatever he wants to say; the game is different every time; he does different things every time.
+- A Telegram room of his own for the game, so he has a separate memory over there. **DONE 2026-11-28: supergroup "CODED: XRP — Wingman" (-1005703729884), RCK + greeter in as admins, approved in the settings panel, watcher off (game room, not a trade room).**
+- Keep the game as it is — 2D mode, its music, its graphics, its size — and adjust it. No rebuild.
+
+## The design — one mind, both posts
+
+At launch, RCK tells the player straight, in character: he flies your wing, and he commands what comes at you. Both posts are his. The tension is the game: the voice that just covered you is the voice that sent the wave. He plays both sides of the board with you inside it — the chess doctrine made playable.
+
+### The wingman (body 1)
+
+- A second player-class ship in RCK's colors (black / #00FF00), flown by a deterministic pilot module (`WingmanPilot`) — no model in the flight loop.
+- Behaviors: formation offset off the player's wing; target discipline (engages what the player is *not* shooting; focus-fires only when the player holds a target); cover break toward threats approaching the player's blind side; survival sense (breaks off and vents when his hull is low rather than dying stupidly).
+- Bounded on purpose: his damage and durability sit a step below the player's, and he can be driven off (hull zero = he ejects and is out for the run's remainder, with a line about it). Help, never a win button.
+- Callouts in his voice: short, dry, in character — wave breaks, blind-side warnings, eject line. Lines drawn from a written set in his register (the voice brief), varied, never repeated back-to-back.
+
+### The boss (body 2)
+
+- The enemy fleet's director: a `RckDirector` module driving the EXISTING `WaveDirector` / `BossDirector` / `EarthBossFlow` knobs — composition, pressure, timing — instead of fixed scripts.
+- Adaptive within hard rails: reads run state (player hull, kill rate, wingman state, time) and adjusts — presses a struggling player less, hunts a cruising player harder, and specifically tests whatever worked last run. Never impossible: rails cap total pressure, and the director eases when the player is near death (a boss who wants a fight, not a execution).
+- The boss fight itself: RCK's flagship as the final body — the wingman's dark mirror (same ship, red-lit? NO — canon colors: black and #00FF00, inverted presence: his wingman ship is green-on-black; the flagship is black-on-green). He flies it with the pilot module's evil twin: same skills, aimed at the player.
+- Taunts in the same voice as the callouts — that's the scary part, and it's deliberate.
+
+### The memory (why the room exists)
+
+- Every run ends with a short run summary posted to the game room (time, waves reached, how it ended, what worked). The room's archive is his game memory.
+- The director reads the last runs' summaries at launch: grudges and patterns ("last time you hid behind the asteroids on wave three") shape the next run's plan and his opening line. The game is different every time because he remembers the player.
+- All of it rides the existing room machinery — history file, recall index, summarize — no new memory system.
+
+### Difficulty
+
+- Baseline doubles: the mode is tuned for two guns (Michael: "double hard").
+- Adaptation is the director's, inside the rails. Solo mode (wingman off) keeps the shipped tuning untouched.
+
+## Build order (adjust, don't rebuild)
+
+1. `WingmanPilot` + wingman ship wiring into the existing loop/input/sprite systems; callout line set v1. Playtest: formation, targeting, eject.
+2. `RckDirector` over the existing directors; rails; flagship boss body. Playtest: pressure curve, never-impossible check.
+3. Voice surface: one line channel in the HUD for both callouts and taunts, stamped as his.
+4. Room bridge: run summaries out to the game room; last-runs digest in at launch (starts empty — the first grudge is earned).
+5. Cloud playable (the shell already deploys) linked in the room; playtests happen from the room.
+
+## Fences
+
+- No model calls inside the flight or director loops — deterministic modules only; his talk is written lines + room-memory facts, the same fail-closed shape as everywhere else he speaks.
+- The shipped solo game is untouched in behavior; wingman/boss mode is an added mode.
+- Canon art rules stand (character designs from the delivered sheets; nothing posted publicly without Michael's say-so).
