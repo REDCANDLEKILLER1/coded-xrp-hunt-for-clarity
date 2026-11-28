@@ -57,3 +57,47 @@ At launch, RCK tells the player straight, in character: he flies your wing, and 
 - No model calls inside the flight or director loops — deterministic modules only; his talk is written lines + room-memory facts, the same fail-closed shape as everywhere else he speaks.
 - The shipped solo game is untouched in behavior; wingman/boss mode is an added mode.
 - Canon art rules stand (character designs from the delivered sheets; nothing posted publicly without Michael's say-so).
+
+## Expansion — Michael, 2026-11-28 ~11:10 CT (same morning, after the wingman landed)
+
+His words, in order: (1) Remy and Grok PLAY the game — every
+error gets debugged as found — until it is ready for Michael to
+play. (2) The director's freedom is total: RCK controls EVERY
+enemy, sends waves in any order he chooses, picks his ships at
+any time, boss fights and otherwise; the campaign timeline may
+stay as a spine but he is not chained to it. He is TAUGHT every
+ship first — its flight, its weapons, its special abilities — a
+book he plays from. (3) A dialogue box at the top, visible but
+out of the way, carrying BOTH voices: the wingman's and the
+boss's. (4) Voice, as a later layer: duck the music, give the
+wingman a voice and the boss a voice ("ha ha ha, I'm the boss").
+
+### Built same day (commit 431f101, branch muse/rck-wingman-boss)
+
+- `src/game/core/RckDirector.ts` — the ship book is DERIVED from
+  the live registry (flight, fire rate, projectile speed,
+  doctrine, hull class, threat) plus a taught role line for each
+  of the four fleet hulls (regulator_drone, fog_raider,
+  whale_scout, rug_fighter); a new hull enters his book the day
+  it ships, role derived until someone teaches its job.
+  Strategies: probe / press / hunt / swarm / feint / mercy,
+  chosen deterministically from the run state. Rails: wave
+  unlocks only, formation must fit the arena room, no hull more
+  than 3 decisions running, the heavy opens (feint) when a fresh
+  run has room for it and is DUE again after 6 decisions absent,
+  mercy (cadence 1.35x, low-threat picks) outranks everything at
+  player hull <= 30%, press (0.8x) when his wingman is down.
+  Boss-fight escorts stay on the boss scripts for v1.
+- The dialogue box in Game2A: top-pinned translucent panel, one
+  entry per speaker, RCK · WINGMAN in green / RCK · BOSS in
+  danger red, text wrapped to two lines, fades out. The wingman
+  now also speaks on boss kills.
+- Playtest loop, entry #1: the full validator chain went red on
+  hull-classes — hunt scoring starved the heavy (whale_scout),
+  so the forced-heavy case never spawned. Root fix in the
+  director (opener + due rule), never in the test. Suite exit 0,
+  director harness 45/45, wingman harness 11/11, tsc clean.
+- Voice (phase 3, NOT built): pre-generated line audio for the
+  fixed line set, wingman calm / boss taunting, music ducked
+  under lines via MusicDirector. Live TTS is the heavier lift
+  and is not the plan.
