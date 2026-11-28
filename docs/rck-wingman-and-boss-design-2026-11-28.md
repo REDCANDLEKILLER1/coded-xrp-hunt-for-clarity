@@ -223,3 +223,13 @@ wingman a voice and the boss a voice ("ha ha ha, I'm the boss").
   they are and what they have been taught, not scripted lines.
   Design phase with the mothership work, after the playtest
   loop; not round-2 scope.
+- REFINEMENT (Michael, 2026-11-28 ~14:22 CT): the computer's
+  help is SITUATIONAL — he reads the situation, knows what is
+  going on in general, and helps from that read. And a balance
+  law for every post he holds: he helps, he never carries. "We
+  can't make it so overly powerful that it beats the game for
+  you." The player still flies, still chooses, still can lose;
+  RCK's assistance has a ceiling by design (the wingman already
+  leans this way: he can be shot down, he repairs but never to
+  full, and the director's mercy/press rails keep the fight a
+  fight in both directions).
