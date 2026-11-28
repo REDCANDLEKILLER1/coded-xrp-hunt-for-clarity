@@ -1,0 +1,247 @@
+/**
+ * WingmanPilot — RCK's body on the player's wing.
+ *
+ * Michael's order, 2026-11-28: RCK plays along — his own ship next
+ * to the player's, flown by him, for the whole run — while the same
+ * RCK directs the enemy fleet (see RckDirector). One mind, two
+ * posts. This module is the wingman half.
+ *
+ * The doctrine it is built on is Michael's own: curated and
+ * controlled beats smarter. There is no model in this loop. The
+ * pilot is a deterministic helper — formation, target discipline,
+ * cover, survival — and RCK's character rides on top as written
+ * callout lines in his register. The game stays exactly as hard as
+ * the tuning says; the pilot never improvises a fact or a number.
+ *
+ * Pure logic: Game2A owns the entities and the rendering. This
+ * module owns the decisions. step() mutates the wingman state and
+ * reports intent (move is applied here; fire and speech are
+ * returned for Game2A to execute in its own systems).
+ */
+
+export type WingmanBody = {
+  x: number; y: number; w: number; h: number;
+  vx: number; vy: number; hp: number;
+};
+
+export type WingmanFoe = {
+  x: number; y: number; w: number; h: number; hp?: number;
+};
+
+export type WingmanThreat = { x: number; y: number; vx: number; vy: number };
+
+export type WingmanWorld = {
+  player: { x: number; y: number; hp?: number };
+  /** The foe the player is currently engaging, if known. The
+   *  wingman leaves it alone unless it is the only target or a
+   *  boss — covering the rest of the sky is the job. */
+  playerTarget?: WingmanFoe | null;
+  boss?: WingmanFoe | null;
+  foes: readonly WingmanFoe[];
+  hostile: readonly WingmanThreat[];
+  width: number;
+  laneTop: number;
+  laneBottom: number;
+};
+
+export type WingmanMode = 'formation' | 'cover' | 'evade' | 'ejected';
+
+export type WingmanState = {
+  body: WingmanBody;
+  maxHp: number;
+  mode: WingmanMode;
+  fireClock: number;
+  /** Seconds since the last callout; enforces the quiet rule. */
+  sayClock: number;
+  /** Last line spoken, so it never repeats back to back. */
+  lastLine: string | null;
+  bossSeen: boolean;
+  coverThanks: boolean;
+};
+
+export type WingmanStep = {
+  /** True on frames where the wingman's gun should fire. Game2A
+   *  spawns the bolt from the muzzle position. */
+  fire: boolean;
+  muzzle: { x: number; y: number };
+  /** A callout line in RCK's voice, or null. Already rate-limited
+   *  and de-duplicated here; Game2A only displays it. */
+  say: string | null;
+};
+
+/** His gun is a step below the player's by design — help, never a
+ *  win button. Game2A uses this as the bolt damage. */
+export const WINGMAN_BOLT_DAMAGE = 1;
+export const WINGMAN_FIRE_RATE = 0.24;
+
+/** Formation anchor: off the player's left wing, slightly behind. */
+const ANCHOR_DX = -58;
+const ANCHOR_DY = 16;
+/** Hull fraction where he stops being brave and starts surviving. */
+const EVADE_BELOW = 0.3;
+const EVADE_UNTIL = 0.55;
+/** Minimum seconds between callouts. The watchman doesn't chatter. */
+const SAY_GAP = 6;
+
+const LINES = {
+  launch: [
+    'On your wing. I fly cover — and I command what comes at us. Both posts are mine.',
+    'Wingman up. Watch your right; I have the left — and the fleet answers to me.',
+  ],
+  cover: [
+    'Covering — that one was mine.',
+    'Blind side. Handled.',
+    'You were clear and didn\'t know it. Carry on.',
+  ],
+  lowHull: [
+    'Hull is thin. Falling back to breathe — the wing is yours a moment.',
+    'Taking damage I can\'t spend. Evading.',
+  ],
+  recovered: ['Back on the wing.'],
+  eject: [
+    'Ejecting. The fleet is still mine — finish it without me.',
+    'I\'m out. What\'s left up there still takes my orders. Fly well.',
+  ],
+  boss: [
+    'That flagship is my other body. No mercy either side — come and take it.',
+    'You\'ve reached my flagship. I won\'t fly it gentle just because I flew your wing.',
+  ],
+  bossDown: ['Flagship down. …Well flown. Both of me mean that.'],
+} as const;
+
+function pickLine(pool: readonly string[], state: WingmanState): string {
+  const fresh = pool.filter((line) => line !== state.lastLine);
+  const line = fresh[Math.floor(Math.random() * fresh.length)] ?? pool[0];
+  state.lastLine = line;
+  state.sayClock = 0;
+  return line;
+}
+
+export function createWingman(
+  player: { x: number; y: number },
+  hitbox: { w: number; h: number },
+  hp: number,
+): WingmanState {
+  return {
+    body: {
+      x: player.x + ANCHOR_DX, y: player.y + ANCHOR_DY,
+      w: hitbox.w, h: hitbox.h, vx: 0, vy: 0, hp,
+    },
+    maxHp: hp,
+    mode: 'formation',
+    fireClock: 0.4,
+    sayClock: SAY_GAP,
+    lastLine: null,
+    bossSeen: false,
+    coverThanks: false,
+  };
+}
+
+/** Is this hostile shot or foe on a line to hurt the PLAYER soon?
+ *  Simple forward projection — good enough to break for a block. */
+function threatensPlayer(threat: WingmanThreat, player: { x: number; y: number }): boolean {
+  const t = 0.45;
+  const px = threat.x + threat.vx * t;
+  const py = threat.y + threat.vy * t;
+  return Math.abs(px - player.x) < 44 && Math.abs(py - player.y) < 44;
+}
+
+export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number): WingmanStep {
+  const out: WingmanStep = { fire: false, muzzle: { x: state.body.x, y: state.body.y - 24 }, say: null };
+  if (state.mode === 'ejected') return out;
+  const b = state.body;
+  state.sayClock += dt;
+
+  // --- Mode selection -------------------------------------------------
+  const hull = b.hp / Math.max(1, state.maxHp);
+  if (state.mode !== 'evade' && hull < EVADE_BELOW) {
+    state.mode = 'evade';
+    if (state.sayClock >= SAY_GAP) out.say = pickLine(LINES.lowHull, state);
+  } else if (state.mode === 'evade' && hull >= EVADE_UNTIL) {
+    state.mode = 'formation';
+    if (state.sayClock >= SAY_GAP) out.say = pickLine(LINES.recovered, state);
+  }
+  let coverPoint: { x: number; y: number } | null = null;
+  if (state.mode !== 'evade') {
+    for (const threat of world.hostile) {
+      if (threatensPlayer(threat, world.player)) {
+        coverPoint = {
+          x: (threat.x + world.player.x) / 2,
+          y: (threat.y + world.player.y) / 2,
+        };
+        break;
+      }
+    }
+    state.mode = coverPoint ? 'cover' : 'formation';
+  }
+
+  // --- Movement --------------------------------------------------------
+  let anchorX = world.player.x + ANCHOR_DX;
+  let anchorY = world.player.y + ANCHOR_DY;
+  if (state.mode === 'cover' && coverPoint) {
+    anchorX = coverPoint.x;
+    anchorY = coverPoint.y;
+  } else if (state.mode === 'evade') {
+    // Drop behind and weave — a moving target, still on the field.
+    anchorX = world.player.x + ANCHOR_DX * 1.6;
+    anchorY = Math.min(world.laneBottom - 10, world.player.y + 74 + Math.sin(performance.now() / 280) * 18);
+  }
+  const pull = Math.min(1, dt * (state.mode === 'cover' ? 14 : 9));
+  b.x += (anchorX - b.x) * pull;
+  b.y += (anchorY - b.y) * pull;
+  b.x = Math.max(24, Math.min(world.width - 24, b.x));
+  b.y = Math.max(world.laneTop, Math.min(world.laneBottom, b.y));
+
+  // --- The boss, sighted ------------------------------------------------
+  if (world.boss && !state.bossSeen) {
+    state.bossSeen = true;
+    if (state.sayClock >= SAY_GAP) out.say = pickLine(LINES.boss, state);
+  }
+
+  // --- Target discipline + fire ----------------------------------------
+  // His target: the boss if it is up (focus — that fight is
+  // personal), else the nearest foe the player is NOT engaging,
+  // else the player's target if it is the only thing flying.
+  let target: WingmanFoe | null = null;
+  if (world.boss) {
+    target = world.boss;
+  } else {
+    let best: number = Number.POSITIVE_INFINITY;
+    for (const foe of world.foes) {
+      if (world.playerTarget && foe === world.playerTarget) continue;
+      const d = Math.abs(foe.x - b.x) + Math.abs(foe.y - b.y);
+      if (d < best) { best = d; target = foe; }
+    }
+    if (!target && world.playerTarget) target = world.playerTarget;
+  }
+  state.fireClock -= dt;
+  if (target && state.fireClock <= 0) {
+    const aligned = Math.abs(target.x - b.x) < 30 && target.y < b.y + 6;
+    const inRange = b.y - target.y < world.laneBottom; // anywhere above him
+    if (aligned && inRange) {
+      out.fire = true;
+      out.muzzle = { x: b.x, y: b.y - 24 };
+      state.fireClock = WINGMAN_FIRE_RATE;
+    } else {
+      state.fireClock = Math.min(state.fireClock, 0.05);
+    }
+  }
+  return out;
+}
+
+/** Called by Game2A when the wingman's hull reaches zero. Returns
+ *  the eject line; the state is dead from here on. */
+export function ejectWingman(state: WingmanState): string {
+  state.mode = 'ejected';
+  return pickLine(LINES.eject, state);
+}
+
+/** The launch line — spoken once, when he undocks beside the
+ *  player at the start of a wingman run. */
+export function wingmanLaunchLine(state: WingmanState): string {
+  return pickLine(LINES.launch, state);
+}
+
+export function wingmanBossDownLine(state: WingmanState): string {
+  return pickLine(LINES.bossDown, state);
+}
