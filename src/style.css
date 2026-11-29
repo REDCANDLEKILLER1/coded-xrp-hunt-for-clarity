@@ -770,6 +770,11 @@ canvas {
 .earth-comms .boarding-dialogue { bottom:110px; box-shadow:0 0 0 100vmax #0006,0 0 35px #00ff0014; }
 .earth-comms button { pointer-events:auto; border:1px solid #00ff0077; color:#00ff00; background:#05180a; border-radius:6px; min-height:42px; padding:10px 14px; font:700 11px system-ui; }
 .earth-comms-log { position:absolute; right:12px; top:100px; }
+/* In the pause menu, not on the play screen (Michael, 2026-11-29):
+   these two buttons sat at top:100px, exactly where dialogue and
+   voice lines need the eye. They appear when the game is paused. */
+body:not(.game-paused) .fighter-armory-toggle,
+body:not(.game-paused) .earth-comms-log { display:none !important; }
 .earth-comms-log:disabled { opacity:.4; }
 .fighter-armory { position:absolute; inset:0; z-index:26; pointer-events:none; color:#e1f5e1; }
 .fighter-armory[hidden], .fighter-armory [hidden] { display:none; }

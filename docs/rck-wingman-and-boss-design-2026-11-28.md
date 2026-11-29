@@ -504,3 +504,81 @@ backgrounds already there. Built:
   (opened for the link; DO NOT MERGE). If his human run still
   lands short of 20, the next lever is a second authored pass
   per act, not more HP.
+
+## Entry 14 — 2026-11-29: round 10 — dialogue you can read, and voices (Michael's playtest asks)
+
+Playing the round-9 build himself, Michael reported: (1) the
+dialogue is invisible — "buried under everything"; (2) add voice:
+RCK talking through a CB radio (squelch clicks between
+transmissions), the boss talking back, banter between them in
+boss fights, and XRPMan gets lines too, "just for fun". Also
+diagnosed this session: the "freeze" at Earth start was the
+launch reveal running in slow motion on a cold phone (Loop dt
+cap 1/30 vs low cold-start fps; ~10 s of game time took ~60 s
+real). That clock fix is Michael's separate tap, still open.
+
+Built:
+- **Dialogue strip moved to the bottom** (render-only): near-solid
+  comms panel above the touch row, filled speaker chip, 14 px
+  text, up to 3 lines, ONE staged line shown (the longest-held).
+  Staging/queue machinery untouched.
+- **Third speaker: XRPMan** (gold chip) added to the dialogue
+  union/queues/draw.
+- **Boss banter** (`src/game/content/BossBanter.ts`): scripted
+  exchanges for Gary Fog, Behemoth, Clarity Destroyer (entrance /
+  half / down) and the Warship (entrance). Staged through a banter
+  queue pumped only when the stage is empty, so exchanges play in
+  order. Hooks: guardian + arcade entrances (director line kept
+  as fallback), the half-HP beat, arcade defeats, and guardian
+  advances (the down exchange plays as the next act opens — the
+  grade card holds the stage at the kill itself). Verified
+  in-engine: Gary's entrance exchange played boss -> wingman ->
+  XRPMan in order; the half exchange fired at half HP.
+- **Voices, pre-generated** (phase 3's first landing):
+  `scripts/generate-voice-lines.py` rendered all 30 banter lines
+  via ElevenLabs — wingman = Hades (Michael's picked RCK voice)
+  with full CB treatment (300-3200 Hz bandpass + squelch bursts
+  opening/closing each line), XRPMan = Harry (lighter cockpit
+  radio), boss = Callum (open channel, low lift, a touch of
+  room). 736 KB total under `public/assets/audio/voice/` with
+  `voice-manifest.json` keyed by `speaker|text`.
+- **Playback**: new `VoiceDirector` listens for `coded:voice-line`
+  (dispatched by Game2A at every staging point — direct, queue
+  swap, re-push), plays the clip if one exists, one at a time,
+  gesture-gated and mute-coupled like the music, and ducks the
+  music to 35% under speech via `MusicDirector.setDucked`.
+  Unvoiced lines stay text-only, silently.
+
+## Entry 15 — 2026-11-29: round 11 — Michael's playtest asks, same session
+
+Playing round 9/10 live, Michael asked for four things:
+- **WEAPONS + COMMS buttons out of the play screen.** They sat at
+  top:100px (style.css), exactly over the dialogue. Now hidden
+  unless the game is paused: Game2A already broadcasts pause as a
+  music cue; main.ts toggles a `game-paused` body class on
+  'paused'/'resume', and CSS shows the two buttons only under it.
+  The panels themselves (armory, comms log) are untouched — they
+  open from pause now, which is where he said they belong.
+- **Wingman reinforcements.** He noticed the wingman missing
+  after the descent to Earth — the hull had died and the old rule
+  kept him out for the whole run. New rule: on ejection the net
+  carries "Hull's gone — I ejected clean. A reinforcement hull is
+  burning toward you. Hold the line." and after 45 s of play a
+  fresh hull arrives ("New hull, same me. Back on your wing.").
+  Both lines voiced (Hades/CB). The clock only runs in play.
+- **Decoupled special attack.** Every ~42 s (hull above 55%, a
+  target flying) the wingman leaves the wing entirely — new
+  'strafe' mode in WingmanPilot: off the formation leash, takes
+  his target's column at double fire rate for 2.8 s, then forms
+  back up. Lines: "Breaking off — watch this." / "Forming back
+  up." (both voiced; variants unvoiced). Verified standalone:
+  3 strafes in 120 s of simulated flight, ejected state inert.
+- **Four new voice lines** generated (reinforce, arrive, strafe,
+  strafe-return); manifest now 34 lines.
+
+Also answered for the record (Michael asked): the game's RCK is
+NOT the live Telegram brain — no model runs in the game loop. He
+is the deterministic director + wingman built from the taught
+ship book; authored campaign groups are fixed, his filler picks,
+strategies and timing adapt to the run, so no two runs are
+identical around the spine.

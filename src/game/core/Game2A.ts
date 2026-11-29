@@ -3,7 +3,7 @@ import { AssetLoader } from './AssetLoader';
 import { Input } from './Input';
 import { Loop } from './Loop';
 import { SpriteRenderer } from './Sprite';
-import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, wingmanBossDownLine, wingmanSavedLine, wingmanSaveBurst, WINGMAN_BOLT_DAMAGE, type WingmanState } from './WingmanPilot';
+import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, wingmanBossDownLine, wingmanSavedLine, wingmanSaveBurst, WINGMAN_BOLT_DAMAGE, WINGMAN_REINFORCE_LINE, WINGMAN_REINFORCE_ARRIVE_LINE, type WingmanState } from './WingmanPilot';
 import { buildShipBook, createDirector, directorDecide, directorBossLine, type DirectorDecision, type DirectorState } from './RckDirector';
 import { createChain, chainKill, chainTick, chainFraction, type ChainState } from './Chain';
 import { drawBrightEnemy, drawEnemyWeapon, type EnemyWeaponVisual } from './EnemyVisuals';
@@ -24,6 +24,7 @@ import {groundDefense,tickGround,groundVisible,groundAttacking,groundBeam,ground
 import { awardGaryFogVictory, GARY_FOG_GUARDIAN_PLAN, guardianPlanFor, hasFogBreaker } from '../content/EarthBossFlow';
 import type { GuardianEncounterPlan } from '../content/EarthBossFlow';
 import { EARTH_LAUNCH_REVEAL, GARY_FOG_REVEAL, revealTotalDuration } from '../content/Level1Cinematics';
+import { bossBanter, type BanterLine } from '../content/BossBanter';
 import { REGULATORY_WARSHIP, RegulatoryWarshipDirector } from '../content/RegulatoryWarship';
 import type { WarshipSystemState } from '../content/RegulatoryWarship';
 import { MissionDirector } from '../content/MissionDirector';
@@ -260,6 +261,10 @@ const BOSS_SAY_GAP = 8;
  *  was still shot dead in the doorway — a retreat that gets
  *  him killed on the way out is not a retreat. */
 const WINGMAN_BREAK_OFF_BURN = 1.2;
+/** Seconds between a wingman's hull dying and his reinforcement
+ * hull reaching the player (round 11, Michael's ask). Long enough
+ * to feel the loss, short enough that no act is flown alone. */
+const WINGMAN_REINFORCE_SECONDS = 45;
 /** Seconds the campaign director goes quiet after an authored
  *  group lands (round 7): your waves should feel like events,
  *  and RCK like the pressure between them — so when a set-piece
@@ -690,6 +695,9 @@ export class Game2A {
   private wingmanEnabled = true;
   private wingman: WingmanState | null = null;
   private wingmanDown = false;
+  /** Seconds until the reinforcement hull arrives (round 11). */
+  private wingmanReinforceClock = 0;
+  private wingmanReinforceArrived = false;
   private wingmanHitClock = 0;
   // The dialogue box (Michael, 2026-11-28): one line per speaker at
   // a time, his wingman voice and his boss voice, below the HUD
@@ -701,8 +709,11 @@ export class Game2A {
   // single pending slot let a later line overwrite an earlier
   // waiting one, and the eaten lines were the ones that mattered
   // — chain callouts, warnings, the comeback line).
-  private dialogue: { speaker: 'wingman' | 'boss'; text: string; clock: number; age: number }[] = [];
-  private dialogueQueue: Record<'wingman' | 'boss', { text: string; priority: number; waited: number }[]> = { wingman: [], boss: [] };
+  private dialogue: { speaker: 'wingman' | 'boss' | 'xrpman'; text: string; clock: number; age: number }[] = [];
+  private dialogueQueue: Record<'wingman' | 'boss' | 'xrpman', { text: string; priority: number; waited: number }[]> = { wingman: [], boss: [], xrpman: [] };
+  /** Banter exchanges (BossBanter.ts) waiting for an empty stage:
+   * staged one line at a time so a conversation reads in order. */
+  private banterQueue: BanterLine[] = [];
   // RCK the director: his ship book (taught from the live registry)
   // and his running battle plan for the enemy fleet.
   private readonly shipBook = buildShipBook(ENEMIES);
@@ -1248,7 +1259,9 @@ export class Game2A {
     if (this.bossClearClock > 0) this.bossClearClock = Math.max(0, this.bossClearClock - dt);
     if (this.wingmanEnabled && !this.bossHalfTaunted && this.boss && this.boss.state === 'fight' && (this.boss.hp ?? 0) <= this.boss.maxHp / 2) {
       this.bossHalfTaunted = true;
-      this.sayBoss(directorBossLine(this.rckDirector, true), 1);
+      if (!this.stageBanterExchange(bossBanter(this.boss.bossKey, 'half'))) {
+        this.sayBoss(directorBossLine(this.rckDirector, true), 1);
+      }
     }
     if (this.missionBannerClock > 0) this.missionBannerClock = Math.max(0, this.missionBannerClock - dt);
     // The double-tap nudge only runs while it is still true and still useful:
@@ -1377,7 +1390,7 @@ export class Game2A {
     // entrance line now, a halfway line when the fight turns.
     this.bossHalfTaunted = false;
     this.bossSayGap = 0;
-    if (this.wingmanEnabled) this.sayBoss(directorBossLine(this.rckDirector, false), 1);
+    this.stageBossEntrance(def.key);
   }
 
   private startRegulatoryWarship(): void {
@@ -1389,6 +1402,7 @@ export class Game2A {
     this.warshipDirector.reset();
     this.cueMusic('boss_regulatory_warship');
     this.missionBannerText = 'CAPITAL SHIP // REGULATORY WARSHIP';
+    this.stageBossEntrance('regulatory_warship');
     this.missionBannerClock = 2.8;
     this.warship = {
       x: this.w / 2,
@@ -1926,7 +1940,7 @@ export class Game2A {
    * of the guns when it had to wait out a hold, and the gloat
    * arriving 1-2 s after the break it was mourning.
    */
-  private setDialogue(speaker: 'wingman' | 'boss', text: string, priority = 0): void {
+  private setDialogue(speaker: 'wingman' | 'boss' | 'xrpman', text: string, priority = 0): void {
     const current = this.dialogue.find((entry) => entry.speaker === speaker);
     if (current && current.text !== text && current.age < DIALOGUE_MIN_HOLD && priority < 2) {
       const queue = this.dialogueQueue[speaker];
@@ -1947,6 +1961,7 @@ export class Game2A {
     }
     this.dialogue = this.dialogue.filter((entry) => entry.speaker !== speaker);
     this.dialogue.push({ speaker, text, clock: 4.5, age: 0 });
+    this.emitVoice(speaker, text);
   }
 
   private sayWingman(line: string, priority = 0): void {
@@ -1955,6 +1970,27 @@ export class Game2A {
 
   private sayBoss(line: string, priority = 0): void {
     this.setDialogue('boss', line, priority);
+  }
+
+  private sayXrpman(line: string, priority = 0): void {
+    this.setDialogue('xrpman', line, priority);
+  }
+
+  /** Queue a scripted exchange: lines enter the stage one at a
+   * time, in order, whenever the stage is empty (pumped in
+   * updateWingman) — a conversation, never a stack. */
+  private stageBanterExchange(lines: BanterLine[] | null): boolean {
+    if (!lines || lines.length === 0) return false;
+    this.banterQueue.push(...lines);
+    return true;
+  }
+
+  /** Boss entrance voice: the scripted banter when this boss has
+   * one, else the director's own entrance line, as before. */
+  private stageBossEntrance(bossKey: string): void {
+    if (!this.wingmanEnabled) return;
+    if (this.stageBanterExchange(bossBanter(bossKey, 'entrance'))) return;
+    this.sayBoss(directorBossLine(this.rckDirector, false), 1);
   }
 
   /**
@@ -2077,10 +2113,16 @@ export class Game2A {
    * and, once ejected, stays out until the next run (wingmanDown).
    */
   private updateWingman(dt: number): void {
+    // Banter pump: a scripted exchange takes the stage one line
+    // at a time, only when nothing else is staged.
+    if (this.banterQueue.length > 0 && this.dialogue.length === 0) {
+      const next = this.banterQueue.shift()!;
+      this.setDialogue(next.speaker, next.text, 1);
+    }
     // Queued lines age while they wait. A boss taunt that has
     // waited past its moment expires unspoken (round 7) —
     // beats are exempt; they are the moments.
-    for (const speaker of ['wingman', 'boss'] as const) {
+    for (const speaker of ['wingman', 'boss', 'xrpman'] as const) {
       const queue = this.dialogueQueue[speaker];
       for (const item of queue) item.waited += dt;
       if (speaker === 'boss' && this.boss) {
@@ -2100,24 +2142,42 @@ export class Game2A {
         entry.text = next.text;
         entry.clock = 4.5;
         entry.age = 0;
+        this.emitVoice(entry.speaker, next.text);
       }
     }
     this.dialogue = this.dialogue.filter((entry) => entry.clock > 0);
     // A speaker whose line expired with a queue still waiting
     // speaks again at once — the queue never strands.
-    for (const speaker of ['wingman', 'boss'] as const) {
+    for (const speaker of ['wingman', 'boss', 'xrpman'] as const) {
       const queue = this.dialogueQueue[speaker];
       if (queue.length > 0 && !this.dialogue.some((entry) => entry.speaker === speaker)) {
         const next = queue.shift()!;
         this.dialogue.push({ speaker, text: next.text, clock: 4.5, age: 0 });
+        this.emitVoice(speaker, next.text);
       }
     }
     if (this.wingmanHitClock > 0) this.wingmanHitClock = Math.max(0, this.wingmanHitClock - dt);
+    // Reinforcement arrival: the clock runs while he is down;
+    // when it lands, the spawn below brings the fresh hull in.
+    if (this.wingmanDown && this.wingmanEnabled && this.mode === 'play' && this.wingmanReinforceClock > 0) {
+      this.wingmanReinforceClock = Math.max(0, this.wingmanReinforceClock - dt);
+      if (this.wingmanReinforceClock <= 0) {
+        this.wingmanDown = false;
+    this.wingmanReinforceClock = 0;
+    this.wingmanReinforceArrived = false;
+        this.wingmanReinforceArrived = true;
+      }
+    }
     if (!this.wingmanEnabled || this.mode !== 'play' || this.wingmanDown) return;
     if (!this.wingman) {
       const ship = this.playerDef();
       this.wingman = createWingman(this.player, ship.hitbox, Math.max(6, Math.round(ship.hp * 0.7)));
-      this.sayWingman(wingmanLaunchLine(this.wingman), 1);
+      if (this.wingmanReinforceArrived) {
+        this.wingmanReinforceArrived = false;
+        this.sayWingman(WINGMAN_REINFORCE_ARRIVE_LINE, 1);
+      } else {
+        this.sayWingman(wingmanLaunchLine(this.wingman), 1);
+      }
     }
     const wm = this.wingman;
     const lane = this.playerLane();
@@ -2832,7 +2892,7 @@ export class Game2A {
     // entrance line now, a halfway line when the fight turns.
     this.bossHalfTaunted = false;
     this.bossSayGap = 0;
-    if (this.wingmanEnabled) this.sayBoss(directorBossLine(this.rckDirector, false), 1);
+    this.stageBossEntrance(bossKey);
   }
 
   /**
@@ -3468,6 +3528,11 @@ export class Game2A {
         this.ring(wb.x, wb.y);
         this.wingman = null;
         this.wingmanDown = true;
+        // Reinforcements (round 11, Michael's ask): he is never
+        // gone for the rest of the run — a fresh hull is already
+        // burning toward the player, and the net says so.
+        this.wingmanReinforceClock = WINGMAN_REINFORCE_SECONDS;
+        this.stageBanterExchange([{ speaker: 'wingman', text: WINGMAN_REINFORCE_LINE }]);
       }
     }
 
@@ -4160,78 +4225,75 @@ export class Game2A {
   }
 
   /**
-   * The dialogue box (Michael, 2026-11-28): readable at a glance,
-   * out of the fight's way. One entry per speaker — his wingman
-   * voice in green, his boss voice in the game's danger red, so
-   * whose mouth is moving is never a guess. It hangs BELOW the
-   * HUD stack (score, hull bars, boss bar, pause all live in the
-   * top ~56px) and below the strip enemies enter through — the
-   * first cut pinned it at y=8, over all of them (Grok's
-   * playtest, 2026-11-28).
+   * The dialogue strip (moved 2026-11-29, Michael's playtest call):
+   * at the top of the screen the box drowned — score, stage name,
+   * objective, the DOM buttons and a two-thirds-solid backing all
+   * fought it, and stacked entries chopped each other. It now
+   * lives at the BOTTOM, above the touch controls: a near-solid
+   * comms panel, one speaker on stage at a time (the longest-held
+   * line), a filled speaker chip, and up to three lines of text.
+   * The staging/queue machinery is untouched — this is purely
+   * where and how the staged line is drawn.
    */
   private drawDialogueBox(): void {
     const entries = this.dialogue.filter((entry) => entry.clock > 0);
     if (entries.length === 0) return;
+    // One voice at a time: the line that has held the stage
+    // longest speaks; the other stays staged behind it.
+    const entry = entries.reduce((a, b) => (b.age > a.age ? b : a));
+    const boss = entry.speaker === 'boss';
+    const hero = entry.speaker === 'xrpman';
+    const accent = boss ? '#ff3355' : hero ? '#ffd24a' : '#00ff00';
     const ctx = this.ctx;
-    const boxW = Math.min(this.w - 16, 540);
+    const boxW = Math.min(this.w - 16, 560);
     const boxX = (this.w - boxW) / 2;
     const padX = 12;
-    const tagW = 86;
     ctx.save();
-    ctx.font = '600 12.5px ui-sans-serif, system-ui';
-    // Measure first: wrap each entry's text to the space right of
-    // its speaker tag, at most two lines, so the panel is exactly
-    // as tall as what's in it.
-    const wrapped = entries.map((entry) => {
-      const maxW = boxW - padX * 2 - tagW;
-      const words = entry.text.split(' ');
-      const lines: string[] = [];
-      let line = '';
-      for (const word of words) {
-        const next = line ? `${line} ${word}` : word;
-        if (ctx.measureText(next).width > maxW && line) { lines.push(line); line = word; }
-        else line = next;
-      }
-      if (line) lines.push(line);
-      const shown = lines.slice(0, 2);
-      if (lines.length > 2) shown[1] = `${shown[1].replace(/[.…]*$/, '')}…`;
-      return { entry, lines: shown };
-    });
-    const lineH = 16;
-    const entryGap = 6;
-    let boxH = 10;
-    for (const item of wrapped) boxH += item.lines.length * lineH + entryGap;
-    boxH -= entryGap;
-    // Below the whole HUD stack (score, bars, boss bar, pause) —
-    // and on narrow screens below the DOM buttons too: STAR MAP
-    // and the fullscreen button hang into the 60s on a phone and
-    // clipped the box's first line ("K · BOSS", words hidden
-    // behind STAR MAP — Grok's round-2 phone shots). During a
-    // boss's entrance on a phone the box also covered the top
-    // of the approaching boss (round 4) — it sits lower until
-    // the fight starts.
-    const boxY = (this.w < 560 ? 88 : 60) + (this.w < 560 && this.boss?.state === 'intro' ? 44 : 0);
-    ctx.fillStyle = 'rgba(2,12,6,0.66)';
-    ctx.strokeStyle = 'rgba(0,255,0,0.4)';
+    ctx.font = '600 14px ui-sans-serif, system-ui';
+    const maxW = boxW - padX * 2;
+    const words = entry.text.split(' ');
+    const lines: string[] = [];
+    let line = '';
+    for (const word of words) {
+      const next = line ? `${line} ${word}` : word;
+      if (ctx.measureText(next).width > maxW && line) { lines.push(line); line = word; }
+      else line = next;
+    }
+    if (line) lines.push(line);
+    const shown = lines.slice(0, 3);
+    if (lines.length > 3) shown[2] = `${shown[2].replace(/[.…]*$/, '')}…`;
+    const lineH = 19;
+    const chipH = 16;
+    const boxH = 10 + chipH + 4 + shown.length * lineH + 8;
+    // Above the DOM touch row (BOMB / PULSE / LOG) on phones;
+    // near the floor on wide screens where there is no touch row.
+    const bottomOffset = this.w < 560 ? 168 : 20;
+    const boxY = this.h - bottomOffset - boxH;
+    ctx.fillStyle = 'rgba(2,10,5,0.92)';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(boxX, boxY, boxW, boxH, 8);
+    ctx.roundRect(boxX, boxY, boxW, boxH, 10);
     ctx.fill();
     ctx.stroke();
-    let y = boxY + 5;
-    for (const { entry, lines } of wrapped) {
-      const boss = entry.speaker === 'boss';
-      ctx.globalAlpha = Math.min(1, entry.clock / 0.6);
-      ctx.textAlign = 'left';
-      ctx.font = '800 10px ui-sans-serif, system-ui';
-      ctx.fillStyle = boss ? '#ff3355' : '#00ff00';
-      ctx.fillText(boss ? 'RCK · BOSS' : 'RCK · WINGMAN', boxX + padX, y + 11);
-      ctx.font = '600 12.5px ui-sans-serif, system-ui';
-      ctx.fillStyle = boss ? '#ffd7de' : '#d8ffe8';
-      for (const line of lines) {
-        ctx.fillText(line, boxX + padX + tagW, y + 11);
-        y += lineH;
-      }
-      y += entryGap;
+    ctx.globalAlpha = Math.min(1, entry.clock / 0.6);
+    // Speaker chip: a filled tag, readable at a glance.
+    ctx.font = '800 10px ui-sans-serif, system-ui';
+    const label = boss ? 'RCK · BOSS' : hero ? 'XRPMAN' : 'RCK · WINGMAN';
+    const chipW = ctx.measureText(label).width + 14;
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.roundRect(boxX + padX, boxY + 10, chipW, chipH, 4);
+    ctx.fill();
+    ctx.fillStyle = '#021006';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, boxX + padX + 7, boxY + 10 + 12);
+    ctx.font = '600 14px ui-sans-serif, system-ui';
+    ctx.fillStyle = boss ? '#ffd7de' : hero ? '#fff3d0' : '#e2ffee';
+    let y = boxY + 10 + chipH + 4;
+    for (const textLine of shown) {
+      ctx.fillText(textLine, boxX + padX, y + 14);
+      y += lineH;
     }
     ctx.restore();
   }
@@ -5552,7 +5614,8 @@ export class Game2A {
     }
 
     this.bossClearClock = 2.4;
-    if (this.wingman && this.wingman.mode !== 'ejected') this.sayWingman(wingmanBossDownLine(this.wingman), 1);
+    if (!this.stageBanterExchange(bossBanter(boss.bossKey, 'down'))
+      && this.wingman && this.wingman.mode !== 'ejected') this.sayWingman(wingmanBossDownLine(this.wingman), 1);
     if (!this.missionDirector.activeMission && this.completedBosses.size === BOSS_LADDER.length) this.victoryPendingClock = 2.4;
   }
 
@@ -5560,6 +5623,9 @@ export class Game2A {
    *  screen (round 7): the act grades first, then this runs
    *  exactly as it always did. */
   private advanceFromGuardian(missionGuardian: NonNullable<ReturnType<typeof guardianPlanFor>>): void {
+    // The kill exchange plays as the next act opens (the grade
+    // card held the stage while the guardian fell).
+    this.stageBanterExchange(bossBanter(missionGuardian.bossKey, 'down'));
     const isGary = missionGuardian.rewardTechKey !== null;
     let banner = missionGuardian.defeatBanner;
     if (isGary) {
@@ -5656,6 +5722,12 @@ export class Game2A {
 
   private cueMusic(cue: string): void {
     window.dispatchEvent(new CustomEvent('coded:music-cue', { detail: { cue } }));
+  }
+
+  /** A dialogue line took the stage: the VoiceDirector plays its
+   * pre-generated clip when one exists (the banter set). */
+  private emitVoice(speaker: 'wingman' | 'boss' | 'xrpman', text: string): void {
+    window.dispatchEvent(new CustomEvent('coded:voice-line', { detail: { speaker, text } }));
   }
 
   private ring(x: number, y: number): void {
@@ -6091,7 +6163,8 @@ export class Game2A {
     this.wingmanDown = false;
     this.wingmanHitClock = 0;
     this.dialogue = [];
-    this.dialogueQueue = { wingman: [], boss: [] };
+    this.dialogueQueue = { wingman: [], boss: [], xrpman: [] };
+    this.banterQueue = [];
     this.rckDirector = createDirector();
     this.chain = createChain();
     this.baseScore = 0;

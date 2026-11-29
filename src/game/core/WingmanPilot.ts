@@ -44,7 +44,7 @@ export type WingmanWorld = {
   laneBottom: number;
 };
 
-export type WingmanMode = 'formation' | 'cover' | 'evade' | 'ejected';
+export type WingmanMode = 'formation' | 'cover' | 'evade' | 'strafe' | 'ejected';
 
 export type WingmanState = {
   body: WingmanBody;
@@ -66,6 +66,10 @@ export type WingmanState = {
    *  return, so coming back is a moment that clears a lane
    *  instead of a quiet reappearance. */
   burst: number;
+  /** Seconds left in a decoupled strafe run (round 11). */
+  strafeClock: number;
+  /** Seconds until he may decouple again. */
+  strafeCooldown: number;
 };
 
 export type WingmanStep = {
@@ -141,6 +145,13 @@ const DESPERATE_HULL = 0.22;
  *  saner 1.5x rate, and Game2A fires it as a visible twin
  *  spread so the comeback can be SEEN clearing a lane. */
 const BURST_SECONDS = 3.5;
+/** The decoupled special (round 11, Michael's ask): every so
+ * often he leaves the wing entirely, dives on his target with a
+ * hot gun, and forms back up. Long cooldown — a special, not a
+ * habit — and never while his hull is thin. */
+const STRAFE_SECONDS = 2.8;
+const STRAFE_COOLDOWN = 42;
+const STRAFE_MIN_HULL = 0.55;
 /** How far off his formation anchor he may slide toward his
  *  target's column. He used to hold the anchor and fire only
  *  when an enemy crossed it — a gunner who never steps to his
@@ -168,6 +179,14 @@ const LINES = {
     'Ejecting. The fleet is still mine — finish it without me.',
     'I\'m out. What\'s left up there still takes my orders. Fly well.',
   ],
+  strafe: [
+    'Breaking off — watch this.',
+    'Peeling off. Give me three seconds.',
+  ],
+  strafeReturn: [
+    'Forming back up.',
+    'Back on your wing.',
+  ],
   boss: [
     'That flagship is my other body. No mercy either side — come and take it.',
     'You\'ve reached my flagship. I won\'t fly it gentle just because I flew your wing.',
@@ -179,6 +198,14 @@ const LINES = {
     'Saved by my own wingman. The fleet will hear of this.',
   ],
 } as const;
+
+/** Reinforcement comms (round 11, Michael's ask): when his hull
+ * is lost he ejects, this goes out on the net, and a fresh hull
+ * reaches the player after a delay — he is never gone for good. */
+export const WINGMAN_REINFORCE_LINE = "Hull's gone — I ejected clean. A reinforcement hull is burning toward you. Hold the line.";
+export const WINGMAN_REINFORCE_ARRIVE_LINE = 'New hull, same me. Back on your wing.';
+export const WINGMAN_STRAFE_LINE = 'Breaking off — watch this.';
+export const WINGMAN_STRAFE_RETURN_LINE = 'Forming back up.';
 
 function pickLine(pool: readonly string[], state: WingmanState): string {
   const fresh = pool.filter((line) => line !== state.lastLine);
@@ -200,6 +227,8 @@ export function createWingman(
     },
     maxHp: hp,
     mode: 'formation',
+    strafeClock: 0,
+    strafeCooldown: 16,
     fireClock: 0.4,
     sayClock: SAY_GAP,
     lastLine: null,
@@ -245,6 +274,15 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
   // --- Mode selection -------------------------------------------------
   state.returnGrace = Math.max(0, state.returnGrace - dt);
   state.burst = Math.max(0, state.burst - dt);
+  state.strafeCooldown = Math.max(0, state.strafeCooldown - dt);
+  if (state.mode === 'strafe') {
+    state.strafeClock -= dt;
+    if (state.strafeClock <= 0) {
+      state.mode = 'formation';
+      state.returnGrace = Math.max(state.returnGrace, 2);
+      if (state.sayClock >= SAY_GAP) out.say = pickLine(LINES.strafeReturn, state);
+    }
+  }
   const hull = b.hp / Math.max(1, state.maxHp);
   if (state.mode !== 'evade' && hull < EVADE_BELOW && (state.returnGrace <= 0 || hull < DESPERATE_HULL)) {
     state.mode = 'evade';
@@ -264,7 +302,7 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
     out.sayBeat = true;
   }
   let coverPoint: { x: number; y: number } | null = null;
-  if (state.mode !== 'evade') {
+  if (state.mode !== 'evade' && state.mode !== 'strafe') {
     for (const threat of world.hostile) {
       if (threatensPlayer(threat, world.player)) {
         coverPoint = {
@@ -305,9 +343,26 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
     if (!target && world.playerTarget) target = world.playerTarget;
   }
 
+  // --- The decoupled special -------------------------------------------
+  if ((state.mode === 'formation' || state.mode === 'cover') && target
+    && state.strafeCooldown <= 0 && hull > STRAFE_MIN_HULL) {
+    state.mode = 'strafe';
+    state.strafeClock = STRAFE_SECONDS;
+    state.strafeCooldown = STRAFE_COOLDOWN;
+    out.say = pickLine(LINES.strafe, state);
+    out.sayBeat = true;
+  }
+
   // --- Movement --------------------------------------------------------
   let anchorX = world.player.x + ANCHOR_DX;
   let anchorY = world.player.y + ANCHOR_DY;
+  if (state.mode === 'strafe' && target) {
+    // Off the leash entirely: he takes the target's column and a
+    // firing perch below it, crossing lanes he never touches in
+    // formation — that freedom is what makes it a special.
+    anchorX = target.x;
+    anchorY = Math.min(world.laneBottom - 10, target.y + 170);
+  }
   if (state.mode === 'formation' && target) {
     // Step toward the shot: slide along the wing toward his
     // target's column, leashed to the anchor so he is still
@@ -331,7 +386,7 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
     anchorX = world.player.x + ANCHOR_DX * 1.6;
     anchorY = Math.min(world.laneBottom - 10, world.player.y + 74 + Math.sin(performance.now() / 280) * 18);
   }
-  const pull = Math.min(1, dt * (state.mode === 'cover' ? 14 : 9));
+  const pull = Math.min(1, dt * (state.mode === 'cover' || state.mode === 'strafe' ? 14 : 9));
   b.x += (anchorX - b.x) * pull;
   b.y += (anchorY - b.y) * pull;
   b.x = Math.max(24, Math.min(world.width - 24, b.x));
@@ -356,7 +411,7 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
       // line promises. 1.5x rate since round 4 (double rate at
       // a 2.5 s span made the burst a duty cycle, not a moment);
       // Game2A fires the burst as a twin spread so it reads.
-      state.fireClock = WINGMAN_FIRE_RATE * (state.burst > 0 ? 2 / 3 : 1);
+      state.fireClock = WINGMAN_FIRE_RATE * (state.mode === 'strafe' ? 0.5 : state.burst > 0 ? 2 / 3 : 1);
     } else {
       state.fireClock = Math.min(state.fireClock, 0.05);
     }

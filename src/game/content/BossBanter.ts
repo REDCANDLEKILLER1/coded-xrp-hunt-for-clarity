@@ -1,0 +1,79 @@
+/**
+ * Boss-fight banter (Michael, 2026-11-29): during a boss fight the
+ * channel is not silent. The boss (RCK directing through his
+ * flagship) trades lines with the wingman, and XRPMan himself gets
+ * short hero lines in the exchange — entrance, the halfway turn,
+ * and the kill. Lines are staged one at a time through the banter
+ * queue in Game2A so a conversation reads as a conversation, never
+ * a stack. Voice phase: these lines are the first set voiced
+ * (RCK wingman + boss + XRPMan), with the wingman on a CB-radio
+ * treatment.
+ */
+export type BanterSpeaker = 'wingman' | 'boss' | 'xrpman';
+export interface BanterLine { speaker: BanterSpeaker; text: string }
+export type BanterBeat = 'entrance' | 'half' | 'down';
+
+export const BOSS_BANTER: Record<string, Partial<Record<BanterBeat, BanterLine[]>>> = {
+  gary_fog: {
+    entrance: [
+      { speaker: 'boss', text: 'Gary Fog. I hold this lane for the ledger. Turn back.' },
+      { speaker: 'wingman', text: "That's him. Foghorn himself. I have your wing." },
+      { speaker: 'xrpman', text: "I'm not turning back. Open the lane." },
+    ],
+    half: [
+      { speaker: 'boss', text: 'You scratch paint and call it progress?' },
+      { speaker: 'wingman', text: "He's venting. Keep the pressure on!" },
+      { speaker: 'xrpman', text: 'Halfway there. Stay on him.' },
+    ],
+    down: [
+      { speaker: 'boss', text: 'The fog... lifts. Impossible.' },
+      { speaker: 'wingman', text: 'Guardian down! The lane is clear.' },
+      { speaker: 'xrpman', text: 'One step closer to clarity.' },
+    ],
+  },
+  regulatory_behemoth: {
+    entrance: [
+      { speaker: 'boss', text: 'Behemoth-class. Your little ship is a rounding error.' },
+      { speaker: 'wingman', text: 'Big hull, slow heart. We take it apart piece by piece.' },
+      { speaker: 'xrpman', text: 'Then we start counting.' },
+    ],
+    half: [
+      { speaker: 'boss', text: 'Hull integrity is a policy. Mine holds.' },
+      { speaker: 'wingman', text: "Policy's cracking. I can see daylight through him!" },
+      { speaker: 'xrpman', text: 'Keep firing. Truth hits harder.' },
+    ],
+    down: [
+      { speaker: 'boss', text: 'This... was not in the projection.' },
+      { speaker: 'wingman', text: "Projection's wrong a lot out here. Down he goes!" },
+      { speaker: 'xrpman', text: 'Earth holds. Because we held.' },
+    ],
+  },
+  clarity_destroyer: {
+    entrance: [
+      { speaker: 'boss', text: 'I am the Destroyer of Clarity. Your signal ends here.' },
+      { speaker: 'wingman', text: 'Careful — he hits like a verdict. Stay loose.' },
+      { speaker: 'xrpman', text: "My signal doesn't end. It broadcasts." },
+    ],
+    half: [
+      { speaker: 'boss', text: 'Static. Noise. That is all you are.' },
+      { speaker: 'wingman', text: "He's rattled — listen to him grasp. Press it!" },
+      { speaker: 'xrpman', text: 'Noise to you. Music to Earth.' },
+    ],
+    down: [
+      { speaker: 'boss', text: 'The channel... goes... clear.' },
+      { speaker: 'wingman', text: "Destroyer down! The sky is ours again." },
+      { speaker: 'xrpman', text: 'Clarity wins. It always does.' },
+    ],
+  },
+  regulatory_warship: {
+    entrance: [
+      { speaker: 'boss', text: 'Regulatory Warship. You have flown into your own arrest.' },
+      { speaker: 'wingman', text: "That's the flagship. Everything he's got is on that hull." },
+      { speaker: 'xrpman', text: 'Then we take the flagship.' },
+    ],
+  },
+};
+
+export function bossBanter(bossKey: string, beat: BanterBeat): BanterLine[] | null {
+  return BOSS_BANTER[bossKey]?.[beat] ?? null;
+}

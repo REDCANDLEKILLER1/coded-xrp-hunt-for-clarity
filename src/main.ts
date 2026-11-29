@@ -12,6 +12,7 @@ import { OnFootGame } from './game/onfoot/OnFootGame';
 import { Space3DGame } from './game/space3d/Space3DGame';
 import { debugLog } from './game/core/DebugLog';
 import { MusicDirector } from './game/audio/MusicDirector';
+import { VoiceDirector } from './game/audio/VoiceDirector';
 import { sfx } from './game/audio/Sfx';
 import { showDebugLogView } from './game/ui/DebugLogView';
 import { reviewSaveSlot } from './game/definitive/CampaignSave';
@@ -76,7 +77,17 @@ if (new URLSearchParams(location.search).has('log')) {
 // and the theme is cued immediately -- it will sit pending until the player's
 // first gesture, which autoplay policy requires before anything can be heard.
 const music = new MusicDirector();
+// The WEAPONS and COMMS buttons live in the pause menu now
+// (Michael, 2026-11-29): during play they sat at the top of the
+// screen, directly over the dialogue. The game already broadcasts
+// its pause state as a music cue — the shell just listens.
+window.addEventListener('coded:music-cue', (event) => {
+  const cue = (event as CustomEvent<{ cue: string }>).detail?.cue;
+  if (cue === 'paused') document.body.classList.add('game-paused');
+  else if (cue === 'resume') document.body.classList.remove('game-paused');
+});
 music.cue('theme');
+const voice = new VoiceDirector((ducked) => music.setDucked(ducked));
 
 const muteButton = document.createElement('button');
 muteButton.type = 'button';
@@ -94,9 +105,11 @@ muteButton.addEventListener('click', (event) => {
   const next = !music.isMuted;
   music.setMuted(next);
   sfx.setMuted(next);
+  voice.setMuted(next);
   paintMute();
 });
 sfx.setMuted(music.isMuted);
+voice.setMuted(music.isMuted);
 paintMute();
 document.body.appendChild(muteButton);
 

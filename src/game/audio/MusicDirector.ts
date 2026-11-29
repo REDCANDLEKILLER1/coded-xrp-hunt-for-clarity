@@ -40,6 +40,8 @@ export class MusicDirector {
   private unlocked = false;
   private muted = false;
   private fadeTimers = new Map<string, number>();
+  /** Music level multiplier while a voice line plays (round 10). */
+  private duckFactor = 1;
 
   constructor() {
     try {
@@ -76,6 +78,17 @@ export class MusicDirector {
     this.currentCue = null;
     this.currentTrack = null;
     if (cue) this.play(cue);
+  }
+
+  /** Duck the music under a voice line, and bring it back after. */
+  setDucked(ducked: boolean): void {
+    const factor = ducked ? 0.35 : 1;
+    if (this.duckFactor === factor) return;
+    this.duckFactor = factor;
+    if (this.currentTrack && this.manifest) {
+      const def = this.manifest.tracks[this.currentTrack];
+      if (def) this.fade(this.currentTrack, def.gain);
+    }
   }
 
   /** Cue directly, for callers that hold a reference rather than firing an event. */
@@ -197,7 +210,8 @@ export class MusicDirector {
     const timer = window.setInterval(() => {
       step += 1;
       const t = Math.min(1, step / steps);
-      element.volume = Math.max(0, Math.min(1, start + (target - start) * t));
+      const goal = target * this.duckFactor;
+      element.volume = Math.max(0, Math.min(1, start + (goal - start) * t));
       if (t < 1) return;
       clearInterval(timer);
       this.fadeTimers.delete(trackKey);
