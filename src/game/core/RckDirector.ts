@@ -132,6 +132,14 @@ export type DirectorState = {
    *  run (54-108 s of every run Grok measured), and the rest of
    *  the strategy list barely played. */
   pressSince: number;
+  /** Consecutive decisions the feint override has held the
+   *  strategy, and the cooldown before it may force feint
+   *  again. The override exists to open each wave with its
+   *  heavy; unbounded, in a campaign sky where authored hulls
+   *  hold the arena for minutes, it held 'feint' for 56% of a
+   *  twelve-minute run (round 6) — a beat became the song. */
+  feintRun: number;
+  feintCooldown: number;
 };
 
 export type DirectorWorld = {
@@ -166,7 +174,7 @@ export type DirectorDecision = {
 };
 
 export function createDirector(): DirectorState {
-  return { strategy: 'probe', decisions: 0, announced: null, lastKey: null, sameKeyStreak: 0, heavySentAt: 0, openedWave: -1, bossLines: 0, lastSentAt: {}, waits: 0, pressSince: -1 };
+  return { strategy: 'probe', decisions: 0, announced: null, lastKey: null, sameKeyStreak: 0, heavySentAt: 0, openedWave: -1, bossLines: 0, lastSentAt: {}, waits: 0, pressSince: -1, feintRun: 0, feintCooldown: 0 };
 }
 
 /** His voice from the flagship during boss fights — the director
@@ -209,6 +217,17 @@ const MERCY_HULL = 1 / 3;
  *  (roughly one per second of spawn clock: ~20-30 s of grief,
  *  then the rotation resumes — Grok's round-1 fix direction). */
 const PRESS_SPAN = 24;
+
+/** The feint override's leash, in decisions: it may hold the
+ *  strategy for this many decisions running while the sky
+ *  drains for the heavy, then it cools down for this many
+ *  before it may force feint again. The heavy stays DUE the
+ *  whole time — the override just has to re-ask, so the
+ *  rotation (hunt, swarm, the rhythm beats) plays between
+ *  attempts instead of one screen-and-clear note held for
+ *  minutes (round 6: feint was 56% of campaign time). */
+const FEINT_RUN_MAX = 3;
+const FEINT_COOLDOWN = 12;
 
 function strategyFor(world: DirectorWorld, state: DirectorState): DirectorStrategy {
   if (world.playerHull <= MERCY_HULL || world.playerHp === 1) return 'mercy';
@@ -271,9 +290,16 @@ export function directorDecide(
   // game (Grok's playtest: wave 3 saw two heavies in two minutes,
   // the first at 98 seconds). The fleet can grieve and still
   // field its flagship hull once a wave.
-  if (strategy !== 'mercy' && heavyUnlocked) {
+  if (state.feintCooldown > 0) state.feintCooldown -= 1;
+  if (strategy !== 'mercy' && heavyUnlocked && state.feintCooldown <= 0) {
     if (state.openedWave !== world.wave) strategy = 'feint';
     else if ((strategy === 'hunt' || strategy === 'probe') && (state.decisions - state.heavySentAt) >= 8) strategy = 'feint';
+  }
+  if (strategy === 'feint') {
+    state.feintRun += 1;
+    if (state.feintRun >= FEINT_RUN_MAX) { state.feintRun = 0; state.feintCooldown = FEINT_COOLDOWN; }
+  } else {
+    state.feintRun = 0;
   }
   state.strategy = strategy;
   const prevAnnounced = state.announced;
@@ -375,7 +401,7 @@ export function directorDecide(
     if (s > bestScore) { bestScore = s; best = key; }
   }
   if (best === state.lastKey) state.sameKeyStreak += 1; else { state.lastKey = best; state.sameKeyStreak = 1; }
-  if (book[best].hull === 'heavy') { state.heavySentAt = state.decisions; state.openedWave = world.wave; }
+  if (book[best].hull === 'heavy') { state.heavySentAt = state.decisions; state.openedWave = world.wave; state.feintRun = 0; }
   state.lastSentAt[best] = state.decisions;
   state.waits = 0;
   state.decisions += 1;

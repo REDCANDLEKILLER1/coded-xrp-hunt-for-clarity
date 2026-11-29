@@ -576,6 +576,79 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   check(onStage && onStage.text === 'CUT IN', 'a priority-2 line did not cut the held line — the warning/gloat still waits out the hold');
   check(g11.dialogueQueue.boss.length === 0, 'the cutting line also queued itself — it should be on stage, not in line');
 }
+// Round 6 fixes: the feint override is bounded (it held 56%
+// of campaign time), the boss voice holds an 8 s gap between
+// decision lines in a boss fight, the campaign director
+// defers when an authored group lands over the cap, and a
+// bailing wingman gets a break-off burn.
+{
+  const s = createDirector();
+  let feints = 0;
+  let other = 0;
+  for (let i = 0; i < 30; i += 1) {
+    const d = directorDecide(s, book, world({ wave: 4, killsThisWave: 0 }), 3, costOf, availableEnemyKeys(ENEMIES, 4));
+    if (d.strategy === 'feint') feints += 1; else other += 1;
+  }
+  check(feints <= 12, `with the heavy priced out, feint held ${feints}/30 decisions — the override is unbounded again`);
+  check(other >= 10, `the rotation never breathed under a priced-out heavy (${other}/30 non-feint decisions)`);
+  let heavy = false;
+  for (let i = 0; i < 12 && !heavy; i += 1) {
+    const d = directorDecide(s, book, world({ wave: 4, killsThisWave: 0 }), 10, costOf, availableEnemyKeys(ENEMIES, 4));
+    if (d.key === 'whale_scout') heavy = true;
+  }
+  check(heavy, 'when room finally opened the heavy never launched — bounding the feint killed the opener');
+}
+{
+  const g12 = new Game2A(stubCanvas());
+  g12.deployTestMode();
+  g12.reset();
+  g12.wave = 3;
+  g12.boss = { state: 'fight', hp: 100, maxHp: 100, x: 200, y: 80, w: 40, h: 40, bossKey: 'stub' };
+  const bossTexts = () => new Set([
+    ...g12.dialogue.filter((e) => e.speaker === 'boss').map((e) => e.text),
+    ...g12.dialogueQueue.boss.map((item) => item.text),
+  ]);
+  g12.drones = []; g12.bossSpawnClock = 0; g12.bossPressure(0);
+  const afterFirst = bossTexts().size;
+  check(afterFirst >= 1, 'the boss voice never spoke on the first pressure decision');
+  g12.player.hp = 1;
+  g12.drones = []; g12.bossSpawnClock = 0; g12.bossPressure(0);
+  check(bossTexts().size === afterFirst, 'a second boss line landed inside the 8 s gap — the flagship is narrating his fight again');
+  g12.bossSayGap = 0;
+  g12.player.hp = 3;
+  g12.drones = []; g12.bossSpawnClock = 0; g12.bossPressure(0);
+  check(bossTexts().size > afterFirst, 'after the gap the boss voice stayed silent — the gate never reopens');
+}
+{
+  const g13 = new Game2A(stubCanvas());
+  g13.deployTestMode();
+  g13.reset();
+  g13.updateWingman(1 / 60);
+  check(Boolean(g13.wingman), 'the wingman never launched for the break-off proof');
+  g13.wingman.body.hp = 1;
+  g13.updateWingman(1 / 60);
+  check(g13.wingman.mode === 'evade', 'the hurt wingman did not break off');
+  check(g13.wingmanHitClock >= 1, `the break-off carried no burn (hit clock ${g13.wingmanHitClock.toFixed(2)}) — he can still be shot dead in the doorway`);
+}
+{
+  const { missionForPlanet } = await load('src/game/content/missions/index.ts');
+  const gd = new Game2A(stubCanvas());
+  gd.deployTestMode();
+  gd.activePlanetKey = 'ledger_prime';
+  gd.missionDirector.startAtAct(missionForPlanet('ledger_prime'), 'orbital_approach');
+  gd.reset();
+  gd.wave = gd.missionDirector.currentActIndex + 1;
+  gd.earthEncounterDirector.start('orbital_approach');
+  gd.directorCount = 1;
+  for (let i = 0; i < 12; i += 1) gd.spawnFormation('regulator_drone', true);
+  const cap = gd.arenaEnemyCap();
+  check(gd.arenaLoad() > cap, `the deference proof is vacuous: staged load ${gd.arenaLoad()} <= cap ${cap}`);
+  gd.updateAuthoredFlight(0.016);
+  const fleeing = gd.drones.filter((d) => d.filler && d.stance === 'fleeing').length;
+  const holding = gd.drones.filter((d) => d.filler && d.stance !== 'fleeing').length;
+  check(fleeing >= 2, `a sky over the cap pulled back ${fleeing} filler hulls — the director does not defer to authored beats`);
+  check(holding >= 1, 'deference recalled everything — it should yield only the excess over the cap');
+}
 // Campaign (round 5 wiring): the director commands the
 // general traffic in a campaign flight act — decisions happen,
 // his filler flies around the authored spine, the authored

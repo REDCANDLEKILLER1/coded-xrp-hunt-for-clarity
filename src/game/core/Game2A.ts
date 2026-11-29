@@ -242,6 +242,19 @@ const ARENA_FULL_RETRY = 0.35;
  *  enough that urgent lines (an eject, a boss sighting) are only
  *  ever a beat behind. */
 const DIALOGUE_MIN_HOLD = 2.2;
+/** Minimum seconds between the boss voice's DECISION lines
+ *  during a boss fight. Round 6: he spoke on every strategy
+ *  flip — a line every 3-4 s through the guardian fight —
+ *  and a voice that constant is furniture, not a threat.
+ *  Entrance and halfway beats do not pass through the gated
+ *  path and are never held by this. */
+const BOSS_SAY_GAP = 8;
+/** Seconds of grace a wingman gets the moment he breaks off
+ *  into evade: the break-off burn, nothing tracks him for a
+ *  breath. Round 6: he bailed at 0.3 hp in a boss fight and
+ *  was still shot dead in the doorway — a retreat that gets
+ *  him killed on the way out is not a retreat. */
+const WINGMAN_BREAK_OFF_BURN = 1.2;
 /** How many lines may wait in one speaker's dialogue queue.
  *  The queue exists because the old single pending slot ATE
  *  lines: a second line arriving inside a beat overwrote the
@@ -686,6 +699,9 @@ export class Game2A {
   /** Set when the director's flagship has spoken its halfway
    *  line in the current boss fight; reset at every boss spawn. */
   private bossHalfTaunted = false;
+  /** Seconds until the boss voice may speak another decision
+   *  line in this fight (see BOSS_SAY_GAP). */
+  private bossSayGap = 0;
   private drones: EnemyActor[] = [];
   private hazards: HazardActor[] = [];
   private hostileShots: HostileProjectile[] = [];
@@ -1291,6 +1307,7 @@ export class Game2A {
     // boss voice stayed silent through whole boss fights). An
     // entrance line now, a halfway line when the fight turns.
     this.bossHalfTaunted = false;
+    this.bossSayGap = 0;
     if (this.wingmanEnabled) this.sayBoss(directorBossLine(this.rckDirector, false), 1);
   }
 
@@ -1464,6 +1481,23 @@ export class Game2A {
     for (const spawn of state.spawns) {
       if (spawn.kind === 'enemy') this.spawnMissionDrone(spawn.enemyKey, spawn.x);
       else this.spawnMissionHazard(spawn.hazardKey, spawn.x, spawn.side);
+    }
+    // Deference: authored groups spawn regardless of the cap.
+    // When one lands on a sky the director is using and pushes
+    // the load past it, he pulls his filler back until the
+    // authored beat has its sky again (round 6: load peaked at
+    // 16 against a cap of 6-8 — authored hulls stacked on his).
+    let load = this.arenaLoad();
+    const cap = this.arenaEnemyCap();
+    if (load > cap) {
+      for (const drone of this.drones) {
+        if (load <= cap) break;
+        if (drone.filler && drone.stance !== 'fleeing') {
+          drone.stance = 'fleeing';
+          drone.direction = drone.x < this.w / 2 ? -1 : 1;
+          load -= HULL_COMBAT[this.enemyDef(drone.enemyKey).hull].slots;
+        }
+      }
     }
     this.updateCampaignFiller(dt, state.completed);
     this.moveDrones(dt);
@@ -1836,7 +1870,10 @@ export class Game2A {
     }, room, (key) => this.formationCost(key), availableEnemyKeys(ENEMIES, this.wave));
     this.directorCadence = decision.cadence;
     this.directorCount = decision.count;
-    if (decision.say) this.sayBoss(decision.say);
+    if (decision.say && !(this.boss && this.bossSayGap > 0)) {
+      this.sayBoss(decision.say);
+      if (this.boss) this.bossSayGap = BOSS_SAY_GAP;
+    }
     return decision;
   }
 
@@ -1947,6 +1984,7 @@ export class Game2A {
     }
     const wm = this.wingman;
     const lane = this.playerLane();
+    const wasMode = wm.mode;
     const step = stepWingman(wm, {
       player: this.player,
       playerTarget: null,
@@ -1958,6 +1996,12 @@ export class Game2A {
       laneBottom: lane.bottom,
     }, dt);
     if (step.say) this.sayWingman(step.say, step.sayBeat ? 1 : 0);
+    // The break-off burn: the moment he falls back, shots stop
+    // tracking him for a breath (round 6: he bailed at 0.3 hp
+    // in a boss fight and was shot dead in the doorway).
+    if (wasMode !== 'evade' && wm.mode === 'evade') {
+      this.wingmanHitClock = Math.max(this.wingmanHitClock, WINGMAN_BREAK_OFF_BURN);
+    }
     // A limping ship trails sparks — the player should SEE the
     // fallback, not just hear about it. Round 4: the first cut
     // was too dim to notice (small cyan debris at a 0.12 s
@@ -2649,6 +2693,7 @@ export class Game2A {
     // boss voice stayed silent through whole boss fights). An
     // entrance line now, a halfway line when the fight turns.
     this.bossHalfTaunted = false;
+    this.bossSayGap = 0;
     if (this.wingmanEnabled) this.sayBoss(directorBossLine(this.rckDirector, false), 1);
   }
 
@@ -2672,6 +2717,7 @@ export class Game2A {
   private updateBoss(dt: number): void {
     const boss = this.boss;
     if (!boss) return;
+    this.bossSayGap = Math.max(0, this.bossSayGap - dt);
     this.updateScreen(boss, dt);
     const def = this.bossDef(boss.bossKey);
     boss.age += dt;
