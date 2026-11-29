@@ -56,6 +56,8 @@ type EnemyActor = Actor & {
   atRest: boolean;
   /** Launched by a boss to screen it. The boss is immune while any survive. */
   escort: boolean;
+  /** Sent by RCK's director as campaign filler around the authored spine. */
+  filler?: boolean;
 };
 type HazardActor = Actor & { hazardKey: string; fireClock: number; side: -1 | 1; ground?:GroundDefense };
 type HostileProjectile = Actor & {
@@ -679,6 +681,8 @@ export class Game2A {
   private wingmanSmokeClock = 0;
   private directorCadence = 1;
   private directorCount = 1;
+  private campaignFillerClock = 0;
+  private campaignFillerActKey: string | null = null;
   /** Set when the director's flagship has spoken its halfway
    *  line in the current boss fight; reset at every boss spawn. */
   private bossHalfTaunted = false;
@@ -1450,13 +1454,18 @@ export class Game2A {
 
   private updateAuthoredFlight(dt: number): void {
     const beaconLesson=this.earthEncounterDirector.currentGroupLabel?.startsWith('CLARITY BEACON');
-    const activeThreats = this.drones.length + this.hazards.filter(h=>!friendlyGround(h)||(beaconLesson&&h.y<this.h*.6)).length;
+    // The authored sequencer paces on AUTHORED threats only. The
+    // director's campaign filler shares the sky but not the script:
+    // if his hulls counted here, the next authored group would wait
+    // on a stream that is not the act's to clear.
+    const activeThreats = this.drones.filter((drone) => !drone.filler).length + this.hazards.filter(h=>!friendlyGround(h)||(beaconLesson&&h.y<this.h*.6)).length;
     if(activeThreats===0&&this.groundRestorationPending&&this.flightStory&&!this.flightStory.districtRestored){this.hostileShots=[];return;}
     const state = this.earthEncounterDirector.update(dt, activeThreats);
     for (const spawn of state.spawns) {
       if (spawn.kind === 'enemy') this.spawnMissionDrone(spawn.enemyKey, spawn.x);
       else this.spawnMissionHazard(spawn.hazardKey, spawn.x, spawn.side);
     }
+    this.updateCampaignFiller(dt, state.completed);
     this.moveDrones(dt);
     this.moveHazards(dt);
 
@@ -1828,6 +1837,47 @@ export class Game2A {
   }
 
   /**
+   * The director's traffic in a campaign flight act (Michael's
+   * call, 2026-11-28: RCK commands the general traffic in campaign
+   * too; the authored beats stay authored). His filler flies
+   * AROUND the authored spine: picks come from the same ship book,
+   * on the same arena budget the authored hulls already count
+   * against, and his strategies and voice run exactly as in solo.
+   * The moment the authored encounter completes, he recalls the
+   * filler — those hulls break off and flee — so the act still
+   * closes on the authored stragglers alone and the completion
+   * gate is never held open by a stream that has stopped.
+   */
+  private updateCampaignFiller(dt: number, encounterCompleted: boolean): void {
+    if (!this.wingmanEnabled) return;
+    const actKey = this.missionDirector.currentAct?.key ?? null;
+    if (actKey !== this.campaignFillerActKey) {
+      this.campaignFillerActKey = actKey;
+      this.campaignFillerClock = 0;
+    }
+    if (encounterCompleted) {
+      for (const drone of this.drones) {
+        if (drone.filler && drone.stance !== 'fleeing') {
+          drone.stance = 'fleeing';
+          drone.direction = drone.x < this.w / 2 ? -1 : 1;
+        }
+      }
+      return;
+    }
+    this.campaignFillerClock -= dt;
+    if (this.campaignFillerClock > 0) return;
+    const room = this.arenaEnemyCap() - this.arenaLoad();
+    const enemyKey = room > 0 ? this.directorPick(room) : undefined;
+    if (enemyKey === undefined) {
+      this.campaignFillerClock = ARENA_FULL_RETRY;
+      return;
+    }
+    const def = this.enemyDef(enemyKey);
+    this.spawnFormation(enemyKey, true);
+    this.campaignFillerClock = Math.min(def.spawnRate, spawnInterval(this.wave)) * this.directorCadence;
+  }
+
+  /**
    * Pay a kill through the chain: the kill feeds the chain,
    * the chain sets the price. Milestones get a voice — his
    * wingman cheers the climb, his commander answers it — and
@@ -1991,6 +2041,59 @@ export class Game2A {
   private updatePickups(dt: number): void {
     for (const pickup of this.pickups) pickup.y += pickup.vy * dt;
     this.pickups = this.pickups.filter((pickup) => pickup.y < this.h + 40);
+  }
+
+  /**
+   * Spawn one formation of `enemyKey` at a random lane: the pick
+   * itself, its swarm count when the director ordered one, and a
+   * heavy's wing. Shared by the solo spawn clock and the campaign
+   * filler stream so both skies are built the same way; `directed`
+   * marks the hulls as the director's (campaign recall reads it).
+   */
+  private spawnFormation(enemyKey: string, directed: boolean): void {
+    const def = this.enemyDef(enemyKey);
+    const x = 30 + Math.random() * Math.max(1, this.w - 60);
+    const spawnOne = (xPos: number): void => {
+      this.drones.push({
+        x: xPos,
+        y: -35,
+        w: def.hitbox.w,
+        h: def.hitbox.h,
+        vx: 0,
+        vy: this.enemySpeed(def),
+        hp: this.enemyHp(def),
+        maxHp: this.enemyHp(def),
+        enemyKey,
+        age: 0,
+        anchorX: xPos,
+        phase: Math.random() * Math.PI * 2,
+        direction: Math.random() < 0.5 ? -1 : 1,
+        fireClock: 0.25 + Math.random() * 0.35,
+        stance: 'entering',
+        stationX: xPos,
+        stationY: this.pickStationY(),
+        stanceClock: 0,
+        patience: ENEMY_PATIENCE_MIN + Math.random() * ENEMY_PATIENCE_VARY,
+        dodgeCooldown: 0,
+        atRest: false,
+        escort: false,
+        filler: directed,
+      });
+    };
+    spawnOne(x);
+    // A director swarm order sends its count on the one clock
+    // tick — several hulls shoulder to shoulder, not a queue.
+    // The count was already paid for against the room budget
+    // inside the decision, so the arena cap still holds.
+    const sends = this.wingmanEnabled ? this.directorCount : 1;
+    for (let i = 1; i < sends; i += 1) {
+      spawnOne(Math.max(30, Math.min(this.w - 30, x + (i % 2 === 0 ? 1 : -1) * 44 * Math.ceil(i / 2))));
+    }
+    // A heavy arrives as a formation, not as one big ship on its own. The
+    // wing is what makes the size read compositionally: small hulls beside a
+    // large one give the eye the comparison, and give the player a reason
+    // to choose a target.
+    if (def.hull === 'heavy') this.spawnHeavyWing(x, directed);
   }
 
   private updateDrones(dt: number): void {
@@ -2319,7 +2422,7 @@ export class Game2A {
       .sort((a, b) => this.formationCost(b) - this.formationCost(a))[0];
   }
 
-  private spawnHeavyWing(centreX: number): void {
+  private spawnHeavyWing(centreX: number, filler = false): void {
     const key = this.wingKey();
     if (!key) return;
     const def = this.enemyDef(key);
@@ -2349,6 +2452,7 @@ export class Game2A {
         dodgeCooldown: 0,
         atRest: false,
         escort: false,
+        filler,
       });
     }
   }

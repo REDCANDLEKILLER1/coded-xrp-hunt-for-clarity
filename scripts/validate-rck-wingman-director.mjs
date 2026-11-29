@@ -553,6 +553,43 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   check(g6.baseScore === 400, `base score did not accrue the printed value (got ${g6.baseScore}) — the wave clock's input is wrong`);
 }
 
+// Campaign (round 5 wiring): the director commands the
+// general traffic in a campaign flight act — decisions happen,
+// his filler flies around the authored spine, the authored
+// groups still fly, and when the encounter completes he
+// recalls the filler so the act can close.
+{
+  const { missionForPlanet } = await load('src/game/content/missions/index.ts');
+  const mission = missionForPlanet('ledger_prime');
+  check(Boolean(mission), 'the Earth campaign mission is missing');
+  const gc = new Game2A(stubCanvas());
+  gc.deployTestMode();
+  gc.activePlanetKey = 'ledger_prime';
+  gc.missionDirector.startAtAct(mission, 'orbital_approach');
+  gc.reset();
+  gc.wave = gc.missionDirector.currentActIndex + 1;
+  gc.earthEncounterDirector.start('orbital_approach');
+  let fillerFrames = 0;
+  let authoredFrames = 0;
+  for (let frame = 0; frame < 30 * 180; frame += 1) {
+    gc.playerHitClock = 1;
+    if (gc.upgradeOffer.length > 0) gc.applyUpgrade(gc.upgradeOffer[0]);
+    const target = gc.drones[0];
+    if (target) { gc.player.x = target.x; gc.player.y = Math.min(gc.h - 60, target.y + 260); }
+    gc.update(1 / 30);
+    if (gc.drones.some((d) => d.filler)) fillerFrames += 1;
+    if (gc.drones.some((d) => !d.filler)) authoredFrames += 1;
+  }
+  check(gc.rckDirector.decisions >= 3, `the director made ${gc.rckDirector.decisions} decisions in a campaign act — he is still silent in campaign`);
+  check(fillerFrames > 30, `director filler was almost never on the campaign field (${fillerFrames} frames)`);
+  check(authoredFrames > 30, `authored groups almost never flew in the campaign act (${authoredFrames} frames) — the filler broke the authored spine`);
+  if (!gc.drones.some((d) => d.filler)) gc.spawnFormation('regulator_drone', true);
+  gc.updateCampaignFiller(0.1, true);
+  const fillerDrones = gc.drones.filter((d) => d.filler);
+  check(fillerDrones.length > 0 && fillerDrones.every((d) => d.stance === 'fleeing'),
+    'on encounter completion the director did not recall his filler — the act gate would be held open');
+}
+
 if (failures.length) {
   console.error('rck-wingman-director: FAIL');
   for (const failure of failures) console.error(`  - ${failure}`);

@@ -404,3 +404,18 @@ FIXED by his measurements, not just the validator.
 Chain at this entry: tsc clean, npm test exit 0 (66
 validators, RCK validator extended with the round-4 proofs),
 npm run build green. Awaiting Grok's re-play (round 5).
+
+## Playtest loop — entry 8: the director in campaign (2026-11-28, after Grok's round 5)
+
+Grok's round 5 on 5c415ac: READY for Michael's hands, 7 of 9 round-4 items fully landed. The open big item was his #2: campaign had no director at all (200 s smoke: strategy `probe` the whole run, 0 decisions, no taunts, no mercy; 7.2 kills/min). Michael's word: "Need to work on campaign." Built:
+
+- **Why campaign was silent:** when a mission is active, the flight update runs `updateMission` INSTEAD of the solo branch — `updateDrones` (the only place the director was ever asked) never runs. Campaign traffic came only from the authored encounter sequencer.
+- **The wiring:** authored flight acts now run a director filler stream around the authored spine (`updateCampaignFiller`, called from `updateAuthoredFlight`):
+  - Picks come from `directorPick` — the same ship book, strategies, cadence and voice as solo; the wave the director reads is the act-derived wave.
+  - The arena budget is shared: `arenaLoad()` already counts authored hulls, so filler only spends room the authored groups leave.
+  - Spawn machinery is one path: the formation spawner was extracted from `updateDrones` into `spawnFormation(enemyKey, directed)`; director-sent hulls carry `filler: true` (heavy wings included).
+  - The authored sequencer paces on AUTHORED threats only (non-filler drones + hazards), so his stream can never stall the next authored group.
+  - When the authored encounter completes, the director recalls his filler: every filler hull is ordered to flee, so the act's completion gate (field empty) closes on the authored stragglers alone.
+  - Untouched, deliberately: guardian acts (boss pressure + entrance voice were already directed through the shared boss path), the regulatory warship (authored defenders), the fog-gate beat, and the 40-second cloud descent (a transition with its own pacer, not an act).
+- **Proof:** the validator gained a campaign section that resumes the Earth mission at Orbital Approach and plays 180 s: director decisions >= 3 required (a probe run measured **151**), filler and authored hulls both on field (4,662 / 2,682 of 5,400 frames), strategies probe/hunt/swarm/feint all used, the act completed and advanced into Fog Belt (group 15 by the end), and the recall check passes (every filler hull fleeing on completion). Full chain green: tsc, npm test, build.
+- **Arcade note:** Grok's findings header again records "drop arcade entirely" as Michael's decision. Michael's words to Remy stand — RCK in everything — and nothing was removed. The solo/flight route is untouched by this pass.
