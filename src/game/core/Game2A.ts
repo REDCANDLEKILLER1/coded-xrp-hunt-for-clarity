@@ -2118,48 +2118,8 @@ export class Game2A {
       const enemyKey = room > 0 ? (this.wingmanEnabled ? this.directorPick(room) : this.pickFormation(room)) : undefined;
       if (enemyKey !== undefined) {
         const def = this.enemyDef(enemyKey);
-        const x = 30 + Math.random() * Math.max(1, this.w - 60);
         this.droneClock = Math.min(def.spawnRate, spawnInterval(this.wave)) * (this.wingmanEnabled ? this.directorCadence : 1);
-        const spawnOne = (xPos: number): void => {
-          this.drones.push({
-            x: xPos,
-            y: -35,
-            w: def.hitbox.w,
-            h: def.hitbox.h,
-            vx: 0,
-            vy: this.enemySpeed(def),
-            hp: this.enemyHp(def),
-            maxHp: this.enemyHp(def),
-            enemyKey,
-            age: 0,
-            anchorX: xPos,
-            phase: Math.random() * Math.PI * 2,
-            direction: Math.random() < 0.5 ? -1 : 1,
-            fireClock: 0.25 + Math.random() * 0.35,
-            stance: 'entering',
-            stationX: xPos,
-            stationY: this.pickStationY(),
-            stanceClock: 0,
-            patience: ENEMY_PATIENCE_MIN + Math.random() * ENEMY_PATIENCE_VARY,
-            dodgeCooldown: 0,
-            atRest: false,
-            escort: false,
-          });
-        };
-        spawnOne(x);
-        // A director swarm order sends its count on the one clock
-        // tick — several hulls shoulder to shoulder, not a queue.
-        // The count was already paid for against the room budget
-        // inside the decision, so the arena cap still holds.
-        const sends = this.wingmanEnabled ? this.directorCount : 1;
-        for (let i = 1; i < sends; i += 1) {
-          spawnOne(Math.max(30, Math.min(this.w - 30, x + (i % 2 === 0 ? 1 : -1) * 44 * Math.ceil(i / 2))));
-        }
-        // A heavy arrives as a formation, not as one big ship on its own. The
-        // wing is what makes the size read compositionally: small hulls beside a
-        // large one give the eye the comparison, and give the player a reason to
-        // choose a target.
-        if (def.hull === 'heavy') this.spawnHeavyWing(x);
+        this.spawnFormation(enemyKey, this.wingmanEnabled);
       } else {
         // Nothing that fits. Wait rather than spawn part of a formation -- half
         // a heavy's wing is a worse outcome than a slightly thinner screen.

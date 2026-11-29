@@ -113,7 +113,10 @@ const slotOf = (cls) => Number(new RegExp(`${cls}: \\{[^}]*slots: ([\\d.]+)`).ex
 check(slotOf('heavy') > slotOf('medium') && slotOf('medium') > slotOf('light'),
   `slot cost is not monotone: light ${slotOf('light')}, medium ${slotOf('medium')}, heavy ${slotOf('heavy')}`);
 check(/private arenaLoad\(\)/.test(game), 'arenaLoad is missing -- the cap is still counting heads');
-const spawnGate = game.split('private updateDrones(')[1]?.split('\n  }')[0] ?? '';
+// Formation spawning moved out of updateDrones into spawnFormation
+// (shared by the solo clock and the campaign director stream); the
+// wing guarantee lives there now and is grepped there.
+const spawnGate = game.split('private spawnFormation(')[1]?.split('\n  }')[0] ?? '';
 check(/if \(def\.hull === 'heavy'\) this\.spawnHeavyWing\(/.test(spawnGate),
   'a heavy must arrive with a wing, or the size has nothing to be read against');
 
