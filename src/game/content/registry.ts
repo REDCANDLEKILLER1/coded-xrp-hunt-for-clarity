@@ -591,7 +591,10 @@ export const BOSSES: Record<string, BossDef> = scaleCombatants({
     // else, until you can do both in your sleep. Phase 2 adds the dive. Phase 3
     // is all of it with the ring on the front, and by then the order is the
     // only thing keeping you alive.
-    hp: 88,
+    // Lengthened 2026-11-29 (Michael: the road to the warship was
+    // too short) — guardian HP up ~35% across the campaign so the
+    // fights run longer against the same loadout scaling.
+    hp: 119,
     triggerWave: 5,
     score: 600,
     phases: [
@@ -619,7 +622,7 @@ export const BOSSES: Record<string, BossDef> = scaleCombatants({
     sprite: { category: 'bosses', id: 'regulatory_behemoth_phase2' },
     draw: { w: 108, h: 114 },
     hitbox: { w: 85, h: 78 },
-    hp: 58,
+    hp: 78,
     triggerWave: 9,
     score: 900,
     phases: [
@@ -645,7 +648,7 @@ export const BOSSES: Record<string, BossDef> = scaleCombatants({
     sprite: { category: 'bosses', id: 'clarity_destroyer_phase3' },
     draw: { w: 114, h: 121 },
     hitbox: { w: 88, h: 84 },
-    hp: 82,
+    hp: 111,
     triggerWave: 13,
     score: 1200,
     phases: [

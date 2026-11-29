@@ -31,12 +31,12 @@ export const REGULATORY_WARSHIP = {
   draw: { w: 208, h: 186 },
   score: 2400,
   systems: [
-    { key: 'port_battery', label: 'PORT GUN BATTERY', hp: 12, x: -0.29, y: -0.05, w: 34, h: 34 },
-    { key: 'starboard_battery', label: 'STARBOARD GUN BATTERY', hp: 12, x: 0.29, y: -0.05, w: 34, h: 34 },
-    { key: 'shield_relay', label: 'SHIELD RELAY', hp: 14, x: 0, y: -0.12, w: 38, h: 38 },
-    { key: 'engine_port', label: 'PORT ENGINE NODE', hp: 14, x: -0.21, y: 0.32, w: 38, h: 32 },
-    { key: 'engine_starboard', label: 'STARBOARD ENGINE NODE', hp: 14, x: 0.21, y: 0.32, w: 38, h: 32 },
-    { key: 'hangar_defense', label: 'HANGAR / COMMAND DEFENSE', hp: 18, x: 0, y: 0.1, w: 46, h: 38 },
+    { key: 'port_battery', label: 'PORT GUN BATTERY', hp: 16, x: -0.29, y: -0.05, w: 34, h: 34 },
+    { key: 'starboard_battery', label: 'STARBOARD GUN BATTERY', hp: 16, x: 0.29, y: -0.05, w: 34, h: 34 },
+    { key: 'shield_relay', label: 'SHIELD RELAY', hp: 19, x: 0, y: -0.12, w: 38, h: 38 },
+    { key: 'engine_port', label: 'PORT ENGINE NODE', hp: 19, x: -0.21, y: 0.32, w: 38, h: 32 },
+    { key: 'engine_starboard', label: 'STARBOARD ENGINE NODE', hp: 19, x: 0.21, y: 0.32, w: 38, h: 32 },
+    { key: 'hangar_defense', label: 'HANGAR / COMMAND DEFENSE', hp: 24, x: 0, y: 0.1, w: 46, h: 38 },
   ] satisfies WarshipSystemDef[],
 } as const;
 

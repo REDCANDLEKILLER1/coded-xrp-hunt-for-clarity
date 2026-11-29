@@ -464,3 +464,43 @@ Grok's round 7 on e522be8: every spec item works, no crashes, campaign flies cle
 3. **Grade polish.** (a) The card ignores taps for its first 0.4 s — the tap that killed the act's last enemy no longer skips the reward (`tapActGrade`, validator-proved both sides of the window). (b) The results stack rides higher when a RUN GRADE shows (SCORE 0.40 / BEST 0.46 / grade 0.52), so the stats line clears the RESTART button instead of sitting on its edge. (c) Guardian kills grade under their own title: GUARDIAN DOWN (flight acts keep ACT COMPLETE).
 4. **Flake hunt.** Grok: the director check failed once in his 450 runs. On this tree the RCK validator ran 100/100 clean (plus 3/3 at entry-11 verification); the one failure in Remy's first loop was a mid-edit artifact of this very round (new fixture, old constant), not Grok's flake. No root cause pinned, no code changed on a guess — the validator prints the failed check's text when it trips, and Grok's relay asks for that line verbatim if it ever recurs.
 - Validator: new round-8 section proves the gap outside a boss fight (first line speaks and sets the gap, 60 decisions inside it all silent, voice returns when it runs out), the tap guard, and both grade titles. Full chain green: tsc, npm test exit 0, build green.
+
+## Entry 13 — 2026-11-29: Michael's playtest call — the road to the warship was too short
+
+Remy played the full Earth campaign in-engine at ebf750e (real
+frame() loop, hunting pilot): boarding in ~9.8 min, and a mortal
+run died at the Clarity Destroyer at ~6.1 min. Michael's verdict:
+the first part must last ~20 minutes for a player — "you can't be
+on the spaceship that fast" — harder and longer, using the
+backgrounds already there. Built:
+
+- **22 new authored groups** across the five flight acts, all from
+  the existing roster/stages, every restBefore <= 2.0 s (the
+  dead-air rule): orbital 14 -> 17, fog 18 -> 21, ledger_city
+  23 -> 29, defense_grid 27 -> 32, final_assault 20 -> 25
+  (124 groups total). New groups are heavier mixes (whale pairs,
+  relay crossfires, triple whale line, capital crossfire) placed
+  mid/late-act; each act's finale group is unchanged.
+- **Guardian HP up ~35%:** behemoth 58 -> 78, Gary Fog 88 -> 119,
+  clarity destroyer 82 -> 111. **Warship systems up ~36%:**
+  batteries 12 -> 16, relay/engines 14 -> 19, hangar 18 -> 24.
+- **Modelled length** (validate-level1-length, human-DPS model):
+  ~24 -> ~31 min of perfect play; first boss at 8.1 modelled
+  minutes (the < 9 gate holds). Weapon-ladder boss bounds still
+  pass (worst-case fight <= 40 s, spread < 1.8x).
+- **Fixture maintenance, recorded per the battery rule:**
+  validate-boss-tempo's warship final-hit fixture pre-hit the
+  hangar for 17 (old HP 18, leaving 1); it is now 23 (HP 24,
+  leaving 1). The contract — a 1-hp hangar dies to the final hit
+  on the same frame — is unchanged.
+- **Re-played (same pilot, same harness):** boarding in ~10.2 min
+  robot time (the pilot is spawn-pacing-bound, not DPS-bound, so
+  its stopwatch barely moves; the human-DPS model is the honest
+  ruler here). Gary Fog's fight nearly doubled for the pilot
+  (43 -> 70 s), Behemoth 33 -> 43 s. Mortal run: died at the
+  Clarity Destroyer again, later (415 s vs 368 s), Behemoth at
+  45 s. Full chain green: tsc, npm test exit 0, build green.
+- Michael playtests via the Vercel preview on draft PR #159
+  (opened for the link; DO NOT MERGE). If his human run still
+  lands short of 20, the next lever is a second authored pass
+  per act, not more HP.

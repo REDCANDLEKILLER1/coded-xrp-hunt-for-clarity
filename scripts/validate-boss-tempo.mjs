@@ -343,7 +343,10 @@ for (const boss of scripted) {
       for (const s of g.warshipDirector.targetableSystems) g.warshipDirector.hit(s.key, 99);
     }
     if (g.warshipDirector.phase !== 'hangar') throw Error('Warship fixture did not expose the hangar');
-    g.warshipDirector.hit('hangar_defense', 17);
+    // Fixture calibration: pre-hit leaves the hangar at exactly 1 hp
+    // so the exercised weapon lands the FINAL hit. Hangar HP rose
+    // 18 -> 24 in the 2026-11-29 lengthening, so the pre-hit is 23.
+    g.warshipDirector.hit('hangar_defense', 23);
     return g;
   };
   for (const weapon of ['bolt', 'seeker', 'bomb']) {
