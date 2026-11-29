@@ -76,6 +76,11 @@ export type WingmanStep = {
   /** A callout line in RCK's voice, or null. Already rate-limited
    *  and de-duplicated here; Game2A only displays it. */
   say: string | null;
+  /** True when the line is a BEAT (the return, the boss
+   *  sighting) rather than chatter: Game2A's dialogue queue
+   *  ranks beats above taunts, so a beat is never the line a
+   *  later taunt overwrites (Grok's round 4, C1). */
+  sayBeat?: boolean;
 };
 
 /** His gun is a step below the player's by design — help, never a
@@ -86,8 +91,14 @@ export const WINGMAN_FIRE_RATE = 0.24;
 /** Formation anchor: off the player's left wing, slightly behind. */
 const ANCHOR_DX = -58;
 const ANCHOR_DY = 16;
-/** Hull fraction where he stops being brave and starts surviving. */
-const EVADE_BELOW = 0.3;
+/** Hull fraction where he stops being brave and starts
+ *  surviving. Lowered 0.30 -> 0.25 in the round-4 pass: the
+ *  feel batch made each retreat SHORTER but he bailed just as
+ *  often (3.8-6 retreats/min, evade share 16-30% against a
+ *  10-15% target) — frequency, not duration, was the problem,
+ *  so he now stays in the fight deeper before falling back
+ *  (Grok's round 4). */
+const EVADE_BELOW = 0.25;
 const EVADE_UNTIL = 0.55;
 /** Field repairs while he evades — falling back IS the repair
  *  stop. Without a heal path the evade was a one-way door: he
@@ -102,11 +113,18 @@ const EVADE_UNTIL = 0.55;
  *  rare. */
 const REPAIR_RATE = 0.16;
 /** After a return he stays in the fight this long before he
- *  may fall back again (a near-death hull still bails). */
-const RETURN_GRACE = 4;
+ *  may fall back again (a near-death hull still bails).
+ *  Lengthened 4 -> 6 s in the round-4 pass, the other half of
+ *  the retreat-frequency fix (see EVADE_BELOW). */
+const RETURN_GRACE = 6;
 const DESPERATE_HULL = 0.12;
-/** The comeback burst: seconds of double fire rate on return. */
-const BURST_SECONDS = 2.5;
+/** The comeback burst: seconds of fast fire on return. The
+ *  feel batch's burst ran 2.5 s at double rate so often it was
+ *  a duty cycle, not a moment, and its bolts looked like every
+ *  other bolt — round 4 runs it a beat longer (3.5 s) at a
+ *  saner 1.5x rate, and Game2A fires it as a visible twin
+ *  spread so the comeback can be SEEN clearing a lane. */
+const BURST_SECONDS = 3.5;
 /** How far off his formation anchor he may slide toward his
  *  target's column. He used to hold the anchor and fire only
  *  when an enemy crossed it — a gunner who never steps to his
@@ -222,6 +240,7 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
     // regression). Game2A's dialogue queue holds the line
     // until the stage is free, so speaking here is safe.
     out.say = pickLine(LINES.recovered, state);
+    out.sayBeat = true;
   }
   let coverPoint: { x: number; y: number } | null = null;
   if (state.mode !== 'evade') {
@@ -300,7 +319,7 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
   // --- The boss, sighted ------------------------------------------------
   if (world.boss && !state.bossSeen) {
     state.bossSeen = true;
-    if (state.sayClock >= SAY_GAP) out.say = pickLine(LINES.boss, state);
+    if (state.sayClock >= SAY_GAP) { out.say = pickLine(LINES.boss, state); out.sayBeat = true; }
   }
 
   // --- Fire --------------------------------------------------------------
@@ -312,9 +331,11 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
       out.fire = true;
       out.muzzle = { x: b.x, y: b.y - 24 };
       // The comeback burst: for a few seconds after a return
-      // his gun runs at double rate — the lane-clearing moment
-      // the return line promises.
-      state.fireClock = WINGMAN_FIRE_RATE * (state.burst > 0 ? 0.5 : 1);
+      // his gun runs hot — the lane-clearing moment the return
+      // line promises. 1.5x rate since round 4 (double rate at
+      // a 2.5 s span made the burst a duty cycle, not a moment);
+      // Game2A fires the burst as a twin spread so it reads.
+      state.fireClock = WINGMAN_FIRE_RATE * (state.burst > 0 ? 2 / 3 : 1);
     } else {
       state.fireClock = Math.min(state.fireClock, 0.05);
     }

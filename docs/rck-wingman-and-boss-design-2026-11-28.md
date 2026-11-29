@@ -335,3 +335,72 @@ All three of Grok's feel items are built on muse/rck-wingman-boss:
   proven in this feature's own validator.
 Chain: tsc clean, this validator OK 3/3, npm test exit 0
 (66 validators), npm run build green. Awaiting Grok's re-play.
+
+## Playtest entry 7 — round 4 verdicts and the fixes (2026-11-28 ~21:50 CT)
+
+Grok re-played the feel batch (a7739cc; his branch tip 53f38db):
+STABLE — 0 errors, 0 freezes, npm test exit 0 with the RCK
+validator in the chain. Verdict 1.5 of 3: grace PARTIAL, evade
+rework PARTIAL (mostly landed), chain NOT LANDING YET. His ten
+items, and what this batch does with each:
+
+1. G1 (S1) — grace was tied to `wave === 1`: RCK's own kills
+   stepped the wave at 13-16 s, guns went live silently, the
+   warning never played. FIXED AT ROOT: every grace gate
+   (enemyFire, moveHazards ground + air) keys on runClock
+   only; the wave counter has no say. Proof: earnings pinned
+   to step the wave in seconds — zero hostile shots and zero
+   damage before 18 s, warning on stage ahead of the guns.
+2. C1 (S2) — the single pending dialogue slot ate 5-9% of
+   lines (an x3 callout, the guns-live warning, "Back on the
+   wing" among them). FIXED: per-speaker FIFO queue, depth 3,
+   priority-ranked — beats (warnings, chain callouts + gloat,
+   comeback, launch/eject, boss entrance/halfway lines) ahead
+   of taunts; a full queue sheds its lowest/oldest line, and a
+   taunt arriving at a queue of beats sheds itself. Proof:
+   staged order STAGED -> BEAT -> TAUNT ONE -> TAUNT TWO,
+   nothing eaten; a late taunt never displaces a beat.
+3. Chain unreachable (S2) — 1.5 s window vs median kill gap
+   1.7 s: x5/x8/x10 and the gloat NEVER fired in 800 s.
+   RETUNED per his spec: window 2.5 s, step every 3 kills
+   (x3 at 6, x5 at 12, x8 at 21, x10 at 27). The retuned
+   callouts still await a live firing — Grok's re-play is the
+   proof that counts; the unit math is proven in-validator.
+4. Chain HUD (S2) — was an 11 px suffix on the score line.
+   NOW: "CHAIN xN" at 20 px under the HUD stack, swelling on
+   a milestone flash, with a decay bar (chainFraction) under
+   it. The score line is score-only again.
+5. G2 (S2) — the cliff: warning at 18.05, first bullet 18.4,
+   three hits inside ~2 s. FIXED: the warning plays at t=16
+   (GRACE_WARNING_LEAD), and fire RAMPS 0.35 -> 1.0 over
+   t=18-28 (openingRamp; drone intervals and air-hazard
+   intervals divide by it, the ground state machine runs on
+   ramped dt). Proof: the ramp curve is asserted exactly.
+6. Evade share 16-30% vs the 10-15% target (S2) — frequency,
+   not duration: EVADE_BELOW 0.30 -> 0.25, RETURN_GRACE
+   4 -> 6 s (his exact tune; expect ~3 retreats/min, share
+   ~11-14%). REPAIR_RATE stays 0.16.
+7. C2 (S2) — chain-PAID score drove the wave clock (first
+   boss at 16 s on mobile). FIXED: new baseScore accrues
+   every kill at its printed value inside chainKillScore;
+   earnedWave reads baseScore only. Proof: 100k of paid
+   score with zero base leaves the wave at 1.
+8. Burst invisible (S2) — fired 2.2x, killed no better, read
+   as nothing. NOW: 3.5 s at 1.5x rate, and Game2A fires the
+   burst as a TWIN SPREAD (±0.09 rad) so the comeback is a
+   visible lane-clearing fan.
+9. Sparks subtle / mobile box covers the boss's top at
+   entrance (S3) — sparks now amber, double-spawned at a
+   longer cadence (net ~1.5x debris, warm against the field);
+   on narrow screens the dialogue box sits 44 px lower while
+   a boss is in its 'intro' state.
+10. Campaign untested — untouched here; Michael's separate
+    pass, as Grok framed it.
+
+Also standing corrected from round 4's table: N1 formation
+(6-19% within 30 px, was 57-77%) and repair speed confirmed
+FIXED by his measurements, not just the validator.
+
+Chain at this entry: tsc clean, npm test exit 0 (66
+validators, RCK validator extended with the round-4 proofs),
+npm run build green. Awaiting Grok's re-play (round 5).

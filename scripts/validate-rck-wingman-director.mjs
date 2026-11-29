@@ -36,6 +36,20 @@
 //     the sky to cross his gun;
 //   - a dialogue line holds the stage for its minimum beat
 //     before the same speaker may replace it.
+//
+// Round 4 (Grok's re-play of the feel batch) adds:
+//   - the opening grace is keyed to the run CLOCK, not the
+//     wave: a score that steps the wave in the first seconds
+//     no longer cancels it, the warning plays 2 s early, and
+//     fire ramps from 0.35 to full over 10 s instead of
+//     switching on as a cliff;
+//   - the dialogue queue never eats a line: FIFO within a
+//     rank, beats (chain callouts, warnings) ahead of taunts;
+//   - the chain is retuned to the game's real kill density
+//     (2.5 s window, a step every 3 kills) and its pay no
+//     longer drives the wave clock (base score does);
+//   - the wingman bails deeper (0.25) and less often (6 s
+//     return grace), and his comeback burst lasts 3.5 s.
 
 import { build } from 'esbuild';
 
@@ -101,6 +115,7 @@ try {
       // A human wave lasts minutes; this stretch holds one wave
       // still and watches the director work inside it.
       g.score = score;
+      g.baseScore = score;
       // A real player PICKS the level-up card. The harness used
       // to leave it open — and the game waits on the pick by
       // design, so whole stretches ran frozen on the card (this
@@ -323,6 +338,7 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   let t3 = 0;
   while (g3.wave < 6 && frames < 60 * 40) {
     g3.score = 2600;
+    g3.baseScore = 2600;
     if (g3.upgradeOffer.length > 0) g3.applyUpgrade(g3.upgradeOffer[0]);
     const target = g3.drones.reduce((lowest, d) => (lowest === null || d.y > lowest.y ? d : lowest), null);
     g3.player.x = target ? target.x : 200;
@@ -337,10 +353,27 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   check([1, 2, 3, 4, 5, 6].every((w) => wavesSeen.has(w)), `the wave teleported (visited: ${[...wavesSeen].join(', ')}) — bands of the game are being skipped again`);
   for (let i = 0; i < 90; i += 1) {
     g3.score = 400;
+    g3.baseScore = 400;
     g3.playerHitClock = 1;
     g3.update(1 / 60);
   }
   check(g3.wave === 6, `the wave ran backward when the score dropped (now ${g3.wave}) — penalties cost score, not ground`);
+}
+// The wave clock reads BASE score only: a mountain of paid
+// score (a hot chain, bonuses) with no base earnings behind
+// it must not pull a single wave forward (round 4, C2 — the
+// chain dragged the first boss to 16 s on the mobile run).
+{
+  const g8 = new Game2A(stubCanvas());
+  g8.deployTestMode();
+  g8.reset();
+  g8.completedBosses = new Set(Object.keys(BOSSES));
+  for (let i = 0; i < 60 * 5; i += 1) {
+    g8.score = 100000;
+    g8.playerHitClock = 1;
+    g8.update(1 / 60);
+  }
+  check(g8.wave === 1, `paid score alone dragged the wave to ${g8.wave} — the wave clock is reading the chain's pay again`);
 }
 // Boss-fight reinforcements are the director's orders — and
 // mercy reaches into the boss fight: no pressure whales over
@@ -373,18 +406,24 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
 
 // ---- Feel batch (Grok's game-feel verdict, Michael's go) ----
 // The chain: kills close together raise the multiplier, a
-// lull breaks it, milestones are marked.
+// lull breaks it, milestones are marked. Round 4 retuned it
+// to the game's real kill density: a step every 3 kills and
+// a 2.5 s window (at 4/1.5 s, x5 was never reached in 800 s
+// of bot play and the median chain was a single kill).
 {
-  const { createChain, chainKill, chainTick } = await load('src/game/core/Chain.ts');
+  const { createChain, chainKill, chainTick, chainFraction } = await load('src/game/core/Chain.ts');
   const c = createChain();
   let r = chainKill(c);
   check(r.mult === 1 && r.milestone === null, 'the first kill of a chain paid above x1');
+  check(chainFraction(c) === 1, 'the chain decay bar did not start full on a fresh kill');
+  chainKill(c);
+  r = chainKill(c);
+  check(r.mult === 2, `three chained kills should pay x2 (got x${r.mult})`);
   chainKill(c); chainKill(c);
   r = chainKill(c);
-  check(r.mult === 2, `four chained kills should pay x2 (got x${r.mult})`);
-  for (let i = 0; i < 4; i += 1) r = chainKill(c);
-  check(r.mult === 3 && r.milestone === 3, `eight chained kills should reach the x3 milestone (got x${r.mult}, milestone ${r.milestone})`);
-  check(chainTick(c, 1.4) === 0 && c.mult === 3, 'the chain broke inside its own window');
+  check(r.mult === 3 && r.milestone === 3, `six chained kills should reach the x3 milestone (got x${r.mult}, milestone ${r.milestone})`);
+  check(chainTick(c, 2.4) === 0 && c.mult === 3, 'the chain broke inside its own window');
+  check(Math.abs(chainFraction(c) - 0.04) < 0.001, `the decay bar misread the window (fraction ${chainFraction(c)} at 2.4 s of 2.5)`);
   check(chainTick(c, 0.2) === 3 && c.mult === 1 && c.count === 0, 'the chain survived a lull — the risk half of risk-for-reward is missing');
 }
 // The evade rework: fallbacks are SHORT (repairs at the new
@@ -393,13 +432,16 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
 {
   const wm = createWingman({ x: 200, y: 600 }, { w: 26, h: 26 }, 10);
   const w = { player: { x: 200, y: 600, hp: 3 }, playerTarget: null, boss: null, foes: [], hostile: [], width: 393, laneTop: 60, laneBottom: 700 };
-  wm.body.hp = 2.5;
+  wm.body.hp = 2.8;
   stepWingman(wm, w, 1 / 60);
-  check(wm.mode === 'evade', 'the wingman did not fall back at a quarter hull');
+  check(wm.mode === 'formation', 'the wingman bailed at 28% hull — round 4 lowered the bail line to 0.25 so he stays in the fight deeper');
+  wm.body.hp = 2;
+  stepWingman(wm, w, 1 / 60);
+  check(wm.mode === 'evade', 'the wingman did not fall back below a quarter hull');
   let evadeSeconds = 0;
   while (wm.mode === 'evade' && evadeSeconds < 6) { stepWingman(wm, w, 1 / 60); evadeSeconds += 1 / 60; }
   check(wm.mode === 'formation' && evadeSeconds < 2.6, `a fallback lasted ${evadeSeconds.toFixed(1)}s — at the old repair rate it was ~4.3s; retreats should be short`);
-  check(wm.burst > 0 && wm.returnGrace > 0, 'the return carried no burst and no grace — the comeback moment is missing');
+  check(wm.burst > 3 && wm.returnGrace > 5, `the return carried a short burst or grace (burst ${wm.burst.toFixed(1)}s, grace ${wm.returnGrace.toFixed(1)}s) — round 4 set 3.5 s and 6 s`);
   wm.body.hp = 2;
   stepWingman(wm, w, 1 / 60);
   check(wm.mode === 'formation', 'the wingman bailed again inside his return grace at 20% hull — bounce, not survivor');
@@ -408,8 +450,9 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   check(wm.mode === 'evade', 'a near-death wingman refused to bail inside the grace — the desperate door is shut');
 }
 // The opening grace: a parked player takes NO fire during
-// wave 1's first seconds — then the guns come live and the
-// same parked player starts getting hit.
+// the run's first seconds — then the guns come live (on the
+// round-4 ramp, so the hit window runs longer) and the same
+// parked player starts getting hit.
 {
   const g5 = new Game2A(stubCanvas());
   g5.deployTestMode();
@@ -418,8 +461,9 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   const fullHp = g5.player.hp;
   let graceClean = true;
   let hitAfterGrace = false;
-  for (let frame = 0; frame < 60 * 30; frame += 1) {
+  for (let frame = 0; frame < 60 * 45; frame += 1) {
     g5.score = 0;
+    g5.baseScore = 0;
     if (g5.upgradeOffer.length > 0) g5.applyUpgrade(g5.upgradeOffer[0]);
     g5.player.x = 200;
     g5.player.y = 600;
@@ -427,16 +471,86 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
     if (frame < 60 * 18 && g5.player.hp < fullHp) graceClean = false;
     if (frame >= 60 * 18 && g5.player.hp < fullHp) hitAfterGrace = true;
   }
-  check(graceClean, 'the parked player took damage during the opening grace — wave 1 still opens with live guns');
+  check(graceClean, 'the parked player took damage during the opening grace — the run still opens with live guns');
   check(hitAfterGrace, 'the parked player was never hit after the grace ended — the guns never came live');
 }
-// Kill score runs through the chain in the real game object.
+// Round 4, G1/G2: the grace belongs to the CLOCK, not the
+// wave. Pin earnings that step the wave within seconds: no
+// hostile shot may exist before 18 s anyway, the warning
+// must be on stage before the guns, and the ramp curve is
+// the exact shape specced (0 silent, 0.35 at the gate, 1 at
+// +10 s).
+{
+  const g9 = new Game2A(stubCanvas());
+  g9.deployTestMode();
+  g9.reset();
+  g9.completedBosses = new Set(Object.keys(BOSSES));
+  const fullHp = g9.player.hp;
+  let shotsEarly = false;
+  let hurtEarly = false;
+  let warned = false;
+  for (let frame = 0; frame < 60 * 18; frame += 1) {
+    g9.score = 2600;
+    g9.baseScore = 2600;
+    if (g9.upgradeOffer.length > 0) g9.applyUpgrade(g9.upgradeOffer[0]);
+    g9.player.x = 200;
+    g9.player.y = 600;
+    g9.update(1 / 60);
+    if (g9.hostileShots.length > 0) shotsEarly = true;
+    if (g9.player.hp < fullHp) hurtEarly = true;
+    if (g9.dialogue.some((e) => /Guns are live/.test(e.text))) warned = true;
+  }
+  check(g9.wave >= 2, `the setup never stepped the wave (still ${g9.wave}) — the G1 proof would be vacuous`);
+  check(!shotsEarly, 'a hostile shot existed before 18 s with the wave already stepped — the grace is still wired to the wave counter');
+  check(!hurtEarly, 'the parked player took damage inside a clock-keyed grace');
+  check(warned, 'the "Guns are live" warning never reached the stage before the guns — it must play 2 s early, as a beat');
+  const rampAt = (clock) => { g9.runClock = clock; return g9.openingRamp(); };
+  check(rampAt(10) === 0 && Math.abs(rampAt(18) - 0.35) < 1e-9 && Math.abs(rampAt(23) - 0.675) < 1e-9 && rampAt(28) === 1 && rampAt(90) === 1,
+    'the opening ramp is off its curve (want 0 before 18 s, 0.35 at 18, 0.675 at 23, 1 from 28)');
+}
+// Round 4, C1: the dialogue queue eats nothing. Crowd one
+// beat with two taunts and a beat: every line stages, the
+// beat jumps the taunts, the taunts keep their order.
+{
+  const g7 = new Game2A(stubCanvas());
+  g7.deployTestMode();
+  g7.reset();
+  g7.setDialogue('boss', 'STAGED');
+  g7.setDialogue('boss', 'TAUNT ONE');
+  g7.setDialogue('boss', 'TAUNT TWO');
+  g7.setDialogue('boss', 'CHAIN BEAT', 1);
+  check(g7.dialogueQueue.boss.length === 3, `the queue did not hold all three waiting lines (holds ${g7.dialogueQueue.boss.length})`);
+  const stagedOrder = [];
+  let lastText = null;
+  for (let i = 0; i < 60 * 14; i += 1) {
+    g7.updateWingman(1 / 60);
+    const entry = g7.dialogue.find((e) => e.speaker === 'boss');
+    const text = entry ? entry.text : null;
+    if (text && text !== lastText) { stagedOrder.push(text); lastText = text; }
+  }
+  check(stagedOrder.join('|') === 'STAGED|CHAIN BEAT|TAUNT ONE|TAUNT TWO',
+    `lines were eaten or reordered (staged: ${stagedOrder.join(' | ') || 'nothing'}) — the pending-slot overwrite is back`);
+  // A full queue of beats sheds an arriving taunt, not a beat.
+  const g10 = new Game2A(stubCanvas());
+  g10.deployTestMode();
+  g10.reset();
+  g10.setDialogue('wingman', 'ON STAGE');
+  g10.setDialogue('wingman', 'BEAT ONE', 1);
+  g10.setDialogue('wingman', 'BEAT TWO', 1);
+  g10.setDialogue('wingman', 'BEAT THREE', 1);
+  g10.setDialogue('wingman', 'LATE TAUNT', 0);
+  const queued = g10.dialogueQueue.wingman.map((item) => item.text).join('|');
+  check(queued === 'BEAT ONE|BEAT TWO|BEAT THREE', `a taunt displaced a beat in a full queue (queue: ${queued})`);
+}
+// Kill score runs through the chain in the real game object
+// — and feeds baseScore at the printed value (round 4, C2).
 {
   const g6 = new Game2A(stubCanvas());
   g6.deployTestMode();
   g6.reset();
   const pays = [g6.chainKillScore(100), g6.chainKillScore(100), g6.chainKillScore(100), g6.chainKillScore(100)];
-  check(pays.join(',') === '100,100,100,200', `kill score did not run through the chain (paid ${pays.join(',')})`);
+  check(pays.join(',') === '100,100,200,200', `kill score did not run through the retuned chain (paid ${pays.join(',')})`);
+  check(g6.baseScore === 400, `base score did not accrue the printed value (got ${g6.baseScore}) — the wave clock's input is wrong`);
 }
 
 if (failures.length) {

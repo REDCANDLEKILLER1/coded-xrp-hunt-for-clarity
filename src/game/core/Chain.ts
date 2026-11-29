@@ -24,11 +24,16 @@ export type ChainState = {
   best: number;
 };
 
-/** How long after a kill the next one still counts as chained. */
-export const CHAIN_WINDOW = 1.5;
+/** How long after a kill the next one still counts as chained.
+ *  Retuned in the round-4 pass (Grok's re-play of the feel
+ *  batch): at 1.5 s only 30-63% of real kill gaps fit inside
+ *  the window — median chain was ONE kill and x5 was never
+ *  reached in 800 s of play. 2.5 s covers the p75 gap at this
+ *  game's actual enemy density. */
+export const CHAIN_WINDOW = 2.5;
 
-/** Kills per multiplier step: x2 at 4 chained kills, x10 at 36. */
-export const CHAIN_STEP = 4;
+/** Kills per multiplier step: x2 at 3 chained kills, x10 at 27. */
+export const CHAIN_STEP = 3;
 export const CHAIN_MAX = 10;
 
 export function createChain(): ChainState {
@@ -60,6 +65,13 @@ export function chainKill(state: ChainState): { mult: number; milestone: number 
  * standing, the chain breaks: returns the multiplier that was
  * lost (0 when nothing broke), so a big loss can be marked.
  */
+/** How much of the window is left, 1 (just killed) to 0
+ *  (about to break) — the HUD's decay bar reads this. */
+export function chainFraction(state: ChainState): number {
+  if (state.count === 0) return 0;
+  return Math.max(0, 1 - state.clock / CHAIN_WINDOW);
+}
+
 export function chainTick(state: ChainState, dt: number): number {
   if (state.count === 0) return 0;
   state.clock += dt;
