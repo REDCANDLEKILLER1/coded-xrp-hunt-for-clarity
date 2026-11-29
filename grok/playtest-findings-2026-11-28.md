@@ -11,7 +11,77 @@ Severity: **S1** = breaks an explicit promise of the design / player-visible bug
 
 > **Michael's decision (Nov 28, 2026, 4:36 PM CT):** RCK's director should run the **campaign acts**, not just solo/arcade (currently skipped at `Game2A.ts:1045-1062`). **Corrected (round 6):** arcade is **not** being removed — Michael's call is **RCK in everything, arcade and campaign**. The director now runs the campaign flight acts too (`616b269`); see Re-play round 6.
 
-## Re-play round 7: e522be8 — READ THIS FIRST
+## Re-play round 8: ebf750e — READ THIS FIRST
+
+**Tested:** `muse/rck-wingman-boss` @ **ebf750e** ("Round 8: boss-voice gap everywhere, DESPERATE_HULL 0.22, grade polish"). Fresh worktree + dev server at that exact SHA. **Tip re-checked at the end of the round: still ebf750e.** 2026-11-29, America/Chicago.
+Logs: `grok/playtest-logs/round8/` (`analysis.txt` is the full dump). Shots: `grok/playtest-shots/round8-*`. Tools: `grok/playtest-tools/browser/*-round8.mjs`.
+
+**Harness note:** my first batch of arcade/campaign runs overlapped `npm test` and the box froze their pages (sampling stops at t=130 s); I discarded and re-ran them. A later batch lost 34–48 s of page time simultaneously across all concurrent Chromes (a box hiccup, game time simply did not advance). Those runs are kept only where the metric is by sample count (evade share); Fog Belt / quiet window / boss-line timing come from a **clean campaign re-run (`campaign-cruise-780s-CLEAN.json`, max sample gap 12 s, one level-up)** and two clean arcade repeats. Single runs vary by about ±6 points of evade share, so I give two samples where I have them.
+
+### Verdict at a glance
+
+| Item | Verdict | Key numbers (r8 vs r7) |
+|---|---|---|
+| Gates | **PASS** | tsc 0, build 0, `npm test` ×3 = exit 0 ×3. 0 console errors/warnings in every run (only the asset-load info line). |
+| Director validator flake | **did not trip** | **400/400 clean** on ebf750e (r7: 1 red in 450). No failed check line to paste. The script uses no explicit seed (the game's `Math.random` is unseeded), so there is no seed to report; the loop saved full output of any failure to a file that was never created. |
+| 1. Boss-voice 8 s gap in every mode | **FIXED for the flood and the drops; PARTIAL on share (still ~half)** | On-screen share outside fights: **desktop 41% / 61%** (two runs; r7 **69%**); **mobile 39% / 66%** (r7 **92%**); campaign 36% / 38% (r7 38%). Boss lines outside fights per min: desktop 6.7 / 9.6 (11.4), mobile 7.8 / 12.1 (**21.6**), campaign 3.9-4.2. Decision (p0) lines outside fights: min gap **8.1-9.0 s** arcade, 8.2 s campaign (r7: **2.2 s**). **Drops** outside fights: mobile **3 of 41** requests in run 1 (1 boss, 2 wingman) and **0 of 39** in run 2 (r7 **8 of 75**); desktop 0 of 23 and 0 of 35; campaign 0 boss lines of 49 (1 wingman line in the first run). Max boss queue depth 1-2 (r7: 3). In-fight timing unchanged and good (3.2-5.7 boss lines/min, all staged, no queue wait over 3 s). |
+| 2a. Forced boss-fight hurt case (DESPERATE_HULL 0.22) | **FIXED** | 3 stress runs, **94 evade entries (60 in boss fights), 0 ejections** (r7: **27**). Still 0 hits inside the 1.2 s break-off burn. Natural runs: 0 ejections in all of them. |
+| 2b. Camp-lane retreat rate | **as predicted (cost accepted)** | **8.9 retreats/min** (r7 5.6; your ~8.2), median gap 3.6 s (5.7), min 2.6 s (4.3), evade share **31.9%** (30.4%), ejections 0, 3 deaths after the invulnerability inject was dropped (by design). Cruise retreat rates did **not** rise: 3.8 / 5.3 per min desktop (r7 4.9), 4.6 / 4.4 mobile (3.9), 3.7-3.9 campaign (3.0). |
+| 3a. Grade card ignores taps for 0.4 s | **FIXED** | Taps landing at **53 / 203 / 353 ms**: card stays up (clock 3.15 / 2.98 / 2.83 left); **503 ms**: dismissed and the act advanced. A later tap after an ignored one works. A flurry of 6 taps in 0.3 s neither dismisses early nor wedges; the card auto-advances normally (4 s later it is gone, mode `play`). Same on desktop and 390×844. Auto-advance still **3.22 s**; real-play taps dismissed at 0.87-0.91 s. |
+| 3b. Guardian kill grades as GUARDIAN DOWN | **FIXED** | Natural campaign guardian card reads **GUARDIAN DOWN** (A, k13-19); `round8-guardian-down-card-desktop-campaign-natural.jpg` (+ staged desktop/mobile). Flight acts still read ACT COMPLETE. |
+| 3c. RUN GRADE clears RESTART | **FIXED** | Stats line baseline **432 px** vs RESTART top **464 px** at 1280×800; **455 vs 490** at 390×844 (32-34 px clear; screenshots `round8-results-run-grade-desktop/mobile.jpg`). |
+| Evade share by scenario vs 10-15% target | **PARTIAL** | See table below. In range: arcade cruise (13.9), arcade hurt (14.4), campaign cruise clean (14.0), campaign hurt (10.2). Over: mobile (20.8 / 18.0), arcade cruise run 2 (20.2), camp lane (31.9). |
+| Fog Belt vs pre-director baseline | **FIXED** (clean run) | Whole act **218 s** vs baseline **200 s (+9%)** (r7 228, r6 236). Last group spawns at **187 s vs 192 s (-3%)**. Orbital Approach 177 s vs 169 s (+5%). |
+| r7: x10 payoff | **still FIXED** | Forced climb desktop + 390×844: two windows of **5.0 s** (5.0 / 5.09 mobile), volleys **2.97 mean, max 3** inside the window vs **1** outside, **0 refreshes** with kills held at x10, re-armed on the second climb. Natural (mobile bot): 5 payoffs over two runs, 5.0-5.55 s each, one per climb. |
+| r7: save combo | **still FIXED** | Staged: S1 player kill pays ("Saved by my own wingman…", burst 3.37, clock 7.87); second save inside 8 s: nothing; wingman kill: nothing; after 8 s pays again; wingman kill with clock clear: nothing. Natural rate 10-27 per run (~one per 20-40 s). |
+| r7: quiet window | **still FIXED** | Clean campaign run: 40 authored landings, next filler spawn p10 2.5 / p50 2.9 / p90 8.6 s. One 1.5 s reading is the **act boundary** (last Orbital group at 175.65 → first Fog Belt filler at 177.15, when the grade card dismisses), not a mid-act breach. The first run (33 landings) and the hurt run (22) had 0 below 2.5 s. |
+| r7: feint share | **still FIXED** | Feint share of decisions **23-25%** (24 / 23 arcade desktop, 24 / 26 mobile, 25% campaign ×2; r7 26/26/28). Mercy intact: **99%** of decisions in arcade hurt and campaign hurt (289 of 300 s). |
+| Campaign through the guardian | **PASS** | Clean run: Orbital → Fog Belt (card, tap 0.87 s) → guardian (62 s, 5 boss lines, all staged, 0 expired) → GUARDIAN DOWN card (tap 0.9 s) → Ledger City at 469 s, flown to 780 s, 0 errors, 0 freezes beyond the by-design modal flags. Filler 69% of the sky, load > cap 14% (r7 61% / 13%): data only, no cap by Michael's call. |
+
+**Ready verdict: READY to show Michael.** Every round-8 item is in and measured; nothing crashes or softlocks, `npm test` is stable (400/400 on the director check). The only open items are tuning, not blockers.
+
+### Boss voice, in detail (item 1)
+
+| Run | Boss lines/min outside fights | On-screen outside | Decision-line min gap | Dropped (all speakers) |
+|---|---|---|---|---|
+| r7 desktop | 11.4 | 69% | 2.2 s | 0 of 21 |
+| **r8 desktop run 1 / run 2** | 6.7 / 9.6 | 41% / 61% | 8.6 / 8.1 s | 0 of 23 / 0 of 35 |
+| r7 mobile | 21.6 | 92% | 2.2 s | **8 of 75** |
+| **r8 mobile run 1 / run 2** | 7.8 / 12.1 | 39% / 66% | 9.0 / 5.1 s | **3 of 41** / 0 of 39 |
+| r7 campaign | 5.5 | 38% | n/a | 0 |
+| **r8 campaign clean** | 4.2 | 38% | 8.2 s | 0 of 138 (boss 0 of 49) |
+
+The 8 s gap did what it said: the nonstop stream (a line every 2.2 s for 35 s on mobile) is gone, boss queue depth is 1-2 instead of 3, and drops fell from 8 to 0-3. What is left: arcade still shows the boss voice **about half the time** (average of the two runs 51% desktop, 52% mobile; run-to-run range 39-66%). That is largely arithmetic, not a bug: a staged line holds the stage for **4.5 s**, so lines 8 s apart already cover ~56% of the time, and priority-1 beats (chain callouts, entrances) legitimately bypass the gap (6 of 15 desktop and 13 of 20 mobile run-2 start-to-start gaps are under 8 s, all beats or beat-adjacent). One mobile run-2 decision pair sits 5.1 s apart (a beat between them). **The issue reopens only if you want it lower than ~50%:** cheapest levers are a shorter staged clock for taunts (3 s instead of 4.5 s would put 8 s spacing near 38%) or a 12 s gap outside fights. The 4 s queue expiry is not needed outside fights any more: queue depth never exceeded 2 and no taunt waited more than 3 s.
+
+### Forced boss-fight hurt case (item 2a)
+
+Same harness as round 7 (`bot8f`: wingman hull clamped to 2.0 hp whenever he is not retreating, player invulnerable, three runs): evade entries 30 / 32 / 32 (17 / 21 / 22 in boss fights, 26 / 23 / 18 inside RETURN_GRACE) → **ejections 0 / 0 / 0** (r7: 12 / 7 / 8). Hits in the burn: 0. Mobile took 19 hits while already retreating (after the burn) and still lived. Stress-run evade share 28% / 42% / 29% is the harness, not a scenario.
+
+### Evade share, every scenario
+
+| Scenario | r8 | r7 | r6 |
+|---|---|---|---|
+| Arcade cruise 270 s | **13.9%** / 20.2% (run 2) | 22.0% | 17.0% |
+| Arcade hurt | **14.4%** | 15.0% | 5.8% |
+| Camp lane | **31.9%** | 30.4% | 29.3% |
+| Mobile 390×844 | **20.8%** / 18.0% (run 2) | 21.2% | 16.5% |
+| Campaign cruise | **14.0%** (clean) / 22.2% (stalled run) | 12.9% | - |
+| Campaign hurt | **10.2%** | 12.3% | - |
+
+0.22 did not push cruise-type scenarios up (retreats/min flat); the one scenario it clearly costs is the camp lane. Noise between two runs of the same scenario is up to ±6 points, so treat 20% vs 14% as inside the band.
+
+### Grade polish (item 3)
+
+Screens: `round8-results-run-grade-desktop.jpg`, `round8-results-run-grade-mobile.jpg`, `round8-guardian-down-card-mobile.jpg`, `round8-guardian-down-card-desktop-campaign-natural.jpg`, `round8-guardian-down-card-desktop-staged.jpg`. Also `round8-payoff-active-desktop/mobile.jpg`, `round8-payoff-flash-x10-mobile.jpg`, `round8-save-combo-line-desktop.jpg`.
+
+### Top next items
+
+1. **Boss voice share (S3, optional).** Still ~half of arcade time between guardians. If Michael wants it less: taunt staged clock 3 s outside fights, or gap 12 s outside fights. No longer a flood and no longer drops lines.
+2. **Camp-lane churn (S3, accepted cost).** 8.9 retreats/min, a retreat every 3.6 s, 32% evade share; the wingman's "Back on the wing." was requested 37 times and shown 12 in the 297 s run. If camping players matter, cap the new 0.22 band to once per ~4 s or only when the last hit was a boss shot (untested).
+3. **Arcade/mobile evade share is still noisy around the target (13-21%).** A slow passive repair in cover/formation is the one untried lever; otherwise ship as is.
+4. Housekeeping: my harness lost page time to box stalls when many Chromes ran at once; for the next round I'll cap concurrency at two.
+
+## Re-play round 7: e522be8 (superseded by round 8 above)
 
 **Tested:** `muse/rck-wingman-boss` @ **e522be8** ("Round 7: Grok's spec built whole"), the tip at test time (it also carries `1a1b453` round-6 fixes and `99d9c59` the no-cap call, both after ffbfc2c). Dev server restarted on a worktree of that exact SHA. 2026-11-29, America/Chicago.
 Tools: `grok/playtest-tools/browser/*-round7.mjs`. Logs: `grok/playtest-logs/round7-*`. Shots: `grok/playtest-shots/round7-*`. Full analyzer dump: `round7-analysis.txt`.

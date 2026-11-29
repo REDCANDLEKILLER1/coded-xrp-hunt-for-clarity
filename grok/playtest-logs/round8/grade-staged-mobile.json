@@ -1,0 +1,110 @@
+[
+ {
+  "k": "tap @~50ms",
+  "v": {
+   "cardUp": true,
+   "age": [
+    55
+   ],
+   "clockLeft": 3.05,
+   "dismissed": false
+  }
+ },
+ {
+  "k": "  follow-up tap @+0.5s after ignored tap",
+  "v": {
+   "cardUp": false
+  }
+ },
+ {
+  "k": "tap @~200ms",
+  "v": {
+   "cardUp": true,
+   "age": [
+    203
+   ],
+   "clockLeft": 2.88,
+   "dismissed": false
+  }
+ },
+ {
+  "k": "  follow-up tap @+0.5s after ignored tap",
+  "v": {
+   "cardUp": false
+  }
+ },
+ {
+  "k": "tap @~350ms",
+  "v": {
+   "cardUp": true,
+   "age": [
+    353
+   ],
+   "clockLeft": 2.73,
+   "dismissed": false
+  }
+ },
+ {
+  "k": "  follow-up tap @+0.5s after ignored tap",
+  "v": {
+   "cardUp": false
+  }
+ },
+ {
+  "k": "tap @~500ms",
+  "v": {
+   "cardUp": false,
+   "age": [
+    503
+   ],
+   "clockLeft": null,
+   "dismissed": true
+  }
+ },
+ {
+  "k": "6 taps in ~0.3 s",
+  "v": {
+   "cardUp": true,
+   "clock": 2.950000000000001
+  }
+ },
+ {
+  "k": "after 4 s",
+  "v": {
+   "cardUp": false,
+   "mode": "play"
+  }
+ },
+ {
+  "k": "guardian card",
+  "v": {
+   "title": "GUARDIAN DOWN",
+   "grade": "A"
+  }
+ },
+ {
+  "k": "console warn/err",
+  "v": []
+ },
+ {
+  "k": "arcade game over",
+  "v": {
+   "mode": "results",
+   "rg": {
+    "grade": "A",
+    "kills": 31,
+    "bestMult": 5,
+    "hits": 2,
+    "wingmanLived": true
+   },
+   "h": 844,
+   "statsY": 454.88,
+   "restart": {
+    "x": 65,
+    "y": 489.52,
+    "w": 260,
+    "h": 34
+   }
+  }
+ }
+]
