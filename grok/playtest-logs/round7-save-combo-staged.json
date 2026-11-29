@@ -1,0 +1,56 @@
+[
+ {
+  "label": "S1 player kill of tagged threat",
+  "byWingman": false,
+  "preClock": 0,
+  "postClock": 7.87,
+  "preBurst": 0,
+  "postBurst": 3.37,
+  "savedLines": [
+   "You watch my back too. Noted — and returned."
+  ],
+  "t": 6.29
+ },
+ {
+  "label": "S3a second player save inside 8 s (expect none)",
+  "byWingman": false,
+  "preClock": 5.58,
+  "postClock": 5.42,
+  "preBurst": 1.08,
+  "postBurst": 0.92,
+  "savedLines": [],
+  "t": 8.74
+ },
+ {
+  "label": "S2 WINGMAN kill of the tagged threat (expect none)",
+  "byWingman": true,
+  "preClock": 3.78,
+  "postClock": 3.63,
+  "preBurst": 0,
+  "postBurst": 0,
+  "savedLines": [],
+  "t": 10.52
+ },
+ {
+  "label": "S3b player save after 8 s (expect pays)",
+  "byWingman": false,
+  "preClock": 0,
+  "postClock": 7.87,
+  "preBurst": 0,
+  "postBurst": 3.37,
+  "savedLines": [
+   "That one was on me. Thanks, pilot. My turn."
+  ],
+  "t": 19.32
+ },
+ {
+  "label": "S2b wingman kill, clock clear (expect none)",
+  "byWingman": true,
+  "preClock": 0,
+  "postClock": 0,
+  "preBurst": 0,
+  "postBurst": 0,
+  "savedLines": [],
+  "t": 28.12
+ }
+]

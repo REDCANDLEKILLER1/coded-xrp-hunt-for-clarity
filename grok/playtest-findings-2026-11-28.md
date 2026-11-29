@@ -11,7 +11,99 @@ Severity: **S1** = breaks an explicit promise of the design / player-visible bug
 
 > **Michael's decision (Nov 28, 2026, 4:36 PM CT):** RCK's director should run the **campaign acts**, not just solo/arcade (currently skipped at `Game2A.ts:1045-1062`). **Corrected (round 6):** arcade is **not** being removed — Michael's call is **RCK in everything, arcade and campaign**. The director now runs the campaign flight acts too (`616b269`); see Re-play round 6.
 
-## Re-play round 6: ffbfc2c — READ THIS FIRST
+## Re-play round 7: e522be8 — READ THIS FIRST
+
+**Tested:** `muse/rck-wingman-boss` @ **e522be8** ("Round 7: Grok's spec built whole"), the tip at test time (it also carries `1a1b453` round-6 fixes and `99d9c59` the no-cap call, both after ffbfc2c). Dev server restarted on a worktree of that exact SHA. 2026-11-29, America/Chicago.
+Tools: `grok/playtest-tools/browser/*-round7.mjs`. Logs: `grok/playtest-logs/round7-*`. Shots: `grok/playtest-shots/round7-*`. Full analyzer dump: `round7-analysis.txt`.
+
+### Verdict at a glance
+
+| Item | Verdict | Key numbers |
+|---|---|---|
+| Gates | **PASS** (1 flake) | tsc 0, build 0, `npm test` ×3 = exit 0 ×3. Director validator **449/450 clean**: 1 failure in the first 150 ("heavy never flew in the wave 3-4 stretch"), then 300/300 clean. ~0.2% flake; `npm test` can go red on it once in a few hundred runs. 0 console errors/warnings in every run. |
+| TAKE AWAY 1 (feint cut) | **FIXED** | Feint share of decisions **26% arcade / 26% mobile / 28% campaign** (round 6: **56%**). Mix: hunt 58-60, swarm 12-14, feint 26-28, probe 3-5. Mercy intact: hurt arcade **99%** of decisions, hurt campaign **289 of 300 s** (same as r6). |
+| CHANGE 1b (quiet window) | **FIXED** | 33 authored landings (campaign cruise) + 22 (campaign hurt): next filler spawn is **never earlier than 2.5 s** after a landing (p10 2.5 / p50 3.2 / p90 8.3 s; 0 violations of <2.4 s). |
+| CHANGE 1 (arena cap) | **PARTIAL** (data) | Samples with load>cap **13%** campaign cruise / 17% hurt (r6: 27%). Spec target was <5%, but that assumed 1a. Max load 15 vs cap 6-8 (authored groups pierce by design). |
+| 1a filler share cap | **not built (Michael's no-cap call) — data only** | Filler = **61%** of the sky (hurt: 65%; r6: 68%). Per act (cruise): Orbital 2.2 filler / 1.2 authored, Fog Belt 2.0 / 2.0, Ledger 2.6 / 0.3, guardian 0 / 3.0. |
+| Fog Belt group times vs pre-director baseline | **PARTIAL** | Whole act: baseline **200 s** / r6 236 s (+18%) / **r7 228 s (+14%)**. Last group spawns: 192 / 219 / **208.5 s (+8.6%)**. Orbital Approach: 169 / 165 / **185.5 s (+10%)**. Group starts are inside ±10%; the clear-out tail and the grade card (3 s) put the whole act at +14%. |
+| CHANGE 2 break-off burn | **FIXED** | 67 evade entries across 3 stress runs: **0 hits inside the 1.2 s burn**; 0 of 27 ejections happened in or after an evade. Natural runs (4 arcade + 2 campaign): **0 ejections** (min wingman hull 0.30-0.41 hp in every run that logged it). |
+| CHANGE 2 desperation (DESPERATE_HULL 0.08) | **PARTIAL — see the answer below** | In the stress runs 27/27 ejections happened inside RETURN_GRACE at 1.0 hp (hull 0.17, above 0.08, so he cannot bail). The burn does not help there; a burst override does not either. |
+| CHANGE 3 boss taunts (in fights) | **FIXED** | Staged boss *taunts* (p0) in guardian fights: min gap **7.2 s**, typical 10-30 s (r6: **3.4 s**). Campaign guardian: **5 boss lines in 81 s** (r6: 9 in 46 s). Taunt expiry never had to fire in a fight (no queue wait >1.2 s); in-fight requests all staged. Guardian samples agree with the rule. |
+| CHANGE 3 "queue never eats a line outside fights" | **PARTIAL / BROKEN on mobile arcade** | Outside fights the boss voice has no gap at all: desktop arcade 11.4 lines/min, **69% on screen**; **mobile 21.6/min, 92% on screen** (r6: 83%); campaign 5.5/min, 38%. On mobile **8 of 75** outside-fight requests were shed unspoken by the 3-deep queue (`DIALOGUE_QUEUE_MAX`). Desktop/campaign: 0 lost. |
+| TAKE AWAY 2 (dead air) | **FIXED** | Static: every `restBefore` ≤ **2.0 s** (cloud_descent 3.0/3.5/4.0/4.5 → 2.0). Live (campaign, 780 s): no empty-sky streak >2.0 s in Fog Belt (0%), Ledger (max 2.0 s); Orbital's only long gap is the 11 s launch/briefing open (same as r6). cloud_descent not reachable in the bot flow, verified from source only. |
+| ADD 1 x10 payoff | **FIXED** | Forced climb, desktop + 390×844: flash 0.32-0.33 + **5.0 s** of volley **3** (vs 1), 68 triple volleys in the window, **0 refreshes** during 8 s of kills held at x10, re-armed on the second climb (5.0 s again). Natural: mobile bot fired it 3× (5.0/5.4/5.5 s), once per climb. Armory pattern: [0] → [0,-9,9], restored after. |
+| ADD 2 save combo | **FIXED** (staged) | See staged table. Natural rate: 7 per 270 s desktop, 11 per 233 s mobile, 20 per 780 s campaign. |
+| ADD 3 grade screen | **FIXED, 3 nits** | Cards after Orbital, Fog Belt and the guardian kill; tap 0.84-1.0 s, auto **3.22 s**; RUN GRADE on game over, desktop and mobile. No softlock/freeze. Nits below. |
+| Evade share vs 10-15% target | **PARTIAL** | arcade cruise **22.0%** (r6 17.0), hurt **15.0** (5.8), camp **30.4** (29.3), mobile **21.2** (16.5), campaign cruise **12.9**, campaign hurt **12.3**. Campaign and hurt hit the target; arcade cruise/mobile/camp don't. |
+
+**Ready verdict: READY to show Michael.** Everything in the spec works, no crashes/softlocks/console errors, campaign flies clean through the first guardian into Ledger City. Not blockers, but fix before a long demo: the boss voice between guardians (item 1), the wingman desperation band (item 2).
+
+### Answer: is the break-off burn enough, or is the burst override needed?
+
+**Neither alone. The burn works; the hole is the grace window, and a hits-based override can't plug it.** I held the wingman near the edge (stress harness: hull clamped to 2.0 hp whenever he was not retreating; player invulnerable; 3 runs; `bot7f`) so the boss-fight 1-hp case happens every few seconds instead of once per run:
+
+- Evade entries 67 (23 / 20 / 24; 46 of them mid-boss-fight). **0 hits inside the 1.2 s burn.** Ejections after an evade: **0**.
+- Ejections: **27** (12 / 7 / 8), all `cover`/`formation`, all with `returnGrace` 0.4-6.4 s still running, lastHp 1.0 (hull 0.17). 22 were in boss fights. `maxHp` is 6 and hits do 1.0 (drones) / 1.3 (boss shots), so at 1.0 hp hull is 0.17 > 0.08: DESPERATE_HULL never fires, and the next hit kills.
+- A burst override (≥2 hits in ~1.5 s) would not have saved him: **13 of 27** deaths were a single hit with no earlier hit in the previous 1.6 s, and in the other 14 the second hit *is* the killing hit. A raise to 0.15 does not help either (0.15 × 6 = 0.9 hp; he is at 1.0).
+- Natural play: 0 ejections in 6 runs, but every run saw him down to 0.30-0.41 hp, so the hole is real, just not often hit while the player is alive and moving.
+
+**Tested the fix I'd make (scratch worktree only, not pushed to any branch): `DESPERATE_HULL = 0.22`** ("one more hit kills → break off, grace or not").
+- Stress cruise: **27 ejections → 0**, 29 evade entries, still 0 hits in the burn.
+- Camp lane 270 s: **ejections 0, evade share 28.9%** (≤30%, vs 30.4% on 0.08). Cost: retreats **8.2/min vs 5.6/min**, median gap between retreats 3.5 s (5.7), min 2.7 s (4.3) — the round-5 churn concern, visible but only in the camp lane worst case. Normal cruise was not re-measured with 0.22.
+- Suggest 0.20-0.22 and re-run cruise + camp; or 0.22 only when the last hit was a boss shot. Validator fixture ("10% holds, 6% bails") needs the new numbers.
+
+### Staged save combo (page-side staging: hostile shot on the wingman tags the nearest drone, then a bolt kills it)
+
+| Case | Expected | Result |
+|---|---|---|
+| S1 player kills tagged threat | thanks line + burst | line "You watch my back too. Noted — and returned.", burst 3.37 s left 0.15 s after (3.5 s), clock 7.87 → **PASS** |
+| S3a second player save 2.5 s later | nothing (8 s limit) | no line, burst untouched, clock 5.4 → **PASS** |
+| S2 WINGMAN kills the tagged threat (inside the limit) | nothing | no line, no burst → **PASS** |
+| S3b player save after the 8 s | pays again | "That one was on me. Thanks, pilot. My turn.", burst 3.37 → **PASS** |
+| S2b WINGMAN kill with the clock clear | nothing, nothing starts the clock | no line, clock stays 0 → **PASS** |
+
+Shot: `round7-save-combo-line-desktop.jpg`. Natural rate is high (one per 21-39 s): the rate limit works but three lines will start to repeat; consider 12-15 s if it feels cheap.
+
+### Grade screen (ADD 3)
+
+- Campaign cruise (desktop): **Orbital A** (k45, x2, hits 0, wingman lived) → tapped at 0.88 s; **Fog Belt A** (k60) → auto-advance **3.22 s**; **guardian A** (k18) → tapped at 1.0 s, then "SPACE SECTION CLEARED / ENTERING EARTH" and Ledger City. Next act always started after the card; campaign hurt run: Orbital A (k71, x3) → tap 0.84 s.
+- Staged on desktop AND 390×844: rubric returns S (0 hits, x9), A (3 hits), B (6 hits, wingman lived), C (8 hits, wingman lost) exactly as written; a second `completeMissionFlightAct()` while the card is up is ignored; the advance happens once; the world is live 6 s later; pause during the card holds it past 3.8 s and it resumes; auto-advance ≈3.2 s total.
+- Arcade RUN GRADE: shown on game over at 1280×800 and 390×844 (grade, kills, best chain, hits, wingman).
+- The bot's `FREEZE` flag fires during the card and the post-guardian "entering Earth" cutscene: both are modal by design.
+- **Nits:** (1) **no arm clock**: a tap 0-100 ms after the card appears dismisses it (the level-up card has `upgradeArmClock`; this one should too, ~0.4-0.5 s); (2) **RUN GRADE stats line touches the RESTART button** (desktop and mobile, `round7-run-grade-gameover-*.jpg`); (3) guardian kill reads "ACT COMPLETE" like any act, and the frozen fight (hostiles, shots) stays visible behind the card. Card is small on desktop (~300×170 px at 1280×800) but readable. Hits were 0 in bot runs (invulnerability inject), so only the staged runs exercised B/C.
+
+### Chain, x10 (screenshots at both sizes)
+
+`round7-payoff-flash-x10-desktop/mobile.jpg`, `round7-payoff-active-desktop/mobile.jpg` (triple volley visible), `round7-payoff-rearm-mobile.jpg`. Arcade ladder at **≥5 barrels (11 shots = MAX_VOLLEY) gets the flash but no extra pair** (checked: base 11 → payoff 11); fine, just know it.
+
+### Boss-line timing and eaten lines
+
+| Run | Fights | Boss lines IN fights /min (on-screen) | OUT of fights /min (on-screen) |
+|---|---|---|---|
+| r6 desktop cruise | 171 s | 9.1 (61%) | 9.1 (46%) |
+| **r7 desktop cruise** | 164 s | **4.7 (36%)** | 11.4 (69%) |
+| r6 mobile | 145 s | 11.6 (67%) | 18.5 (83%) |
+| **r7 mobile** | 127 s | **8.0 (54%)** | **21.6 (92%)** |
+| r6 campaign | 46 s | 11.6 (61%) | 3.0 (27%) |
+| **r7 campaign** | 81 s | **3.7 (25%)** | 5.5 (38%) |
+
+The fight half of CHANGE 3 is done. The between-fights half is the opposite problem: arcade has long run-ups between guardians (waves step every 6 s), the director talks on nearly every decision, there is no gap, and the harness shows boss lines at 0, 2.8, 5.0, 7.2, 9.6, 14.8, 17, 19.7, 21.9, 24.1 s in the opening. Priority-0 taunts that never staged on mobile: 72.99, 74.96, 132.47, 133.82, 136.15 s ... (shed by queue overflow).
+
+### Strategy, load, filler (data only)
+
+Cruise campaign (780 s, through the guardian into Ledger City at 506.9 s): 232 decisions (17.8/min), kills 13.2/min, guardian fight 81 s (r6 46 s; bot-dependent). Per-act empty sky: Orbital 6%, Fog Belt 1%, guardian 16%, Ledger 2%. Arena load/cap: max 15 / 6-8, over cap 13%.
+
+### Other regression checks
+
+Stationary survival (6 runs each): RCK on **24.1 s** mean (r6 24.0), off 22.9 (23.2), forced step **35.2** (34.5); guns-live warning at 16.05 s, grace shots 0. Director sim and harness play ran without error. Arcade evade/retreat: cruise 4.9 retreats/min (median 2.1 s), mobile 3.9/min, hurt 3.6/min, camp lane 5.6/min. Why arcade evade rose: **outside-fight evade share went 12.3% → 22.8% (desktop)** and 12.0 → 15.0 (mobile). Feint cut means more hunt/swarm shots at the wing; the burn prevents deaths, not retreats.
+
+### Top 3 next items
+
+1. **Boss voice between guardians (S2).** Apply `BOSS_SAY_GAP` (or ~5 s) and the 4 s taunt expiry outside fights too, at least in arcade; 92% on-screen on mobile is the "furniture" problem CHANGE 3 was written to kill, and the 3-deep queue sheds lines there.
+2. **Wingman desperation band (S2).** `DESPERATE_HULL` ~0.20-0.22 (tested 0.22: stress ejections 27 → 0, camp evade 28.9%, retreat cadence +48% in camp lane). The burst override is not enough. Then tune arcade evade share (22% vs 10-15%): e.g. a slow passive repair while in cover/formation so chip damage stops stacking into retreats.
+3. **Grade-card polish (S3).** Arm clock on the card (~0.4 s), fix RUN GRADE layout vs RESTART, guardian-specific title. Optional: save-combo rate limit 12-15 s; stabilise the validator's wave 3-4 heavy check (1/450 red).
+
+## Re-play round 6: ffbfc2c (superseded by round 7 above)
 
 **Commit tested:** `ffbfc2c` (tip of `muse/rck-wingman-boss`: "Round 5 residuals: phone chain readout, hold-cut lines, bail band, flaky checks", on top of `616b269` campaign wiring). Fetched Nov 28 2026 ~10:55 PM CT; nothing newer. Dev server restarted from a detached worktree at `ffbfc2c`. **Scope note:** arcade is *not* being removed — Michael's call is RCK in everything (arcade **and** campaign); the earlier "drop arcade" wording in this file has been corrected.
 
