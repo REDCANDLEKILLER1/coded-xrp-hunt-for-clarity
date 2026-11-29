@@ -225,12 +225,21 @@ console.log(`  first boss at ~${firstBossAt?.toFixed(1)} min, ${bossRows.length}
   // on a completed act with nothing left to kill and no way forward.
   const guardianBranch = damage.split('if (missionGuardian)')[1]?.split('\n    }')[0] ?? '';
   check(guardianBranch.length > 0, 'damageBoss has no guardian branch — a boss act would never complete');
+  // Round 7 deferred the advance behind the grade screen: the
+  // branch hands the guardian to advanceFromGuardian, and THAT
+  // body must still carry the advance and the checkpoint bank.
   check(
-    /this\.missionDirector\.advance\(\)/.test(guardianBranch),
+    /this\.advanceFromGuardian\(/.test(guardianBranch),
+    'killing a guardian must route through the guardian advance, or the level stalls on that act forever',
+  );
+  const guardianAdvance = code.split('private advanceFromGuardian(')[1]?.split('\n  }\n')[0] ?? '';
+  check(guardianAdvance.length > 0, 'could not find advanceFromGuardian — the scraper is broken');
+  check(
+    /this\.missionDirector\.advance\(\)/.test(guardianAdvance),
     'killing a guardian must advance the mission, or the level stalls on that act forever',
   );
   check(
-    /this\.recordCheckpointForCurrentAct\(\)/.test(guardianBranch),
+    /this\.recordCheckpointForCurrentAct\(\)/.test(guardianAdvance),
     'a guardian must bank the act it moves into, or dying after one replays the boss',
   );
 

@@ -165,6 +165,11 @@ const LINES = {
     'You\'ve reached my flagship. I won\'t fly it gentle just because I flew your wing.',
   ],
   bossDown: ['Flagship down. …Well flown. Both of me mean that.'],
+  saved: [
+    'You watch my back too. Noted — and returned.',
+    'That one was on me. Thanks, pilot. My turn.',
+    'Saved by my own wingman. The fleet will hear of this.',
+  ],
 } as const;
 
 function pickLine(pool: readonly string[], state: WingmanState): string {
@@ -366,4 +371,17 @@ export function wingmanLaunchLine(state: WingmanState): string {
 
 export function wingmanBossDownLine(state: WingmanState): string {
   return pickLine(LINES.bossDown, state);
+}
+
+/** The save combo (round 7): the player killed the hull that
+ *  was on him. He says thanks and answers with his comeback
+ *  burst — the partnership goes both ways. Game2A owns the
+ *  threat tag and the rate limit; this owns the words and
+ *  the burst itself. */
+export function wingmanSavedLine(state: WingmanState): string {
+  return pickLine(LINES.saved, state);
+}
+
+export function wingmanSaveBurst(state: WingmanState): void {
+  state.burst = BURST_SECONDS;
 }

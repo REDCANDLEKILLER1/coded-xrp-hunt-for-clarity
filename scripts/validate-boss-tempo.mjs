@@ -495,7 +495,7 @@ console.log('boss-tempo: OK — every screened boss stays open, and no health ba
     g.orbitalTravel=100;g.drawStageBackdrop(g.currentStage());const first=JSON.stringify(calls);calls.length=0;g.orbitalTravel=110;g.drawStageBackdrop(g.currentStage());
     check(first!==JSON.stringify(calls),'space draw coordinates must change with flight travel');check(calls.every(args=>args[0].id.startsWith('space_path_')),'Earth cannot appear during opening combat');
     g.missionDirector.startAtAct(mission,'regulatory_behemoth');g.startGuardian(guardianPlanFor('regulatory_behemoth'));g.boss.state='fight';g.boss.hp=1;g.bossDamageScale=()=>1;
-    g.player.x=w*.2;g.player.y=h*.83;g.damageBoss(10);
+    g.player.x=w*.2;g.player.y=h*.83;g.damageBoss(10);g.dismissActGrade();
     check(!!g.earthEntry,'space boss final hit begins descent');check(g.missionDirector.currentAct.key==='ledger_city','next ground section is banked without ending the level');
     check(g.progress.missionCheckpoints.ledger_prime.resumeActKey==='ledger_city','descent checkpoint skips defeated section boss');
     const state=g.earthEntry;g.damageBoss(10);check(g.earthEntry===state,'final hit cannot duplicate transition');

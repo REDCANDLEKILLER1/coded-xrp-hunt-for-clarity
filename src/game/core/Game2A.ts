@@ -3,7 +3,7 @@ import { AssetLoader } from './AssetLoader';
 import { Input } from './Input';
 import { Loop } from './Loop';
 import { SpriteRenderer } from './Sprite';
-import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, wingmanBossDownLine, WINGMAN_BOLT_DAMAGE, type WingmanState } from './WingmanPilot';
+import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, wingmanBossDownLine, wingmanSavedLine, wingmanSaveBurst, WINGMAN_BOLT_DAMAGE, type WingmanState } from './WingmanPilot';
 import { buildShipBook, createDirector, directorDecide, directorBossLine, type DirectorDecision, type DirectorState } from './RckDirector';
 import { createChain, chainKill, chainTick, chainFraction, type ChainState } from './Chain';
 import { drawBrightEnemy, drawEnemyWeapon, type EnemyWeaponVisual } from './EnemyVisuals';
@@ -58,6 +58,9 @@ type EnemyActor = Actor & {
   escort: boolean;
   /** Sent by RCK's director as campaign filler around the authored spine. */
   filler?: boolean;
+  /** Whose bolt touched this hull last — the save combo pays
+   *  out only on a PLAYER kill of the wingman's threat. */
+  lastHitByWingman?: boolean;
 };
 type HazardActor = Actor & { hazardKey: string; fireClock: number; side: -1 | 1; ground?:GroundDefense };
 type HostileProjectile = Actor & {
@@ -106,7 +109,7 @@ type WarshipActor = Actor & {
   age: number;
   fireClock: number;
 };
-type ProjectileActor = Actor & { damage: number; projectileKey: string; pierce: number; weapon?:WeaponDef; hitTargets?:Set<Actor>; clearsShots?:boolean };
+type ProjectileActor = Actor & { damage: number; projectileKey: string; pierce: number; weapon?: WeaponDef; hitTargets?: Set<Actor>; clearsShots?: boolean; /** True for bolts the wingman fired — the save combo must know whose kill it was. */ fromWingman?: boolean };
 type WeaponEffect={x:number;y:number;endX?:number;endY?:number;radius:number;life:number};
 /** A player missile that steers. `target` is re-acquired if its quarry dies. */
 type SeekerActor = Actor & { damage: number; angle: number; age: number };
@@ -255,6 +258,21 @@ const BOSS_SAY_GAP = 8;
  *  was still shot dead in the doorway — a retreat that gets
  *  him killed on the way out is not a retreat. */
 const WINGMAN_BREAK_OFF_BURN = 1.2;
+/** Seconds the campaign director goes quiet after an authored
+ *  group lands (round 7): your waves should feel like events,
+ *  and RCK like the pressure between them — so when a set-piece
+ *  arrives, he stops sending and lets it own the sky a moment. */
+const CAMPAIGN_QUIET_WINDOW = 2.5;
+/** A queued boss TAUNT (priority 0) that waits longer than
+ *  this is dropped unspoken (round 7): a stale taunt landing
+ *  late is worse than none. Beats (priority >= 1) never expire. */
+const TAUNT_QUEUE_EXPIRY = 4;
+/** The x10 chain payoff (round 7): seconds of visibly wider
+ *  spread when a chain first tops out, plus a short flash. */
+const CHAIN_PAYOFF_SECONDS = 5;
+/** Seconds the end-of-act grade screen holds before it
+ *  dismisses itself (a tap dismisses it sooner). */
+const GRADE_SHOW_SECONDS = 3.2;
 /** How many lines may wait in one speaker's dialogue queue.
  *  The queue exists because the old single pending slot ATE
  *  lines: a second line arriving inside a beat overwrote the
@@ -633,6 +651,18 @@ const NARROWEST_ENEMY = Math.min(...[...Object.values(ENEMIES), ...Object.values
 const STAGE_LADDER = Object.values(STAGES).sort((a, b) => a.minWave - b.minWave);
 const BOSS_LADDER = orderedBossKeys(BOSSES);
 
+/** The end-of-act grade (round 7). Kept deliberately simple —
+ *  one screen a player can read at a glance and chase on the
+ *  replay. If RCK was toggled off, the wingman clause drops
+ *  out and the grade rides on hits and chain alone. */
+function computeActGrade(stats: { hits: number; bestMult: number; wingmanLost: boolean }, wingmanEnabled: boolean): string {
+  const lived = !wingmanEnabled || !stats.wingmanLost;
+  if (lived && stats.hits <= 1 && stats.bestMult >= 8) return 'S';
+  if (lived && (stats.hits <= 3 || stats.bestMult >= 5)) return 'A';
+  if (lived || (stats.hits <= 3 && stats.bestMult >= 5)) return 'B';
+  return 'C';
+}
+
 export class Game2A {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly input: Input;
@@ -670,7 +700,7 @@ export class Game2A {
   // waiting one, and the eaten lines were the ones that mattered
   // — chain callouts, warnings, the comeback line).
   private dialogue: { speaker: 'wingman' | 'boss'; text: string; clock: number; age: number }[] = [];
-  private dialogueQueue: Record<'wingman' | 'boss', { text: string; priority: number }[]> = { wingman: [], boss: [] };
+  private dialogueQueue: Record<'wingman' | 'boss', { text: string; priority: number; waited: number }[]> = { wingman: [], boss: [] };
   // RCK the director: his ship book (taught from the live registry)
   // and his running battle plan for the enemy fleet.
   private readonly shipBook = buildShipBook(ENEMIES);
@@ -702,6 +732,27 @@ export class Game2A {
   /** Seconds until the boss voice may speak another decision
    *  line in this fight (see BOSS_SAY_GAP). */
   private bossSayGap = 0;
+  /** The x10 payoff: seconds of wider spread left, and the
+   *  flash's remaining life (drawn as a wash over the field). */
+  private chainPayoffClock = 0;
+  private payoffFlash = 0;
+  /** The hull currently on the wingman — the nearest live
+   *  drone each time he takes a hit. A player kill of this
+   *  hull is the save combo. */
+  private wingmanThreat: EnemyActor | null = null;
+  /** Rate limit for the save combo's thanks + burst. */
+  private saveComboClock = 0;
+  /** Per-act counters for the grade screen (in solo play the
+   *  "act" is the whole run; reset at every act advance). */
+  private actStats = { kills: 0, hits: 0, bestMult: 1, wingmanLost: false };
+  /** The grade card currently on screen, if any. While it is
+   *  up the fight is frozen (like the level-up choice) and the
+   *  act advance waits inside pendingActAdvance. */
+  private actGrade: { grade: string; kills: number; bestMult: number; hits: number; wingmanLived: boolean | null; clock: number } | null = null;
+  private pendingActAdvance: (() => void) | null = null;
+  /** The run's grade, computed at finishRun for the results
+   *  screen — the arcade analogue of the act grade. */
+  private runGrade: { grade: string; kills: number; bestMult: number; hits: number; wingmanLived: boolean | null } | null = null;
   private drones: EnemyActor[] = [];
   private hazards: HazardActor[] = [];
   private hostileShots: HostileProjectile[] = [];
@@ -1100,6 +1151,7 @@ export class Game2A {
       if (picked) this.applyUpgrade(picked.kind);
       return;
     }
+    if (this.actGrade) { this.dismissActGrade(); return; }
     if (this.diagnostics && inCircle(this.zone.assets, tap.x, tap.y)) return void (this.showAssets = !this.showAssets);
     if (inCircle(this.zone.pause, tap.x, tap.y)) return void this.setPaused(!this.paused);
     if (this.launchClock > 0) return;
@@ -1112,6 +1164,13 @@ export class Game2A {
     // A level-up freezes the fight. Picking an upgrade under fire is not a
     // choice, it is a reflex test.
     if (this.upgradeOffer.length > 0) return;
+    // The act grade freezes the fight the same way (round 7):
+    // the card ticks down, then the deferred advance runs.
+    if (this.actGrade) {
+      this.actGrade.clock -= dt;
+      if (this.actGrade.clock <= 0) this.dismissActGrade();
+      return;
+    }
 
     if (this.launchClock > 0) {
       this.updateLaunchReveal(dt);
@@ -1153,6 +1212,9 @@ export class Game2A {
     // in the open, where both of RCK's voices can mark it.
     this.runClock += dt;
     this.chainFlash = Math.max(0, this.chainFlash - dt);
+    this.payoffFlash = Math.max(0, this.payoffFlash - dt);
+    this.chainPayoffClock = Math.max(0, this.chainPayoffClock - dt);
+    if (this.chain.mult > this.actStats.bestMult) this.actStats.bestMult = this.chain.mult;
     const lostMult = chainTick(this.chain, dt);
     if (lostMult >= 5 && this.wingmanEnabled) {
       this.sayBoss('There it goes. Momentum is a loan, pilot.', 2);
@@ -1482,6 +1544,12 @@ export class Game2A {
       if (spawn.kind === 'enemy') this.spawnMissionDrone(spawn.enemyKey, spawn.x);
       else this.spawnMissionHazard(spawn.hazardKey, spawn.x, spawn.side);
     }
+    // The quiet window (round 7): an authored group just
+    // landed — the director stops sending for a few seconds
+    // and lets the set-piece own the sky.
+    if (state.spawns.length > 0) {
+      this.campaignFillerClock = Math.max(this.campaignFillerClock, CAMPAIGN_QUIET_WINDOW);
+    }
     // Deference: authored groups spawn regardless of the cap.
     // When one lands on a sky the director is using and pushes
     // the load past it, he pulls his filler back until the
@@ -1590,7 +1658,43 @@ export class Game2A {
     return checkpoint;
   }
 
+  /** Grade the act that just ended and hold the advance
+   *  behind the card (round 7). The fight freezes while the
+   *  card is up; a tap or the clock dismisses it and the
+   *  deferred advance runs. Stats reset for the next act at
+   *  the moment the advance fires, so nothing is double-counted
+   *  and nothing is lost. */
+  private showActGrade(advance: () => void): void {
+    const stats = this.actStats;
+    this.actGrade = {
+      grade: computeActGrade(stats, this.wingmanEnabled),
+      kills: stats.kills,
+      bestMult: stats.bestMult,
+      hits: stats.hits,
+      wingmanLived: this.wingmanEnabled ? !stats.wingmanLost : null,
+      clock: GRADE_SHOW_SECONDS,
+    };
+    this.pendingActAdvance = () => {
+      advance();
+      this.actStats = { kills: 0, hits: 0, bestMult: 1, wingmanLost: false };
+    };
+  }
+
+  private dismissActGrade(): void {
+    if (!this.actGrade) return;
+    this.actGrade = null;
+    const advance = this.pendingActAdvance;
+    this.pendingActAdvance = null;
+    advance?.();
+  }
+
   private completeMissionFlightAct(): void {
+    if (this.actGrade) return;
+    if (!this.missionDirector.activeMission || !this.missionDirector.currentAct) return;
+    this.showActGrade(() => this.advanceFromFlightAct());
+  }
+
+  private advanceFromFlightAct(): void {
     const mission = this.missionDirector.activeMission;
     const act = this.missionDirector.currentAct;
     if (!mission || !act) return;
@@ -1813,8 +1917,8 @@ export class Game2A {
     if (current && current.text !== text && current.age < DIALOGUE_MIN_HOLD && priority < 2) {
       const queue = this.dialogueQueue[speaker];
       const at = queue.findIndex((item) => item.priority < priority);
-      if (at === -1) queue.push({ text, priority });
-      else queue.splice(at, 0, { text, priority });
+      if (at === -1) queue.push({ text, priority, waited: 0 });
+      else queue.splice(at, 0, { text, priority, waited: 0 });
       if (queue.length > DIALOGUE_QUEUE_MAX) {
         // Shed the lowest rank; ties go to the oldest. The new
         // line is in the queue by now, so a low-priority arrival
@@ -1931,6 +2035,14 @@ export class Game2A {
     this.baseScore += base;
     const { mult, milestone } = chainKill(this.chain);
     if (milestone !== null) this.chainFlash = 0.35;
+    if (milestone === 10) {
+      // The payoff (round 7): topping out a chain is the best
+      // moment in the game, so it pays out — a flash and a few
+      // seconds of wider spread. Once per climb: chainKill only
+      // reports the milestone on the kill that REACHES x10.
+      this.payoffFlash = 0.35;
+      this.chainPayoffClock = CHAIN_PAYOFF_SECONDS;
+    }
     if (this.wingmanEnabled && milestone !== null) {
       // Chain callouts are beats — in round 4 an x3 callout was
       // eaten by a "Back on the wing" arriving 1.7 s later; the
@@ -1951,6 +2063,17 @@ export class Game2A {
    * and, once ejected, stays out until the next run (wingmanDown).
    */
   private updateWingman(dt: number): void {
+    // Queued lines age while they wait. A boss taunt that has
+    // waited past its moment expires unspoken (round 7) —
+    // beats are exempt; they are the moments.
+    for (const speaker of ['wingman', 'boss'] as const) {
+      const queue = this.dialogueQueue[speaker];
+      for (const item of queue) item.waited += dt;
+      if (speaker === 'boss' && this.boss) {
+        this.dialogueQueue.boss = queue.filter((item) => item.priority > 0 || item.waited <= TAUNT_QUEUE_EXPIRY);
+      }
+    }
+    if (this.saveComboClock > 0) this.saveComboClock = Math.max(0, this.saveComboClock - dt);
     // The dialogue clock: a staged line ages; when its beat is
     // up (or it expires) the head of the speaker's queue takes
     // the stage — beats first, then taunts, FIFO within a rank.
@@ -2032,6 +2155,7 @@ export class Game2A {
           vx: Math.sin(angle) * projectile.speed,
           vy: -Math.cos(angle) * projectile.speed,
           damage: WINGMAN_BOLT_DAMAGE,
+          fromWingman: true,
           projectileKey: weapon.projectileKey,
           pierce: 0,
           hitTargets: new Set(),
@@ -3185,6 +3309,7 @@ export class Game2A {
         if (overlap(box(bolt, 0.65), box(drone, 0.68))) {
           (bolt.hitTargets??=new Set()).add(drone);
           const spent = spend(bolt);
+          drone.lastHitByWingman = bolt.fromWingman === true;
           drone.hp = (drone.hp ?? 1) - bolt.damage;
           if ((drone.hp ?? 0) <= 0) this.registerKill(drone);
           this.secondaryImpact(bolt,drone);
@@ -3304,6 +3429,9 @@ export class Game2A {
             shot.life = 0;
             wb.hp -= shot.damage;
             this.wingmanHitClock = 0.5;
+            // Whatever is closest to him is what's on him —
+            // the save combo's threat tag (round 7).
+            this.wingmanThreat = this.nearestDroneTo(wb.x, wb.y, null);
             break;
           }
         }
@@ -3314,6 +3442,7 @@ export class Game2A {
             drone.hp = 0;
             wb.hp -= 1;
             this.wingmanHitClock = 0.5;
+            this.wingmanThreat = this.nearestDroneTo(wb.x, wb.y, drone);
             break;
           }
         }
@@ -3321,6 +3450,7 @@ export class Game2A {
       this.hostileShots = this.hostileShots.filter((shot) => shot.life !== 0);
       this.drones = this.drones.filter((drone) => (drone.hp ?? 0) > 0);
       if (wb.hp <= 0) {
+        this.actStats.wingmanLost = true;
         this.sayWingman(ejectWingman(this.wingman), 1);
         this.ring(wb.x, wb.y);
         this.wingman = null;
@@ -3734,6 +3864,16 @@ export class Game2A {
     this.ctx.font = '600 14px ui-sans-serif, system-ui';
     this.ctx.fillText(`SCORE ${this.score}`, this.w / 2, this.h * 0.42);
     this.ctx.fillText(`BEST ${this.progress.highScore} • HIGHEST WAVE ${this.progress.highestWave}`, this.w / 2, this.h * 0.5);
+    if (this.runGrade) {
+      const g = this.runGrade;
+      const wing = g.wingmanLived === null ? '' : g.wingmanLived ? ' • WINGMAN LIVED' : ' • WINGMAN LOST';
+      this.ctx.fillStyle = '#00ff00';
+      this.ctx.font = '800 15px ui-sans-serif, system-ui';
+      this.ctx.fillText(`RUN GRADE ${g.grade}`, this.w / 2, this.h * 0.56);
+      this.ctx.fillStyle = 'rgba(216,255,232,0.66)';
+      this.ctx.font = '600 10px ui-sans-serif, system-ui';
+      this.ctx.fillText(`KILLS ${g.kills} • BEST CHAIN x${g.bestMult} • HITS ${g.hits}${wing}`, this.w / 2, this.h * 0.56 + 16);
+    }
 
     const save = this.resumeCheckpoint();
     const buttons = this.resultsButtons();
@@ -3836,6 +3976,7 @@ export class Game2A {
     if (this.dialogue.length > 0) this.drawDialogueBox();
     if (!this.bombHintShown && this.bombHintClock > 0) this.drawBombHint();
     if (this.upgradeOffer.length > 0) this.drawUpgradeChoice();
+    if (this.actGrade) this.drawActGrade();
     if (this.paused) this.pause();
     if(this.earthArrivalFade>0){this.ctx.fillStyle=`rgba(0,0,0,${this.earthArrivalFade/.6})`;this.ctx.fillRect(0,0,this.w,this.h);}
   }
@@ -4747,6 +4888,47 @@ export class Game2A {
    * empty), so each card draws its own glyph rather than referencing art that
    * would show up as a missing asset.
    */
+  /** The end-of-act grade card (round 7): one screen, four
+   *  numbers and a letter — the reason to run the act again.
+   *  Same visual family as the upgrade choice; dismisses on
+   *  tap or when its clock runs out (handled in update and
+   *  the tap handler). */
+  private drawActGrade(): void {
+    const g = this.actGrade;
+    if (!g) return;
+    this.ctx.save();
+    this.ctx.fillStyle = 'rgba(2,6,11,0.78)';
+    this.ctx.fillRect(0, 0, this.w, this.h);
+    const pw = Math.min(this.w - 48, 300);
+    const ph = 168;
+    const px = (this.w - pw) / 2;
+    const py = (this.h - ph) / 2;
+    this.ctx.fillStyle = 'rgba(2,6,11,0.95)';
+    this.ctx.strokeStyle = '#00ff00';
+    this.ctx.lineWidth = 2;
+    this.ctx.fillRect(px, py, pw, ph);
+    this.ctx.strokeRect(px, py, pw, ph);
+    this.ctx.textAlign = 'center';
+    this.ctx.fillStyle = 'rgba(216,255,232,0.66)';
+    this.ctx.font = '700 10px ui-sans-serif, system-ui';
+    this.ctx.fillText('ACT COMPLETE', this.w / 2, py + 26);
+    this.ctx.fillStyle = '#00ff00';
+    this.ctx.font = '900 54px ui-sans-serif, system-ui';
+    this.ctx.fillText(g.grade, this.w / 2, py + 84);
+    this.ctx.fillStyle = '#d8ffe8';
+    this.ctx.font = '600 12px ui-sans-serif, system-ui';
+    this.ctx.fillText(`KILLS ${g.kills} • BEST CHAIN x${g.bestMult} • HITS ${g.hits}`, this.w / 2, py + 116);
+    if (g.wingmanLived !== null) {
+      this.ctx.fillStyle = g.wingmanLived ? 'rgba(0,255,0,0.8)' : 'rgba(255,51,85,0.9)';
+      this.ctx.font = '700 11px ui-sans-serif, system-ui';
+      this.ctx.fillText(g.wingmanLived ? 'WINGMAN LIVED' : 'WINGMAN LOST', this.w / 2, py + 136);
+    }
+    this.ctx.fillStyle = 'rgba(216,255,232,0.4)';
+    this.ctx.font = '600 9px ui-sans-serif, system-ui';
+    this.ctx.fillText('TAP TO CONTINUE', this.w / 2, py + 156);
+    this.ctx.restore();
+  }
+
   private drawUpgradeChoice(): void {
     this.ctx.save();
     this.ctx.fillStyle = 'rgba(2,6,11,0.82)';
@@ -4946,6 +5128,14 @@ export class Game2A {
     if (objective) {
       this.ctx.fillStyle = this.fogGateActive ? 'rgba(54,163,255,0.85)' : 'rgba(216,255,232,0.44)';
       this.ctx.fillText(fitText(this.ctx, objective, leftWidth), 14, barY + 23);
+    }
+
+    // The x10 payoff flash (round 7): a brief wash over the
+    // field when a chain tops out — under the HUD text that
+    // follows, never strobing, gone in a third of a second.
+    if (this.payoffFlash > 0) {
+      this.ctx.fillStyle = `rgba(190,255,210,${(0.22 * (this.payoffFlash / 0.35)).toFixed(3)})`;
+      this.ctx.fillRect(0, 0, this.w, this.h);
     }
 
     // The chain, BIG — round 4 found it as an 11px suffix on
@@ -5340,38 +5530,46 @@ export class Game2A {
     // would empty, and the mission would sit on a completed act forever with
     // nothing left to kill.
     if (missionGuardian) {
-      const isGary = missionGuardian.rewardTechKey !== null;
-      let banner = missionGuardian.defeatBanner;
-      if (isGary) {
-        // Guarded against checkpoint-reload farming inside recordGuardianDefeated.
-        const alreadyOwned = hasFogBreaker(this.progress);
-        this.progress = awardGaryFogVictory(this.progress);
-        this.saveProgress();
-        this.fogGateActive = true;
-        banner = alreadyOwned
-          ? 'GARY FOG DEFEATED // FOG BREAKER READY'
-          : 'BOSS TECH ACQUIRED // FOG BREAKER PULSE';
-      }
-
-      const entered = this.missionDirector.advance();
-      this.wave = Math.max(1, this.missionDirector.currentActIndex + 1);
-      this.earthEncounterDirector.clear();
-      this.cueMusic('level1');
-      this.missionBannerText = banner;
-      this.missionBannerClock = 2.8;
-      // Bank the act we just moved into, so dying to what follows a guardian
-      // does not replay the guardian. Flight acts get this from
-      // completeMissionFlightAct; a boss act never reaches that path.
-      this.recordCheckpointForCurrentAct();
-      // final_assault runs on the fog gate rather than on authored spawns.
-      if(missionGuardian.actKey==='regulatory_behemoth'&&entered?.key==='ledger_city')this.beginEarthEntry();
-      else if (entered?.key !== 'final_assault') this.earthEncounterDirector.start(entered?.key ?? '');
+      const guardianPlan = missionGuardian;
+      this.showActGrade(() => this.advanceFromGuardian(guardianPlan));
       return;
     }
 
     this.bossClearClock = 2.4;
     if (this.wingman && this.wingman.mode !== 'ejected') this.sayWingman(wingmanBossDownLine(this.wingman), 1);
     if (!this.missionDirector.activeMission && this.completedBosses.size === BOSS_LADDER.length) this.victoryPendingClock = 2.4;
+  }
+
+  /** The guardian advance, deferred behind the grade
+   *  screen (round 7): the act grades first, then this runs
+   *  exactly as it always did. */
+  private advanceFromGuardian(missionGuardian: NonNullable<ReturnType<typeof guardianPlanFor>>): void {
+    const isGary = missionGuardian.rewardTechKey !== null;
+    let banner = missionGuardian.defeatBanner;
+    if (isGary) {
+      // Guarded against checkpoint-reload farming inside recordGuardianDefeated.
+      const alreadyOwned = hasFogBreaker(this.progress);
+      this.progress = awardGaryFogVictory(this.progress);
+      this.saveProgress();
+      this.fogGateActive = true;
+      banner = alreadyOwned
+        ? 'GARY FOG DEFEATED // FOG BREAKER READY'
+        : 'BOSS TECH ACQUIRED // FOG BREAKER PULSE';
+    }
+
+    const entered = this.missionDirector.advance();
+    this.wave = Math.max(1, this.missionDirector.currentActIndex + 1);
+    this.earthEncounterDirector.clear();
+    this.cueMusic('level1');
+    this.missionBannerText = banner;
+    this.missionBannerClock = 2.8;
+    // Bank the act we just moved into, so dying to what follows a guardian
+    // does not replay the guardian. Flight acts get this from
+    // completeMissionFlightAct; a boss act never reaches that path.
+    this.recordCheckpointForCurrentAct();
+    // final_assault runs on the fog gate rather than on authored spawns.
+    if(missionGuardian.actKey==='regulatory_behemoth'&&entered?.key==='ledger_city')this.beginEarthEntry();
+    else if (entered?.key !== 'final_assault') this.earthEncounterDirector.start(entered?.key ?? '');
   }
 
   /**
@@ -5381,6 +5579,7 @@ export class Game2A {
    */
   private damagePlayer(damage: number, impactX: number, impactY: number): void {
     if (this.playerHitClock > 0) return;
+    this.actStats.hits += 1;
     this.playerHitClock = 0.55;
     sfx.play('hurt');
     this.shieldQuietClock = 0;
@@ -5407,6 +5606,13 @@ export class Game2A {
   }
 
   private finishRun(victory: boolean): void {
+    this.runGrade = {
+      grade: computeActGrade(this.actStats, this.wingmanEnabled),
+      kills: this.actStats.kills,
+      bestMult: Math.max(this.actStats.bestMult, this.chain.best),
+      hits: this.actStats.hits,
+      wingmanLived: this.wingmanEnabled ? !this.actStats.wingmanLost : null,
+    };
     this.progress = recordCampaignRun(this.progress, this.score, this.wave, victory);
     this.saveProgress();
     this.mode = victory ? 'victory' : 'results';
@@ -5441,7 +5647,31 @@ export class Game2A {
     this.spawnDebris(x, y);
   }
 
+  /** The nearest live, non-fleeing drone to a point — the
+   *  save combo's read on "what is chasing him". */
+  private nearestDroneTo(x: number, y: number, exclude: EnemyActor | null): EnemyActor | null {
+    let best: EnemyActor | null = null;
+    let bestD = Number.POSITIVE_INFINITY;
+    for (const drone of this.drones) {
+      if (drone === exclude || (drone.hp ?? 0) <= 0 || drone.stance === 'fleeing') continue;
+      const d = Math.abs(drone.x - x) + Math.abs(drone.y - y);
+      if (d < bestD) { bestD = d; best = drone; }
+    }
+    return best;
+  }
+
   private registerKill(drone: EnemyActor): void {
+    this.actStats.kills += 1;
+    // The save combo (round 7): the player — not the wingman —
+    // killed the hull that was on him. Thanks, and a burst.
+    if (this.wingmanThreat === drone) {
+      this.wingmanThreat = null;
+      if (!drone.lastHitByWingman && this.wingman && this.wingman.mode !== 'ejected' && this.saveComboClock <= 0) {
+        this.sayWingman(wingmanSavedLine(this.wingman), 1);
+        wingmanSaveBurst(this.wingman);
+        this.saveComboClock = 8;
+      }
+    }
     // Clearing the screen is the skilful way out of it, so every escort taken
     // down buys real time off the shield rather than only counting down a
     // label. Three kills at SCREEN_KILL_CUT each ends a SCREEN_SECONDS screen
@@ -5850,6 +6080,14 @@ export class Game2A {
     this.chain = createChain();
     this.baseScore = 0;
     this.chainFlash = 0;
+    this.chainPayoffClock = 0;
+    this.payoffFlash = 0;
+    this.wingmanThreat = null;
+    this.saveComboClock = 0;
+    this.actStats = { kills: 0, hits: 0, bestMult: 1, wingmanLost: false };
+    this.actGrade = null;
+    this.pendingActAdvance = null;
+    this.runGrade = null;
     this.runClock = 0;
     this.graceLineSaid = false;
     this.directorCadence = 1;
@@ -6190,9 +6428,23 @@ export class Game2A {
     // Earth fighter through families and stages instead, and running its
     // patterns through the barrel loop would be this branch quietly rewriting
     // a system it is not part of.
-    if(this.fighterReady&&this.campaignArmory)return this.campaignArmory.weapon.shots;
+    if(this.fighterReady&&this.campaignArmory){
+      const authored = this.campaignArmory.weapon.shots;
+      if (this.chainPayoffClock <= 0) return authored;
+      // The x10 payoff reaches the campaign gun too (round 7):
+      // one extra pair outside the authored pattern, for the
+      // payoff seconds only — the saved pattern is untouched.
+      const widestAuthored = Math.max(...authored.map((shot) => Math.abs(shot.offsetX)), 0);
+      const offsets = [...new Set(authored.map((shot) => Math.abs(shot.offsetX)))].sort((a, b) => a - b);
+      const step = offsets.length > 1 ? offsets[offsets.length - 1] - offsets[offsets.length - 2] : 9;
+      return [...authored, { offsetX: -(widestAuthored + step), angle: 0 }, { offsetX: widestAuthored + step, angle: 0 }];
+    }
     const weapon = this.ladderWeapon();
-    if (this.barrels <= 0) return weapon.shots;
+    if (this.barrels <= 0) {
+      if (this.chainPayoffClock <= 0) return weapon.shots;
+      const widestBase = Math.max(...weapon.shots.map((shot) => Math.abs(shot.offsetX)), 0);
+      return [...weapon.shots, { offsetX: -(widestBase + weapon.laneStep), angle: 0 }, { offsetX: widestBase + weapon.laneStep, angle: 0 }];
+    }
     const shots = [...weapon.shots];
     const widest = Math.max(...weapon.shots.map((shot) => Math.abs(shot.offsetX)), 0);
 
@@ -6224,6 +6476,13 @@ export class Game2A {
       const offset = widest + weapon.laneStep * pair;
       shots.push({ offsetX: -offset, angle: 0 });
       shots.push({ offsetX: offset, angle: 0 });
+    }
+    // The x10 payoff (round 7): one extra pair outside
+    // everything the ladder built, for the payoff seconds.
+    if (this.chainPayoffClock > 0 && shots.length + 2 <= MAX_VOLLEY) {
+      const outer = Math.max(...shots.map((shot) => Math.abs(shot.offsetX)), 0) + weapon.laneStep;
+      shots.push({ offsetX: -outer, angle: 0 });
+      shots.push({ offsetX: outer, angle: 0 });
     }
     return shots;
   }

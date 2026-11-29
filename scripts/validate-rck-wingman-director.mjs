@@ -649,6 +649,118 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   check(fleeing >= 2, `a sky over the cap pulled back ${fleeing} filler hulls — the director does not defer to authored beats`);
   check(holding >= 1, 'deference recalled everything — it should yield only the excess over the cap');
 }
+// Round 7 (Grok's design spec, Michael's go): the quiet
+// window, queued-taunt expiry, the x10 payoff, the save
+// combo, the act grade, and the dead-air trims.
+{
+  const { EARTH_FLIGHT_ENCOUNTERS } = await load('src/game/content/EarthFlightEncounters.ts');
+  for (const [actKey, encounter] of Object.entries(EARTH_FLIGHT_ENCOUNTERS)) {
+    for (const group of encounter.groups) {
+      check(group.restBefore <= 2, `${actKey}/${group.label} still waits ${group.restBefore}s before it lands — dead air over the 2 s cap`);
+    }
+  }
+}
+{
+  const g14 = new Game2A(stubCanvas());
+  g14.deployTestMode();
+  g14.reset();
+  const baseVolley = g14.currentVolley().length;
+  for (let i = 0; i < 27; i += 1) g14.chainKillScore(10);
+  check(g14.chain.mult === 10, `27 chained kills should top the chain at x10 (got x${g14.chain.mult})`);
+  check(g14.chainPayoffClock > 4 && g14.payoffFlash > 0, 'reaching x10 paid nothing out — no flash, no payoff clock');
+  check(g14.currentVolley().length === baseVolley + 2, `the payoff spread is not wider (${g14.currentVolley().length} vs ${baseVolley} base)`);
+  g14.chainPayoffClock = 2;
+  g14.chainKillScore(10);
+  check(g14.chainPayoffClock <= 2, 'a kill while already at x10 refreshed the payoff — it must pay once per climb');
+  g14.chainPayoffClock = 0;
+  check(g14.currentVolley().length === baseVolley, 'the volley stayed wide after the payoff ended');
+}
+{
+  const g15 = new Game2A(stubCanvas());
+  g15.deployTestMode();
+  g15.reset();
+  g15.boss = { state: 'fight', hp: 100, maxHp: 100, x: 200, y: 80, w: 40, h: 40, bossKey: 'stub' };
+  g15.sayBoss('HELD LINE', 1);
+  g15.sayBoss('TAUNT ONE', 0);
+  g15.sayBoss('TAUNT TWO', 0);
+  const staged = new Set();
+  for (let i = 0; i < 300; i += 1) {
+    g15.updateWingman(1 / 60);
+    for (const entry of g15.dialogue) if (entry.speaker === 'boss') staged.add(entry.text);
+  }
+  check(staged.has('TAUNT ONE'), 'the first queued taunt never staged — expiry is eating fresh lines');
+  check(!staged.has('TAUNT TWO'), 'a boss taunt that waited over 4 s still staged — stale lines must expire');
+  check(g15.dialogueQueue.boss.length === 0, 'the boss queue still holds the expired taunt');
+}
+{
+  const g16 = new Game2A(stubCanvas());
+  g16.deployTestMode();
+  g16.reset();
+  g16.updateWingman(1 / 60);
+  check(Boolean(g16.wingman), 'the wingman never launched for the save-combo proof');
+  g16.spawnFormation('regulator_drone', false);
+  const threat = g16.drones[g16.drones.length - 1];
+  g16.wingmanThreat = threat;
+  threat.lastHitByWingman = false;
+  const queuedBefore = g16.dialogueQueue.wingman.length;
+  g16.registerKill(threat);
+  check(g16.wingman.burst > 3, `the save combo paid no burst (burst ${g16.wingman.burst})`);
+  check(g16.dialogueQueue.wingman.length > queuedBefore || g16.dialogue.some((e) => e.speaker === 'wingman' && e.text.includes('Noted')), 'the save combo drew no thanks');
+  check(g16.wingmanThreat === null, 'the threat tag survived its own kill');
+  g16.wingman.burst = 0;
+  g16.saveComboClock = 0;
+  g16.spawnFormation('regulator_drone', false);
+  const hisKill = g16.drones[g16.drones.length - 1];
+  g16.wingmanThreat = hisKill;
+  hisKill.lastHitByWingman = true;
+  const queuedNow = g16.dialogueQueue.wingman.length;
+  g16.registerKill(hisKill);
+  check(g16.wingman.burst === 0 && g16.dialogueQueue.wingman.length === queuedNow, 'the combo paid out on the WINGMAN\'S OWN kill — the save has to be the player\'s');
+}
+{
+  const { missionForPlanet } = await load('src/game/content/missions/index.ts');
+  const g17 = new Game2A(stubCanvas());
+  g17.deployTestMode();
+  g17.activePlanetKey = 'ledger_prime';
+  g17.missionDirector.startAtAct(missionForPlanet('ledger_prime'), 'orbital_approach');
+  g17.reset();
+  g17.wave = g17.missionDirector.currentActIndex + 1;
+  g17.earthEncounterDirector.start('orbital_approach');
+  // The quiet window: step until the first authored group
+  // lands, then confirm no new filler spawns for ~1.7 s.
+  let landed = false;
+  for (let i = 0; i < 3600 && !landed; i += 1) {
+    g17.update(1 / 60);
+    landed = g17.drones.some((d) => !d.filler);
+  }
+  check(landed, 'the first authored group never landed in the quiet-window proof');
+  check(g17.campaignFillerClock >= 1.5, `no quiet window after the authored landing (filler clock ${g17.campaignFillerClock.toFixed(2)})`);
+  const fillerAtLanding = g17.drones.filter((d) => d.filler).length;
+  for (let i = 0; i < 100; i += 1) g17.update(1 / 60);
+  check(g17.drones.filter((d) => d.filler).length <= fillerAtLanding, 'filler spawned inside the quiet window');
+  // The grade: a clean act grades S and holds the advance
+  // until the card is dismissed.
+  const actIndex = g17.missionDirector.currentActIndex;
+  g17.actStats = { kills: 12, hits: 1, bestMult: 8, wingmanLost: false };
+  g17.completeMissionFlightAct();
+  check(g17.actGrade && g17.actGrade.grade === 'S', `a clean act should grade S (got ${g17.actGrade?.grade})`);
+  check(g17.missionDirector.currentActIndex === actIndex, 'the act advanced before the grade card was dismissed');
+  g17.dismissActGrade();
+  check(g17.missionDirector.currentActIndex === actIndex + 1, 'dismissing the grade never advanced the act');
+  check(g17.actStats.kills === 0, 'the act counters did not reset for the next act');
+  const g18 = new Game2A(stubCanvas());
+  g18.deployTestMode();
+  g18.activePlanetKey = 'ledger_prime';
+  g18.missionDirector.startAtAct(missionForPlanet('ledger_prime'), 'orbital_approach');
+  g18.reset();
+  g18.actStats = { kills: 3, hits: 6, bestMult: 2, wingmanLost: true };
+  g18.completeMissionFlightAct();
+  check(g18.actGrade && g18.actGrade.grade === 'C', `a rough act with the wingman lost should grade C (got ${g18.actGrade?.grade})`);
+  const g18Index = g18.missionDirector.currentActIndex;
+  g18.actGrade.clock = 0.01;
+  g18.update(1 / 60);
+  check(g18.actGrade === null && g18.missionDirector.currentActIndex === g18Index + 1, 'the grade card never timed out into the advance');
+}
 // Campaign (round 5 wiring): the director commands the
 // general traffic in a campaign flight act — decisions happen,
 // his filler flies around the authored spine, the authored
