@@ -1139,7 +1139,7 @@ export class Game2A {
     this.chainFlash = Math.max(0, this.chainFlash - dt);
     const lostMult = chainTick(this.chain, dt);
     if (lostMult >= 5 && this.wingmanEnabled) {
-      this.sayBoss('There it goes. Momentum is a loan, pilot.', 1);
+      this.sayBoss('There it goes. Momentum is a loan, pilot.', 2);
     }
     // The guns-live warning is keyed to the CLOCK only and
     // lands GRACE_WARNING_LEAD seconds early — a warning the
@@ -1147,7 +1147,7 @@ export class Game2A {
     // dialogue queue ranks it above any taunt in the way.
     if (!this.graceLineSaid && this.runClock >= OPENING_GRACE_SECONDS - GRACE_WARNING_LEAD) {
       this.graceLineSaid = true;
-      if (this.wingmanEnabled) this.sayWingman('Guns are live — keep moving!', 1);
+      if (this.wingmanEnabled) this.sayWingman('Guns are live — keep moving!', 2);
     }
 
     this.updateCombatLifecycle(dt);
@@ -1768,11 +1768,15 @@ export class Game2A {
    * priority-0 taunts; a full queue sheds its lowest, oldest
    * line — and a taunt that arrives at a full queue of beats
    * sheds ITSELF. No line ever silently overwrites a waiting
-   * one (round 4, C1).
+   * one (round 4, C1). Priority 2 (the guns-live warning, the
+   * chain-break gloat) CUTS the held line and takes the stage
+   * at once: round 5 measured the warning landing 0.56 s ahead
+   * of the guns when it had to wait out a hold, and the gloat
+   * arriving 1-2 s after the break it was mourning.
    */
   private setDialogue(speaker: 'wingman' | 'boss', text: string, priority = 0): void {
     const current = this.dialogue.find((entry) => entry.speaker === speaker);
-    if (current && current.text !== text && current.age < DIALOGUE_MIN_HOLD) {
+    if (current && current.text !== text && current.age < DIALOGUE_MIN_HOLD && priority < 2) {
       const queue = this.dialogueQueue[speaker];
       const at = queue.findIndex((item) => item.priority < priority);
       if (at === -1) queue.push({ text, priority });
@@ -4907,8 +4911,16 @@ export class Game2A {
       const pop = this.chainFlash > 0 ? Math.round(7 * (this.chainFlash / 0.35)) : 0;
       this.ctx.font = `800 ${20 + pop}px ui-sans-serif, system-ui`;
       this.ctx.fillStyle = this.chain.mult > 1 ? '#00ff00' : 'rgba(0,255,0,0.55)';
-      this.ctx.fillText(`CHAIN x${this.chain.mult}`, 14, barY + 46);
-      bar(this.ctx, 14, barY + 51, 96, 4, chainFraction(this.chain), '#00ff00');
+      // On a phone the top strip belongs to the DOM buttons and
+      // the dialogue box: round 5's shots showed the readout
+      // clipped by the fullscreen button ("HAIN x8") and its
+      // decay bar buried under the box at the exact moment a
+      // milestone fired. Down here it sits below the box's
+      // worst case (two speakers, two lines each) and never
+      // moves; it drops with the box during a boss entrance.
+      const chainY = this.w < 560 ? 196 + (this.boss?.state === 'intro' ? 44 : 0) : barY + 46;
+      this.ctx.fillText(`CHAIN x${this.chain.mult}`, 14, chainY);
+      bar(this.ctx, 14, chainY + 5, 96, 4, chainFraction(this.chain), '#00ff00');
     }
 
     const stage = this.currentStage();

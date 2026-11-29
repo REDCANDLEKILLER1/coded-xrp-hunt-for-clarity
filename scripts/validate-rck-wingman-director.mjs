@@ -370,6 +370,11 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   g8.completedBosses = new Set(Object.keys(BOSSES));
   for (let i = 0; i < 60 * 5; i += 1) {
     g8.score = 100000;
+    // Base is pinned too: the wingman's own kills in these five
+    // seconds are REAL base earnings, and an unpinned run let a
+    // lucky five seconds step the wave and fail this check at
+    // random (the ~2% flake Grok measured in round 5).
+    g8.baseScore = 0;
     g8.playerHitClock = 1;
     g8.update(1 / 60);
   }
@@ -446,6 +451,9 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   stepWingman(wm, w, 1 / 60);
   check(wm.mode === 'formation', 'the wingman bailed again inside his return grace at 20% hull — bounce, not survivor');
   wm.body.hp = 1;
+  stepWingman(wm, w, 1 / 60);
+  check(wm.mode === 'formation', 'the wingman bailed at 10% hull inside his grace — round 5 narrowed the desperate band to 0.08 to stop the camp-lane bail loop');
+  wm.body.hp = 0.6;
   stepWingman(wm, w, 1 / 60);
   check(wm.mode === 'evade', 'a near-death wingman refused to bail inside the grace — the desperate door is shut');
 }
@@ -553,6 +561,21 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   check(g6.baseScore === 400, `base score did not accrue the printed value (got ${g6.baseScore}) — the wave clock's input is wrong`);
 }
 
+// Round 5 fixes: a priority-2 line (the guns-live warning,
+// the chain-break gloat) CUTS a held line instead of waiting
+// out the hold. (The narrowed desperate band is proven in the
+// evade section above, both ways.)
+{
+  const g11 = new Game2A(stubCanvas());
+  g11.deployTestMode();
+  g11.reset();
+  g11.setDialogue('boss', 'HELD TAUNT');
+  g11.updateWingman(0.5);
+  g11.setDialogue('boss', 'CUT IN', 2);
+  const onStage = g11.dialogue.find((e) => e.speaker === 'boss');
+  check(onStage && onStage.text === 'CUT IN', 'a priority-2 line did not cut the held line — the warning/gloat still waits out the hold');
+  check(g11.dialogueQueue.boss.length === 0, 'the cutting line also queued itself — it should be on stage, not in line');
+}
 // Campaign (round 5 wiring): the director commands the
 // general traffic in a campaign flight act — decisions happen,
 // his filler flies around the authored spine, the authored

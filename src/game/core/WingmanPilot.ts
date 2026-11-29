@@ -115,9 +115,17 @@ const REPAIR_RATE = 0.16;
 /** After a return he stays in the fight this long before he
  *  may fall back again (a near-death hull still bails).
  *  Lengthened 4 -> 6 s in the round-4 pass, the other half of
- *  the retreat-frequency fix (see EVADE_BELOW). */
-const RETURN_GRACE = 6;
-const DESPERATE_HULL = 0.12;
+ *  the retreat-frequency fix (see EVADE_BELOW), and 6 -> 7 in
+ *  round 5: normal-play evade share landed at 17.4% against a
+ *  10-15% target, and frequency is the knob that moves it. */
+const RETURN_GRACE = 7;
+/** Inside the return grace only a truly dying hull may bail
+ *  early. Lowered 0.12 -> 0.08 in round 5: in the camp-lane
+ *  run the wider band let him bail inside his own grace over
+ *  and over (min gap 4.4 s, 42% evade share, one ejection) —
+ *  a supporter under parked fire now has to be nearly dead
+ *  before the grace stops protecting the rhythm. */
+const DESPERATE_HULL = 0.08;
 /** The comeback burst: seconds of fast fire on return. The
  *  feel batch's burst ran 2.5 s at double rate so often it was
  *  a duty cycle, not a moment, and its bolts looked like every
