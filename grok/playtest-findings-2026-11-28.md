@@ -9,7 +9,111 @@ Severity: **S1** = breaks an explicit promise of the design / player-visible bug
 
 > **Michael's decision (Nov 28, 2026, 4:36 PM CT):** RCK's director should run the **campaign acts**, not just solo/arcade (currently skipped at `Game2A.ts:1045-1062`). Michael would rather **drop arcade mode entirely**. Remy: treat director-in-campaign as a priority item and plan arcade's removal (confirm scope with Michael before deleting it).
 
-## Re-play round 2 — tested `3147db7` (Remy's round-1 fixes) — READ THIS FIRST
+## Re-play round 4: feel batch a7739cc — READ THIS FIRST
+
+**Commit tested:** `a7739cc` (tip of `muse/rck-wingman-boss`, fetched Nov 28 2026 ~8:50 PM CT; nothing newer). Dev server restarted from a detached worktree at `a7739cc`.
+**`npm test`:** exit **0**, and it **now runs `validate-rck-wingman-director`** (chained into `package.json`). No package-lock churn kept.
+**Runs:** the same four live Chromium bot runs (desktop cruise 270 s, hurt-at-1/3 270 s, camp-one-lane 270 s with invulnerability dropped at 60%, mobile 390×844 cruise 200 s) plus the director sim and a new **stationary-survival test** (no input, no invulnerability, 6 runs RCK on, 6 off). Console: **0 errors, 0 warnings, 0 freezes** in all four. The camp run died 5×, restarted 4× cleanly. Stepped wave clock: no skips, never backward except death-restart. Logs: `grok/playtest-logs/round4-*`; tools: `grok/playtest-tools/browser/{bot-round4,analyze-round4,stationary}.mjs` (need the round-2 `common.mjs` next to them).
+**Not covered:** campaign mode (Michael's "director runs campaign" seam is still open at a7739cc — bots only fly `?flight`).
+
+### Verdicts in one table
+
+| Change | Verdict | One line |
+|---|---|---|
+| Wave-1 grace (18 s) | **PARTIAL** | Zero enemy fire during grace *when wave stays 1*, stationary survival ≥ 20 s met — but the grace is cancelled by the wave counter, and the end is a cliff. |
+| Wingman evade rework | **PARTIAL → mostly landed** | N1 (sitting on the player) **FIXED**; repair/grace/comeback line/sparks all work. Evade share is 16–30%, above the 10–15% target; burst fires at 2.2× but doesn't visibly kill more. |
+| Chain multiplier | **NOT LANDING YET** | Works mechanically, but x5+ was never reached in 800 s of bot play, so 3 of 4 callouts and the gloat never fired; HUD readout is an 11 px text; pending dialogue slot eats callouts. |
+
+### 1. Wave-1 grace (18 s no fire, then "Guns are live")
+
+Stationary player, no input, no invulnerability (`stationary.mjs`, `round4-stationary-grace.json`). `runClock` = in-run play seconds.
+
+| | RCK on (6 runs) | RCK off (6 runs) |
+|---|---|---|
+| Death at runClock | 17.5 / 20.4 / 23.0 / 23.1 / 23.4 / 23.5 — **median 23.05 s** | median **22.4 s** (21.6–23.0) |
+| First hostile shot | 18.35–18.5 in 4 runs; **13.3 and 15.2** in 2 runs | 18.3–18.5 in all 6 |
+| Enemy shots fired before 18 s | **0** in 4 runs; **25 and 19** in the 2 where wave became 2 | 0 in all 6 |
+| "Guns are live" line | played at 18.05 in 4 runs; **never played in the 2 early ones** | n/a (RCK off) |
+| Hits (3 hp) | 3 hits spread over 1.1–2.3 s; first hit 21.4–22.0 (4 normal runs), dead 23.0–23.5 | same shape |
+
+Bot runs agree: first hostile shot at runClock 14.4 / 13.3 / 16.5 / 6.0 s in cruise / hurt / camp / mobile — i.e. grace ended early in all four (waves 1→2 at 15.0 / 13.8 / 16.9 / 6.4 s). Where wave 1 survived to 18 s (camp restarts) the line played at 190.6 s and 237.0 s (4.5 s each).
+
+**Findings**
+- **G1 (S1) The grace is tied to `wave === 1`, not to the clock.** `enemyFire` bails only `if (this.wave === 1 && this.runClock < OPENING_GRACE_SECONDS)`. A wingman that scores 500 points in the first 13–16 s (stationary player, RCK on!) flips the wave to 2 and the guns go live *silently*, 3–5 s early; the "Guns are live" call is gated on `wave === 1` too, so it never plays. Good players (my bots) lose the grace in every run. Fix: key both on `runClock` only; if the wave steps early, keep the grace running or at least play the line when fire actually starts.
+- **G2 (S2) Cliff, not a ramp.** At 18 s *everything* opens at once: first hit 3–3.5 s later, dead ~1.5–2.3 s after that. The first death is "earned" only if the player knew it was coming — the call plays at 18.05 s and the first bullet at 18.4 s, **0.35 s apart**, so the warning is not actionable (and in 2 of 6 RCK-on runs it never played).
+- Survival target: **met** (median 23 s RCK on, 22.4 s off; 20 s+ in 5 of 6 on-runs; the 17.5 s run is G1).
+
+**Feel verdict (vertical-shooter view).** The *idea* is right — Raiden / DDP give ~8–12 s of sparse stage-1 fire, never zero — and 18 s of nothing is generous enough that a stationary newbie lives to ~23 s. But a silent→fully-live switch is the arcade-bullet-hell anti-pattern: the first volley should be *readable*. Tune: (a) **time-key the grace** (G1); (b) **ramp** — scale enemy fire rate/volley count 0.35→1.0 over 18→28 s instead of a switch (or keep 18 s, then first 6 s at half rate); (c) put the "Guns are live" call **2 s before** the guns go live (t=16) with a brief HUD flash, not at t=18.05; (d) consider shortening to 12–14 s once (a)–(c) exist — 18 s with a stationary-proof ramp is more than a real player needs.
+
+### 2. Wingman evade rework
+
+| Metric (run) | cruise | hurt (1/3) | camp lane | mobile |
+|---|---|---|---|---|
+| Evade share of alive time (target 10–15%) | **18.0%** | **15.7%** | **29.9%** | **20.1%** |
+| Retreats (per min) | 20 (4.5) | 17 (3.8) | 27 (6.0) | 13 (3.9) |
+| Retreat duration median / p90 | 2.1 / 3.1 s | 2.1 / 3.4 s | 3.1 / 3.5 s | 2.6 / 4.2 s |
+| Gap between retreats median / **min** | 6.6 / **6.1 s** | 12.1 / 6.0 s | 5.6 / 4.4 s | 9.2 / 6.1 s |
+| "Back on the wing" shown / returns | 19 / 20 | 16 / 17 | 24 / 27 | 12 / 12 |
+| Comeback bursts | 19 | 16 | 25 | 12 |
+| Burst fire rate vs normal | 3.4 vs 1.56 /s (**2.2×**) | 3.5 vs 1.53 (2.3×) | 0.4 vs 0.79 (0.5×, few targets in lane) | 4.3 vs 1.91 (2.3×) |
+| Kills/s in burst vs overall | 0.48 vs 0.33 | 0.17 vs 0.23 | 0.30 vs 0.25 | 0.43 vs 0.43 |
+| Overall wingman bolts/s | 1.9 | 1.8 | 0.7 | 2.3 |
+| N1 formation offset median (target ≈ −58 px) | **−46 px** | −45 px | −42 px | −40 px |
+| N1 within 30 px: formation-only / all alive | **19% / 11%** (was 69–77%) | 17% / 10% | 6% / 9% | 14% / 11% |
+| Ejected | never | never | never | never |
+
+- **N1 is FIXED.** Round 2: he sat within 30 px of the ship 57–77% of formation time; now 6–19%. Median offset −40…−46 px (a wing, not a passenger; still ~12–18 px closer than the −58 target).
+- **4 s no-bail grace works:** the minimum gap between retreats is 6.0–6.1 s (4 s grace + ~2.1 s retreat), 4.4 s only in the camp lane (where he is shot constantly). No retreat loop.
+- **Repair > 2× faster works:** median retreat 2.1 s. Comeback line plays on 12 of 12 – 24 of 27 returns (the misses are G3 below).
+- **Sparks:** visible (small cyan debris trailing from the limping ship) but subtle — `round4-desktop-02-wingman-evade-sparks-w5.jpg`. A dim "he's hurt" tell; won't be missed by someone watching the wingman, will by someone watching the lane.
+- **Evade share above target:** 15.7% only in the hurt run; 18–20% in cruise/mobile and ~30% in the camp lane. Faster repair made each retreat shorter, but **retreat frequency rose** (3.8–6 /min) — he bails as often as ever, just for shorter. 
+- **Burst:** fires and doubles the rate (2.2–2.3× in three runs), but **kills/s in burst windows are not meaningfully higher** (+45% cruise, −26% hurt, +20% camp, 0% mobile; 12–25 bursts each, small samples). A burst is 2.5 s every ~7 s, so he is in "burst" for ~18–23% of his alive time in cruise — a duty cycle, not a moment.
+
+**Feel verdict.** The retreat→heal→"Back on the wing"→double-fire loop is the right rhythm and the wingman now feels like a *partner* who comes back loud. What doesn't land: the comeback burst is invisible (just more of the same bolt) and he retreats too often for it to be an event. Tune: (a) **cut retreat frequency** — `EVADE_BELOW` hull 0.30→0.25 and `RETURN_GRACE` 4→6 s should bring evade share to ~11–14% (retreats ≈ 3/min); (b) make the burst a *moment*: 2.5→3.5 s but at ×1.5 rate, or 2 spread bolts + a muzzle flash / "RCK" tag pulse on the ship, so it visibly clears a lane; (c) keep `REPAIR_RATE` 0.16 (retreats are now ~2 s — shorter than that reads as flicker); (d) sparks: raise count/brightness ~1.5× and tint amber so they read against the cyan trail; (e) camp-lane evade (30%) is a lane-pressure artefact: when the *player* sits under fire he is shot too — fine, but check that he doesn't retreat out of the very lane the player holds.
+
+### 3. Chain multiplier (1.5 s window, +1 per 4 chained kills, cap x10)
+
+| Metric | cruise | hurt | camp | mobile |
+|---|---|---|---|---|
+| Kills (per min) | 88 (19.6) | 62 (13.8) | 68 (15.1) | 87 (26.1) |
+| Gap between kills p10 / **p50** / p75 / p90 | 0.21 / **1.68** / 3.25 / 5.98 s | 0.32 / **2.9** / 5.3 / 10 s | 0.33 / **2.3** / 4.5 / 9.7 s | 0.26 / **1.05** / 2.4 / 4.8 s |
+| Gaps inside the 1.5 s window | 47% | 30% | 33% | 63% |
+| Chain length (kills) median / p90 / **max** | 1 / 3 / **8** | 1 / 2 / 3 | 1 / 3 / 4 | 1 / 5 / **12** |
+| Best multiplier | **x4** | x1 | x2 | **x4** |
+| Chains ≥ 4 kills | 5 | 0 | 1 | 8 |
+| Reached x5 / x8 / x10? | no / no / no | no | no | no |
+| Avg pay multiplier (paid ÷ base) | **×1.30** | ×1.00 | ×1.06 | ×1.29 |
+| Callouts heard | x3 ×2 (226.6, 237.3 s; 4.5 and 3.4 s on screen) | none | none | x3 ×1 shown (173.2 s, 2.9 s) — **1 lost** |
+| x5 / x8 / x10 callouts, gloat (x5+ break) | **never fired** | never | never | never |
+| Final score | 23 965 | 8 840 | 280 (died) | 21 915 |
+
+- **Visible on screen?** Yes but weak: `SCORE 14515  CHAIN x3` in ~11 px next to the score at top-left, no decay bar, no pop. Desktop `round4-desktop-01-chain-x3-hud-and-callout-w9.jpg`; mobile `round4-mobile390-01-chain-x3-hud-and-callout.jpg` — readable when you look for it, invisible in play. On mobile the dialogue box now sits **below** STAR MAP / fullscreen / pause (round-2 clip: **FIXED**) — remaining nit: at boss entrance it covers the top ~30 px of the boss approach (`round4-mobile390-02-boss-entrance-box-covers-boss-top-w5.jpg`).
+- **Callout timing / collisions:** the x3 line was shown instantly or deferred ≤ 2.2 s behind another wingman line. **C1 (S2): one pending slot per speaker means a later line overwrites an earlier pending one.** Lines requested but never shown as their own span: cruise 5 of 80 (4 boss taunts, 1 "Back on the wing"), hurt 1 of 38, camp 3 of 75 ("Guns are live" among them!), mobile 6 of 65 — including the **x3 callout at 164.35 s (overwritten by "Back on the wing" at 166.07 s)**. 5–9% of all lines vanish, and chain milestones (the point of the feature) are as vulnerable as taunts. Never two speakers simultaneously overlapping beyond the 2-line box; no line clipped mid-display (min span 2.21 s).
+- **Score inflation:** nothing broke (no NaN, no cap trouble, scores 8.8–24 k). But **C2 (S2): chain-paid score feeds the wave clock**, so a hot player ramps faster: waves 1→5 in 15–37 s, and on the mobile run the first boss started at **16 s**. Stepped clock itself is correct (first step instant, then +1 / 6 s; **no skips**, never backward other than death-restart).
+- **Boss spacing:** boss ends → next boss ~26 s later (6-s steps: waves 6–8 and 10–12 last 6 s each). Cruise bosses at 37 / 157 / 248 s; mobile 16 / 114 / 183 s. Waves 6–8 / 10–12 are transit — a heavy opener (whale) has 6 s to land; whales were 16 (cruise) / 13 (mobile), first at 19.6–19.8 s, 0–1 in waves ≤ 4.
+
+**Feel verdict.** In DoDonPachi / Ikaruga the chain is the game: the meter is on-screen, big, and *feeds* the player — the window is long relative to enemy density because the screen is full. Here density is 5–8 enemies and kill gaps are 1–3 s (median 1.7 s desktop), so a 1.5 s window breaks on every other kill: median chain = 1 kill, x3 needs 8 consecutive in-window kills, x5 needs 16, and a human player will see one callout per run, if that. The mechanic is correct; the numbers are tuned for a screen this game doesn't have. Tune: (a) **window 1.5 → 2.5 s** (covers p75 on cruise, ~85% of gaps) — or scale it with live enemy count; (b) **step 4 → 3 kills** (x3 at 6, x5 at 12, x8 at 21, x10 at 27); (c) **HUD:** 20–22 px multiplier with a draining 2.5 s bar under the score and a +1 flash — the bar is what makes players *play for* the chain; (d) **dialogue priority:** FIFO queue (depth 2) with chain callouts and the gloat above taunts, or make the pending slot "replace only if lower priority"; (e) decouple the wave clock from chain-paid score (use base score or time) so chaining doesn't pull bosses forward; (f) force-test x5/x8/x10 and the gloat after retuning — they have **never fired in a live run** (unverified: do callout lines + gloat fit the box).
+
+### Updated prioritized list for Remy
+
+| # | Sev | Item | Fix |
+|---|---|---|---|
+| 1 | **S1** | G1: grace cancelled by wave step; "Guns are live" lost | key grace + line on `runClock` only |
+| 2 | **S2** | C1: dialogue pending slot overwrites (5–9% of lines incl. x3 callout, "Guns are live", "Back on the wing") | FIFO depth 2 / priority; chain + gloat + guns-live outrank taunts |
+| 3 | **S2** | Chain unreachable at current density; x5/x8/x10 + gloat never exercised | window 2.5 s, step 3, then live-verify the callouts |
+| 4 | **S2** | Chain HUD is an 11 px text | big multiplier + decay bar + flash |
+| 5 | **S2** | G2: guns-live cliff (3 hits in ~2 s; 0.35 s warning) | 10-s fire ramp, call 2 s early |
+| 6 | **S2** | Evade share 16–30% vs 10–15% (frequency, not duration) | `EVADE_BELOW` 0.25, `RETURN_GRACE` 6 s |
+| 7 | S2 | C2: chain-paid score drives wave clock (boss at 16 s on mobile) | wave clock from base score/time |
+| 8 | S2 | Burst invisible, no measurable kill lift | 3.5 s, spread/flash/tag pulse |
+| 9 | S3 | Sparks subtle; mobile box covers boss top at entrance | ×1.5 count/brightness; hold box lower during boss entrance |
+| 10 | — | Campaign mode untested (director seam open) | Michael's call — separate pass |
+
+**Ready for Michael's hands?** **Yes to play it, not yet to judge it.** It's stable (0 errors, 0 freezes, clean restarts, `npm test` exit 0 with the RCK validator in the chain) and N1/repair/grace-length are fixed. But items 1–4 above all concern what Michael will *see first* — a silent early grace end, a chain he'll never see past x3, and a callout that can get eaten. Items 1, 2 and 4 are small; I'd land them (plus the window/step retune) before he scores himself against it.
+
+---
+
+## Re-play round 2 — tested `3147db7` (Remy's round-1 fixes) (superseded by round 4 above)
 
 **Commit tested:** `3147db7` (tip of `muse/rck-wingman-boss`; `96bed71` fixes + packet note). Fetched at 2:12 PM CT; nothing newer.
 **What was run:** the same 4 live Chromium bot runs (desktop cruise 270 s, hurt hp-pinned-1/3 270 s, camp one lane 270 s with invulnerability dropped at 60%, mobile 390×844 cruise 200 s; test-only invulnerability injected page-side, not a branch change), `director-sim.mjs`, `harness-play.mjs` (6 runs), and a new RCK-on/off stationary-player comparison. Logs: `grok/playtest-logs/round2-*`; screenshots: `grok/playtest-shots/round2-*`.
