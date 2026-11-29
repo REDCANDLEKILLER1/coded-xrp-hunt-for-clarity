@@ -7,9 +7,93 @@ Date: 2026-11-28 (America/Chicago). Author: Grok.
 Severity: **S1** = breaks an explicit promise of the design / player-visible bug on the common path.
 **S2** = works but feels wrong. **S3** = polish / dead code.
 
-> **Michael's decision (Nov 28, 2026, 4:36 PM CT):** RCK's director should run the **campaign acts**, not just solo/arcade (currently skipped at `Game2A.ts:1045-1062`). Michael would rather **drop arcade mode entirely**. Remy: treat director-in-campaign as a priority item and plan arcade's removal (confirm scope with Michael before deleting it).
+> **Michael's decision (Nov 28, 2026, 4:36 PM CT):** RCK's director should run the **campaign acts**, not just solo/arcade (currently skipped at `Game2A.ts:1045-1062`). **Corrected (round 6):** arcade is **not** being removed — Michael's call is **RCK in everything, arcade and campaign**. The director now runs the campaign flight acts too (`616b269`); see Re-play round 6.
 
-## Re-play round 5: 5c415ac (final) — READ THIS FIRST
+## Re-play round 6: ffbfc2c — READ THIS FIRST
+
+**Commit tested:** `ffbfc2c` (tip of `muse/rck-wingman-boss`: "Round 5 residuals: phone chain readout, hold-cut lines, bail band, flaky checks", on top of `616b269` campaign wiring). Fetched Nov 28 2026 ~10:55 PM CT; nothing newer. Dev server restarted from a detached worktree at `ffbfc2c`. **Scope note:** arcade is *not* being removed — Michael's call is RCK in everything (arcade **and** campaign); the earlier "drop arcade" wording in this file has been corrected.
+
+**Gates:** `tsc --noEmit` **exit 0** · `npm run build` **exit 0** · `npm test` **exit 0 on 3 of 3 runs** (round 5: 1 of 2) · `validate-rck-wingman-director` looped **150×: 0 failures** (round 5: 2 in 98).
+**Runs:** 4 arcade bot runs (desktop cruise 270 s, hurt-at-1/3 270 s, camp lane 270 s with invulnerability dropped at 60%, mobile 390×844 233 s); stationary survival (8 RCK on, 6 off, 4 forced early wave step); forced chain test at 390×844 (x3→x10, boss entrance, two-speaker box); burst test; director sim + headless harness (exit 0); **campaign**: 720 s cruise run (Orbital Approach → Fog Belt → first guardian → Ledger City), 300 s hurt-at-1/3 run, and a **same-bot baseline on `5c415ac`** (540 s, director not wired) for a like-for-like comparison. Console: **0 errors / 0 warnings / 0 JS exceptions in all 10 runs**; no true freezes (bot FREEZE flags were the comms briefing and level-up modal, both by design). Logs `grok/playtest-logs/round6-*`; tools `grok/playtest-tools/browser/*round6*` (need the round-2 `common.mjs`).
+
+### Verdicts — round-5 items
+
+| # | Item | Verdict | Evidence |
+|---|---|---|---|
+| R1 | Validator flake (and `npm test` as referee) | **FIXED** | 0/150 standalone, 3/3 `npm test` exit 0. |
+| R1b | Warning cuts a held line (priority 2) / lead | **FIXED** | "Guns are live" staged **0.00–0.02 s** after request in every run (arcade ×4, campaign ×2, camp restarts ×4). Lead before first enemy shot **2.42 / 2.27 / 2.37 / 2.31 s** (cruise / hurt / camp / mobile; round 5 low: 0.56 s). Stationary: line at runClock 16.02–16.07, first shot 18.3–18.5 → **2.3 s** in 12/12 RCK-on runs. |
+| R2 | Mobile chain readout clear of buttons/box, decay bar visible | **FIXED** | 390×844 at x3, x4, x5, x8, x10, two-speaker box, and **during the boss entrance** (readout drops 44 px with the box): no overlap with ⛶ / STAR MAP / ❚❚ or the dialogue box, "C" no longer clipped, decay bar visible in every shot (`round6-mobile390-01…04`). Live run also shows it clean at x5 over a busy sky (`…02`). |
+| — | Gloat cuts a held line | **FIXED** | 4 gloats (mobile ×3, campaign ×1) shown **0.00–0.02 s** after the break; the 3 that met a held boss line cut it (held 2.78 / 0.35 / 1.33 s) — round 5: 1–2 s late. |
+| R3 | Camp-lane bail loop (DESPERATE 0.08 / grace 7 s) | **PARTIAL** | Camp lane: evade share **29.3%** (r5 42.3%), bails **5.3/min** (r5 7.9), min gap 3.5 s, **never ejected** (r5 ejected at 240 s). **But** the hurt run lost him in the boss-1 fight at **68.6 s** (r5: no ejection): returned at 60.95 s, grace ran to ~68 s, three hits in 1.4 s (hull 2.3 → 1.3 → 0.3) before he could bail, ejected 1.7 s later. 1 ejection in 4 arcade runs both rounds — moved from camp to boss fight, not removed. |
+| R4 | Chain-paid score inflation | **UNCHANGED (by design)** | Paid ÷ base **×1.16 / ×1.16 / ×1.20 / ×2.84** (desktop / hurt / camp / mobile); mobile bot scored 74 955. Wave clock still on base score (waves step at base 500/1025/1525/2025). |
+| — | C1 queue / dialogue | **FIXED** | 0 beats lost in 4 arcade + 2 campaign runs (106 / 74 / 74 / 12 / 135 / 43 requests); 1 p0 taunt shed in a x9 chain (by design). **Watch:** in that x9 run p0 taunts waited **6.8–10.5 s** behind beats and boss p1/p2 lines (queue max 3). |
+| — | Chain x8 / x10 / gloat live | **FIXED** (x8, gloat live) | Mobile bot reached **x9 (24-kill chain)**: x3/x5/**x8 ("He's getting cocky. End it.")** callouts and **3 gloats** fired live. x10 forced only (27 kills). |
+| — | Burst / sparks / N1 | **FIXED** | Burst fire 5.1 vs 1.61 /s (3.2×) cruise, 5.1 vs 1.88 mobile, 3.5 vs 1.60 campaign; kills/s in burst 0.84 vs 0.59 mobile, 0.32 vs 0.28 cruise (campaign 0.28 vs 0.29) — visible fan unchanged (`round5-desktop-05…`). N1 median offset **−48 / −44 / −42 px** (camp lane −115 by design), within 30 px 12–14% of formation time. |
+| — | Grace / ramp / warning | **FIXED** | 0 enemy shots before 18 s in all 18 stationary runs incl. 4 forced-step runs (wave 5 at t≈0; first shot 20.15 s). Survival **median 23.95 s RCK on (21.8–25.2, n=8), 23.3 s off (22.7–23.5, n=6)**; target ≥ 20 s met. |
+| — | Wave clock / bosses | **FIXED** | First boss **46.4 / 46.6 / 67.1 / 26.3 s** (r5 51 / 53 / 75 / 30); spacing end → next start **26.05, 26.05** (cruise), **26.3, 26.8** (mobile). No skips; backward only on death restart. |
+| — | Evade share (10–15%) | **PARTIAL** | **17.0% / 5.8% (ejected at 68.6 s) / 29.3% / 16.5%** (r5 17.4 / 12.1 / 42.3 / 14.0). Campaign: 17.4% cruise, 20.9% hurt. |
+
+### Campaign — director wired (`616b269`)
+
+All numbers: Orbital Approach → Fog Belt → Regulatory Behemoth (first guardian) → Ledger City, `/` → BEGIN DEFENSE, invulnerable cruise bot. "Baseline" = the same bot on `5c415ac` (no campaign director), 540 s.
+
+| Metric | **ffbfc2c campaign (720 s)** | Baseline `5c415ac` (540 s) | r5 smoke |
+|---|---|---|---|
+| Director decisions | **259 (21.6/min)** (hurt run 114 in 300 s = 22.8/min) | 21 (2.3/min, guardian only) | 0 |
+| Strategy mix (time) | feint 56% · hunt 33% · swarm 9% · probe 1.5% · mercy 0 | probe 71% (idle) | probe 100% |
+| Kills/min | **17.6** (hurt run 16.8) | 10.0 | 7.2 |
+| Best chain / paid÷base | x6 (16 kills) / ×1.53 | x3 / — | x2 |
+| Empty-sky share (Orbital / Fog Belt) | **7% / 0%** | 45% / 16% | — |
+| Avg drones on screen (Orbital / Fog Belt) | 4.1 / 4.8 — **filler = 68% / 58%** | 1.1 / 1.9 | — |
+| Act timing | Orbital **165.1 s** · Fog Belt **236 s** (→ 401.2) · guardian intro 11 s + fight 46 s · Ledger City from 458.5 s | Orbital **169.4 s** · Fog Belt **200 s** · guardian fight 84 s | Orbital 157.9 s (wave 3) |
+| Act-clear → next act | Orbital → Fog Belt, Fog Belt → guardian, guardian → Ledger City all **clean**; comms briefing at each act start | same | — |
+| Errors / freezes | 0 / 0 (FREEZE flags = comms + level-up modals) | 0 / 0 | 0 / 0 |
+
+- **Filler recall works.** In the seconds before each act close, authored count goes to 0 and the director's hulls all flip to `fleeing` (Orbital: 163 s `auth 0 / filler 2 / fleeing 2`; Fog Belt: 399 s `auth 0 / filler 3 / fleeing 3`), the last straggler leaves ~1–2 s later and the act closes (`completeMissionFlightAct` then clears the sky). I could not reproduce a held-open completion gate. (My "recall" event fires on any fleeing filler — drones also flee naturally when their patience runs out — so mid-act recalls in the log are not recalls.)
+- **Authored pacing:** Orbital Approach 165 vs 169 s (**no delay**). Fog Belt 236 vs 200 s (**+36 s, +18%**, one sample each) — the extra time is in the last five groups (group 14: 21 s vs 13 s; 16: 18.5 vs 12; 18: 17 vs 8), consistent with the bot shooting the *nearest* drone, which is now often filler, so authored stragglers live longer. Early groups are within ±2 s of baseline. Not starved, but late groups are slower.
+- **Arena budget:** filler honours `arenaEnemyCap() − arenaLoad()`, but authored groups spawn regardless: load exceeded cap in **27% of samples** (peak 16 vs cap 6–8; up to 10 drones) — e.g. t=386 s authored group of 5 lands on 4 filler hulls → load 13 / cap 6. Same phenomenon occurs in arcade only during boss-pressure waves (pre-existing, 5–24% of samples, all during boss fights). Not a crash and not obviously unfair, but the filler is not withdrawn when an authored group lands.
+- **Guardian (Regulatory Behemoth):** intro line at 401.6 s ("You face my flagship now…"), fight at 412 s, wingman: "That flagship is my other body…". Director cycles hunt → swarm → feint → hunt every 3–4 s and **speaks on every flip: 8 boss lines + 7 wingman lines in 46 s** (4 evades with "Back on the wing"). Fight 46 s vs 84 s baseline (single samples).
+- **Mercy in campaign:** hurt run — strategy `mercy` for **289 of 300 s**, "You're flying hurt. I'll lighten it — I want a fight, not an execution." at 10.8 s, cadence pinned at 1.35 (calmer). ✓
+- **Ledger City:** not cleared in 262 s (baseline reached only 77 s into it). The sky there is **88% filler** (avg 5–6 filler vs 0–1 authored air units; authored content is ground hazards, which my bot does not target), groups run ~22 s each. **Unverified** whether a human clears it normally.
+- **Warning in campaign:** "Guns are live" at 26.76 s (bot clock; act starts after the 8.7 s launch) → first shot 29.03 s: 2.27 s lead — grace/warning/ramp work in campaign too.
+- Visual (S3): Fog Belt backdrop is a near-empty starfield (`round6-campaign-03…`) — the filler sky is alive but the stage around it is flat next to the arcade lanes.
+
+### Everything else
+- **Regressions:** (a) boss-fight wingman ejection in the hurt arcade run (R3); (b) Fog Belt +18% slower in the tail groups; (c) taunt backlog up to ~10 s during an x9 chain (queue behaves as designed — beats first); (d) desktop campaign HUD: `CHAIN xN` sits directly under the mission/act text with the WEAPONS panel just below it — tight but not overlapping (`round6-campaign-01…`). No other regressions; round-5 items did not regress.
+- **Not verified:** whether a human clears Ledger City; kill-rate lift of the burst is within noise (0.32 vs 0.28).
+
+### Expert feel verdict (Raiden / DoDonPachi / Ikaruga hat on)
+
+**The campaign now feels like the game.** The difference is dramatic and measurable: the old Orbital Approach was a screen with one ship on it for nearly half the time (45% empty sky, 10 kills/min); now there is always something to shoot, a voice calling feints and swarms, mercy when you bleed, and a chain that actually builds (x6 in the campaign with the same bot that managed x3 before). The act transitions are clean, the filler peels away in the last seconds so the act closes on the authored stragglers, and the guardian fight has the director talking *through* it — "That flagship is my other body" followed by hunters, swarm, feint — which is exactly the "one mind, two bodies" fantasy.
+
+**Intentional? Mostly — but the director is shouting over the authors.** Two-thirds of the sky is now his: authored formations ("Rock and Screen", "Fog Contact") are a minority of the enemies, and feint (the single heavy "coming down the middle") is 56% of campaign time. In a Raiden stage the authored set-pieces are the *music*; filler should be the rhythm section. Right now the filler can drown the set-piece (load 13 on a cap of 6 when a group lands), and the late groups of Fog Belt run 5–9 s long. Pull the filler back to ~40% of the sky and withdraw it when an authored group arrives and it will read as "the stage, plus RCK" instead of "RCK, plus a stage".
+
+**Exciting? Yes — the arcade/phone side is now genuinely polished.** Warning 2.3 s ahead, ramped opener, clean mobile chain with the bar in view even at the boss entrance, a x9 chain whose callouts and gloats land on the beat (the gloat now cuts in at +0.02 s — that is the DDP "you lost it" slap). The one thing I'd change before Michael gets attached: in the guardian fight the voice speaks every 3–4 s (8 boss lines in 46 s). A boss that talks that much stops being menacing; rate-limit boss-fight taunts to ~1 per 8 s and let the beats (phase change, x8/x10) carry.
+
+### Ready for Michael's hands?
+
+**Yes.** Gates are green and stable (tsc, build, 3/3 `npm test`, validator 0/150), 0 errors / 0 freezes across arcade desktop/phone and a 12-minute campaign through the first guardian, mobile chain fixed, warning/gloat land on time, mercy and director work in campaign. Tell him three things: (1) in campaign the director's filler is ~2/3 of the sky — that is a *tuning* question for him to react to by feel, not a bug; (2) the wingman can still be lost in a boss fight when the player is at 1 hp (R3); (3) Ledger City's completion and a human's pace through Fog Belt are unverified.
+
+### Top next items
+
+1. **Campaign balance — authored vs filler (S2):** cap filler at ~40% of on-screen hulls, don't spawn filler while an authored group is within ~2 s of landing (or fleeing-flip the oldest filler when one arrives), cap `feint` share (56% of campaign time), then re-measure Fog Belt group times (target: within ±10% of the 200 s baseline) and Ledger City clear time with a human.
+2. **Wingman boss-fight bail band (S2):** `RETURN_GRACE` 7 s blocked a bail through three hits in 1.4 s. Let a *burst of damage* (≥2 hits in 1.5 s) or hull < 0.15 override the grace (`DESPERATE_HULL` 0.08 → ~0.15 while keeping grace 7 s for the camp-lane). Success = camp-lane evade ≤ 30%, ejections 0/4 incl. the hurt run.
+3. **Boss-fight chatter / stale taunts (S3):** rate-limit director boss-fight taunts (~1 per 8 s) and expire queued p0 taunts after ~4 s (they waited 7–10 s in the x9 run); also give Fog Belt/Ledger City a backdrop pass.
+
+### Prioritized list (updated)
+
+| # | Sev | Item | Fix |
+|---|---|---|---|
+| 1 | S2 | Campaign filler 58–88% of the sky, over cap when authored groups land, Fog Belt +18% | filler share cap, back-off on authored arrival, feint cap |
+| 2 | S2 | Wingman ejected in boss fight (hurt run, 68.6 s) after grace blocked bailing through 3 hits | damage-burst/≥0.15 override |
+| 3 | S3 | Guardian voice every 3–4 s (8 boss lines / 46 s); taunts wait 7–10 s in a x9 chain | rate-limit + expire p0 |
+| 4 | S3 | Fog Belt backdrop near-empty; desktop campaign `CHAIN` tight under act text | art/HUD pass |
+| 5 | S3 | Ledger City not cleared in 262 s by the bot (ground-target blind) | human check |
+| 6 | — | Chain ×2.8 pay (mobile bot) — score-keyed unlocks unverified | verify |
+
+---
+
+## Re-play round 5: 5c415ac (superseded by round 6 above)
 
 **Commit tested:** `5c415ac` (tip of `muse/rck-wingman-boss`, "Round 4 fixes: clock-keyed grace + ramp, dialogue queue, chain retune, base-score wave clock"; fetched Nov 28 2026 ~9:55 PM CT, nothing newer). Dev server restarted from a detached worktree at `5c415ac`.
 
@@ -53,7 +137,7 @@ Severity: **S1** = breaks an explicit promise of the design / player-visible bug
 ### Top 3 for the next pass
 
 1. **Mobile chain HUD (R2, S2):** move `CHAIN xN` + bar clear of the ⛶ button and out from under the dialogue box (e.g. right of ⛶ at x≥44, or below the box at y≈172 on `w<560`, or put it center-top under the wave label), and re-shoot 390×844 at x3/x5/x8/x10. Same pass: let the gloat (and the "Guns are live" warning) **cut** a held line instead of waiting out the 2.2 s min-hold (fixes the 0.56 s warning lead, the 1–2 s late gloat, and the validator's second flake).
-2. **Campaign: wire the director (and drop arcade, Michael's call)** — then re-run this exact suite on the campaign route. Right now the campaign is the slow, silent version of the game: `probe` for 200 s, 7 kills/min, wave 3 at 157 s, no taunts, no mercy.
+2. **Campaign: wire the director (RCK in everything, arcade and campaign — Michael's call)** — then re-run this exact suite on the campaign route. Right now the campaign is the slow, silent version of the game: `probe` for 200 s, 7 kills/min, wave 3 at 157 s, no taunts, no mercy.
 3. **Make the referee deterministic (R1, S2) and tame the camp-lane wingman (R3, S2):** seed `Math.random` (or inject an RNG) in `validate-rck-wingman-director.mjs` — the wave-1 "paid score alone" check can be tripped when the sim wingman earns ≥500 *base* in 5 s, and the warning check races the dialogue hold; and for a player who parks under fire, cap the desperate-hull bail loop (min gap 4.4 s, 42% evade, first ejection at 240 s) — e.g. `DESPERATE_HULL` 0.12 → 0.08 or a 3 s floor between any two bails.
 
 ### Prioritized list (updated)
@@ -61,7 +145,7 @@ Severity: **S1** = breaks an explicit promise of the design / player-visible bug
 | # | Sev | Item | Fix |
 |---|---|---|---|
 | 1 | S2 | R2 mobile CHAIN readout clipped by ⛶ + hidden by dialogue box | reposition for `w<560` (see Top-3 #1) |
-| 2 | S2 | Campaign has no director (strategy `probe` forever), slow pace | wire director; drop arcade (Michael's call) |
+| 2 | S2 | Campaign has no director (strategy `probe` forever), slow pace | wire director (RCK in everything, arcade and campaign — Michael's call) |
 | 3 | S2 | R1 `npm test` flaky ~2% (`validate-rck-wingman-director`: "paid score alone…", "Guns are live… never reached the stage") | seed RNG; give the warning beat a hold-cut |
 | 4 | S2 | R3 camp-lane wingman: 42% evade, 7.9 retreats/min, ejected at 240 s | desperate-hull floor / min bail gap |
 | 5 | S3 | R1b warning lead as short as 0.56 s when another beat is on stage | priority-2 warning cuts the hold |
