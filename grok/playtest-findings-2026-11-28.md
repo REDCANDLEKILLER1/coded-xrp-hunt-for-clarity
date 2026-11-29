@@ -9,7 +9,70 @@ Severity: **S1** = breaks an explicit promise of the design / player-visible bug
 
 > **Michael's decision (Nov 28, 2026, 4:36 PM CT):** RCK's director should run the **campaign acts**, not just solo/arcade (currently skipped at `Game2A.ts:1045-1062`). Michael would rather **drop arcade mode entirely**. Remy: treat director-in-campaign as a priority item and plan arcade's removal (confirm scope with Michael before deleting it).
 
-## Re-play round 4: feel batch a7739cc — READ THIS FIRST
+## Re-play round 5: 5c415ac (final) — READ THIS FIRST
+
+**Commit tested:** `5c415ac` (tip of `muse/rck-wingman-boss`, "Round 4 fixes: clock-keyed grace + ramp, dialogue queue, chain retune, base-score wave clock"; fetched Nov 28 2026 ~9:55 PM CT, nothing newer). Dev server restarted from a detached worktree at `5c415ac`.
+
+**Gates:** `tsc --noEmit` **exit 0** · `npm run build` **exit 0** · `npm test` **exit 0 on 2nd run, exit 1 on the 1st** — see **R1** below: `validate-rck-wingman-director` is **flaky (~2%)**; it failed once inside `npm test` and once in 80 standalone runs (96 total runs, 2 fails, two different assertions). Logs: `grok/playtest-logs/round5-npm-test-run1-FAIL-flaky.log` / `…run2-ok.log`.
+**Runs:** the same 4 live Chromium bot runs (desktop cruise 270 s, hurt-at-1/3 265 s, camp-one-lane 265 s with invulnerability dropped at 60%, mobile 390×844 cruise 233 s), plus: stationary-survival (14 RCK-on, 6 RCK-off, 4 "wave stepped early"), a forced chain test (x3→x10 + gloat, desktop + 390×844), a burst screenshot test, a campaign-mode smoke run (200 s), and the director sim + headless harness (exit 0). Console: **0 errors / 0 warnings / 0 JS exceptions** in every run. Logs `grok/playtest-logs/round5-*`, tools `grok/playtest-tools/browser/*round5*` (need the round-2 `common.mjs`).
+**Harness note (unverified, probably mine):** with 5 Chromes in parallel one stationary run stalled at runClock 14.3 s (77 s wall, mode still `play`) and one desktop-cruise attempt hit a Playwright screenshot timeout. Neither reproduced in 18 clean serial runs and the desktop cruise re-run (270 s, 0 freezes) — I treat it as CPU starvation, not a game freeze, but I did not prove it.
+
+### Verdicts on the 9 round-4 items
+
+| # | Item | Verdict | Evidence (numbers) |
+|---|---|---|---|
+| 1 | **G1** grace keyed to `runClock`, not wave | **FIXED** | Enemy shots before 18 s: **0 in every run** — 14 RCK-on, 6 off, and 4 forced-step runs (score pinned to 2600 → wave 5 at t≈0; first shot 20.1 s). In r4, 2/6 RCK-on runs leaked 19–25 shots from 13 s. Natural wave steps before 18 s (waves 2–3) no longer cancel it. |
+| 2 | **C1** dialogue queue — lines dropped (target 0) | **FIXED** | **0 lost of 241 requests** (96 / 25 / 53 / 67 by run; 41 + 15 + 30 + 26 = 112 were beats at priority 1). r4: 5–9% lost. 29 / 6 / 3 / 26 requests queued; queue wait p50 0.1–1.5 s, p90 ≤ 2.9 s, **max 3.9 s**. No `shed` event (queue never overflowed its 3 slots). |
+| 3 | Chain window 2.5 s / step 3 | **FIXED** (numbers) | Gaps inside the window 75% / 57% / 39% / 81% (r4: 47 / 30 / 33 / 63). Chain length max **18 / 6 / 5 / 13** (r4: 8 / 3 / 4 / 12); best mult **x7 / x3 / x2 / x5** (r4: x4 / x1 / x2 / x4); median chain 1 / 2 / 1 / **5**. x3 callout 9× desktop, x5 callout **live 2×** desktop and 2× mobile, **gloat live 2×** each (135.0, 205.7 s; 96.9, 145.4 s) and landed 1–2 s after the break. **x8 and x10 callouts verified only by forcing** `chainKillScore` (count 21 → "He's getting cocky. End it." / count 27 → "x10. Nobody holds that. Nobody."); no bot got past x7. |
+| 4 | Chain HUD 20 px + decay bar | **PARTIAL** — desktop **FIXED**, mobile **NOT FIXED (new regression)** | Desktop: `CHAIN x5` big, green, bar under it, nothing overlaps (`round5-desktop-01…`, `…03…`). **Mobile 390×844 (R2): the readout sits at y≈70 right under the ⛶ fullscreen button and directly above the dialogue box (y≥88)** → the first letter is clipped ("HAIN x8"), and the decay bar is covered whenever a line is up — i.e. exactly when a milestone callout fires (`round5-mobile390-01/02/03…`). |
+| 5 | **G2** warning at t=16 + fire ramp 0.35→1.0 over 18–28 s | **FIXED** (one S3) | "Guns are live" staged at runClock **16.02–16.05 s** in all 14 RCK-on stationary runs, 18.3–18.5 s first shot (**2.3 s lead**, was 0.35 s); ramp visible (shots/5 s: 13–20 in 18–23 s; 28–42 on the pinned-wave runs). Stationary survival **median 24.2 s RCK on (22.3–25.5, n=13 clean)**, **23.4 s off (22.8–24.4, n=6)** — target ≥ 20 s met; the cliff is gone (hits 20.7–22.4 → dead 22.3–25.5; death ~6.2 s after guns live vs 5.0 in r4). Bots: warning lead 0.56 s (cruise) / 1.85 / 1.8 / 1.8 s — **S3 R1b: the warning is a beat but waits behind a still-held line** (min hold 2.2 s), so it landed at 17.8 s on desktop; a callout at ~15.9 s would push it past 18 s. This is the same race that failed the validator once. Campaign: line at 26.4 s bot-time, first shot 28.7 → 2.3 s lead. |
+| 6 | Evade 0.25 / 6 s return grace (share vs 10–15%) | **PARTIAL** | Evade share **17.4% / 12.1% / 42.3% / 14.0%** (r4: 18 / 15.7 / 29.9 / 20.1). In target on hurt and mobile, 2 pts over on cruise, **camp lane much worse** (42%, 7.9 retreats/min, min gap 4.4 s — desperate-hull bail ignores the grace — and **first-ever ejection at 240.4 s**, boss still alive). Retreats/min 4.0 / 2.8 / 7.9 / 3.2 (r4 4.5 / 3.8 / 6.0 / 3.9); retreat median 2.1 s (3.1 s camp); "Back on the wing" shown 17/18, 9/9, 22/25, 8/8. |
+| 7 | **C2** chain pay no longer drives wave clock | **FIXED** | Wave steps land on **base** score exactly (w2 at base 500; w3 ≥ 1025; w5 ≥ 2025) while paid score was 700→4190 at the same moments (cruise), 800→4960 (mobile). First boss at **50.9 / 53.4 / 74.5 / 30.4 s** (r4: 37 / 35 / 84 / 16). Boss spacing unchanged: boss end → next boss start **26.0–26.4 s** (cruise 116.8→142.8, 188.4→214.8; mobile 78.1→104.2, 133.4→159.8). No wave skips, never backward except death restart (camp 5→1 at the 246 s death). |
+| 8 | Burst 3.5 s twin-spread, visible | **FIXED** (visibility) / **PARTIAL** (kill lift) | Visible: paired teardrop bolts in a fan, clearly different from the player's green bars (`round5-desktop-05-burst-twin-spread-fan.jpg`). Fire rate **4.8 vs 1.58 /s (3.0×) cruise, 4.1 vs 1.66 hurt, 6.6 vs 2.19 mobile** (camp 1.1 vs 1.37 — mostly un-targeted). Kills/s in burst vs overall: **0.40 / 0.38, 0.34 / 0.17, 0.10 / 0.14 (camp), 0.65 / 0.33**; pooled excl. camp **0.44 vs 0.29 /s (1.5×)**, pooled all 0.26 vs 0.25. 8–24 bursts per run. |
+| 9 | Amber heavier sparks; N1 offset; mobile box at boss entrance | **FIXED** / **FIXED** / **PARTIAL** | Sparks amber and thicker, readable against the cyan trail (`round5-desktop-04…`). **N1** median offset **−46 / −49 / −40 / −43 px** (target ≈ −58), within 30 px of the ship 14 / 14 / 4 / 13% of formation time (r2 57–77%; r4 6–19%); in campaign 27% — no sitting on the player. Mobile box at boss entrance: the boss body is now visible below it, but the box + the chain readout stack in the top 170 px (R2). |
+
+### Everything else the brief asked to check
+
+- **Errors / freezes / regressions:** 0 console warnings/errors, 0 JS exceptions, 0 true freezes (bot "FREEZE" flags in the campaign run were the Stone comms briefing and a level-up card — both modal by design). Camp: 1 death + clean restart. **Regressions found: R1 flaky validator, R2 mobile chain HUD clipped, R3 camp-lane wingman ejection/42% evade, R4 chain-paid score inflation (below).**
+- **Score inflation:** paid ÷ base **×2.06 desktop, ×1.91 mobile** (r4: 1.30 / 1.29); final scores 40 910 / 29 915 (r4: 23 965 / 21 915). Nothing breaks (no NaN, no overflow), and the wave clock no longer follows it, so it is purely a leaderboard/feel matter — but any score-keyed unlock, rank or XP threshold now moves ~2× faster for a good player (**unverified**; I only saw the HUD rank tick and the level-up cards, both normal).
+- **Boss fights:** boss-1 took 66 / 197 / >172 (died) / 48 s across the bots (r4: 93 / 120 / 33 / 71). The hurt and camp bots fly badly by design, so I'd watch a human before calling it a problem, but camp (r4: 33 s, r5: unfinished after 172 s with the wingman evading 42% of the time) is the one swing worth a human look.
+- **Campaign mode (light smoke, `?` no params → map → BEGIN DEFENSE):** reachable. 200 s, **0 errors, 0 warnings, no freeze**. Opens with a Stone comms briefing (SKIP works), act starts at "wave 2 — Orbital Approach", wingman present and talking ("On your wing…", "Guns are live" **2.3 s before the first shot**, so grace + warning + ramp work in campaign too), whales from 35 s. **Director not wired, as expected:** strategy stays `probe` the whole 200 s (0 decisions) — no taunts, no mercy, no feint. Pace is slow (wave 3 at 157 s, 7.2 kills/min, best chain x2). `round5-campaign-01…`, `…02…`.
+
+### Expert feel verdict (Raiden / DoDonPachi / Ikaruga hat on)
+
+**The opening is now correct.** Eighteen quiet seconds, a call at 16, a 10-second spool to full fire: that is what a stage-1 intro should be — the player learns the ship before the guns learn the player, and the first death arrives with the warning already in their ears. The 2.3 s lead is the right length; keep it.
+**The wingman is a partner now.** He sits off the wing (−40…−49 px), bails shorter (2.1 s) and less often (2.8–4 /min in normal play), comes back with a loud, readable twin-fan and a line. The burst reads as an *event*. Kill rate is 1.5× only in the burst windows, which is the right size for a help-not-carry wingman.
+**The chain finally plays like a chain.** Median chain 5 on the fast mobile bot, x5 reachable in ~2 minutes, x7 at 18 kills, callouts and the gloat land. Two cautions from a score-attack eye: (1) the gloat arrives 1–2 s *after* the break — in DDP the loss is felt instantly, so queue it ahead of a held taunt (priority 2 / may cut a hold); (2) ×2 average pay means the multiplier is now doing more than the base score — fine for a scoring game, but then print it: a tiny `+N` score pop and a rank/bonus line at the end will make people play for it. x8/x10 are real endgame (27 kills) — I never saw a bot get there, which is the right rarity.
+**What spoils it for a first-time player is the phone.** The chain readout hides under the fullscreen button and the dialogue box on 390×844 — the platform Michael told us to protect — and it does so at the exact moment the game says "x5!". Fix that and the batch is done.
+**What I'd still push on the whole game:** the campaign has none of this yet (no director, slow pace) — which is the real "feel gap" a player will notice going from `?flight` to the map; and the camp-lane boss fight (wingman 42% evade, one ejection, boss unfinished in 172 s) says a player who parks under fire gets no help.
+
+### Ready for Michael's hands?
+
+**Yes — for a play session on the arcade/flight route, desktop and phone.** It is stable (tsc, build, 0 errors / 0 freezes across 5 live runs + campaign), all five feel items are in and measurable, and the opening/chain/wingman now feel like the design. **Two caveats he should hear:** (a) on a phone the CHAIN readout is clipped/hidden behind the dialogue box — tell him before he judges the chain on mobile; (b) `npm test` is flaky ~2% (a red run doesn't necessarily mean a real regression — re-run). The director in campaign is the open item he already knows about.
+
+### Top 3 for the next pass
+
+1. **Mobile chain HUD (R2, S2):** move `CHAIN xN` + bar clear of the ⛶ button and out from under the dialogue box (e.g. right of ⛶ at x≥44, or below the box at y≈172 on `w<560`, or put it center-top under the wave label), and re-shoot 390×844 at x3/x5/x8/x10. Same pass: let the gloat (and the "Guns are live" warning) **cut** a held line instead of waiting out the 2.2 s min-hold (fixes the 0.56 s warning lead, the 1–2 s late gloat, and the validator's second flake).
+2. **Campaign: wire the director (and drop arcade, Michael's call)** — then re-run this exact suite on the campaign route. Right now the campaign is the slow, silent version of the game: `probe` for 200 s, 7 kills/min, wave 3 at 157 s, no taunts, no mercy.
+3. **Make the referee deterministic (R1, S2) and tame the camp-lane wingman (R3, S2):** seed `Math.random` (or inject an RNG) in `validate-rck-wingman-director.mjs` — the wave-1 "paid score alone" check can be tripped when the sim wingman earns ≥500 *base* in 5 s, and the warning check races the dialogue hold; and for a player who parks under fire, cap the desperate-hull bail loop (min gap 4.4 s, 42% evade, first ejection at 240 s) — e.g. `DESPERATE_HULL` 0.12 → 0.08 or a 3 s floor between any two bails.
+
+### Prioritized list (updated)
+
+| # | Sev | Item | Fix |
+|---|---|---|---|
+| 1 | S2 | R2 mobile CHAIN readout clipped by ⛶ + hidden by dialogue box | reposition for `w<560` (see Top-3 #1) |
+| 2 | S2 | Campaign has no director (strategy `probe` forever), slow pace | wire director; drop arcade (Michael's call) |
+| 3 | S2 | R1 `npm test` flaky ~2% (`validate-rck-wingman-director`: "paid score alone…", "Guns are live… never reached the stage") | seed RNG; give the warning beat a hold-cut |
+| 4 | S2 | R3 camp-lane wingman: 42% evade, 7.9 retreats/min, ejected at 240 s | desperate-hull floor / min bail gap |
+| 5 | S3 | R1b warning lead as short as 0.56 s when another beat is on stage | priority-2 warning cuts the hold |
+| 6 | S3 | Gloat lands 1–2 s after the break | same hold-cut for the gloat |
+| 7 | S3 | R4 ×2 pay inflation (score 41 k) — check any score-keyed unlock/rank thresholds | verify; print the multiplier/bonus at the end |
+| 8 | S3 | Cruise evade 17.4% (2 pts over target) | `EVADE_BELOW` 0.22 or `RETURN_GRACE` 7 s |
+| 9 | S3 | Burst kill lift only 1.5× outside camp | leave — right size for a wingman |
+
+---
+
+## Re-play round 4: feel batch a7739cc (superseded by round 5 above)
 
 **Commit tested:** `a7739cc` (tip of `muse/rck-wingman-boss`, fetched Nov 28 2026 ~8:50 PM CT; nothing newer). Dev server restarted from a detached worktree at `a7739cc`.
 **`npm test`:** exit **0**, and it **now runs `validate-rck-wingman-director`** (chained into `package.json`). No package-lock churn kept.

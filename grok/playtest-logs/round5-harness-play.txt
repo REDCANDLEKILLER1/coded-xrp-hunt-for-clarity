@@ -1,0 +1,25 @@
+T 0 mode play paused false offer 0 launch 0 lvl 1
+T 10 mode play paused false offer 0 launch 0 lvl 1
+T 20 mode play paused false offer 0 launch 0 lvl 1
+T 30 mode play paused false offer 3 launch 0 lvl 2
+T 40 mode play paused false offer 3 launch 0 lvl 2
+T 50 mode play paused false offer 3 launch 0 lvl 2
+T 60 mode play paused false offer 3 launch 0 lvl 2
+T 70 mode play paused false offer 3 launch 0 lvl 2
+T 80 mode play paused false offer 3 launch 0 lvl 2
+T 90 mode play paused false offer 3 launch 0 lvl 2
+T 100 mode play paused false offer 3 launch 0 lvl 2
+T 110 mode play paused false offer 3 launch 0 lvl 2
+{"scenario":"cruise","startScore":1000,"wave":5,"seconds":120,"hpMode":"full","spawns":25,"counts":{"regulator_drone":21,"fog_raider":2,"whale_scout":1,"rug_fighter":1},"heavyAt":[14.7],"wmEjectAt":null,"minWmHp":5,"wmShots":62,"wmShotsPerSec":2.53,"wmAliveSec":24.5,"modeCounts":{"formation":1266,"cover":5934},"strategySeconds":{"probe":2.8,"hunt":8.3,"swarm":1.2,"feint":107.7},"twoLineSeconds":15.6,"decisions":22}
+0.0s [wingman] On your wing. I fly cover — and I command what comes at us. Both posts are mine.  (wave 1, hp 3, strat probe)
+0.0s [boss] Let's see how you fly. Sending something light.  (wave 1, hp 3, strat probe)
+2.8s [boss] You're cruising. That ends — hunters out.  (wave 1, hp 3, strat hunt)
+5.0s [boss] A swarm for a steady hand.  (wave 1, hp 3, strat feint)
+5.7s [wingman] x3 — keep it rolling!  (wave 2, hp 3, strat feint)
+7.2s [boss] Too comfortable. I'm sending the ones that dive.  (wave 2, hp 3, strat hunt)
+11.4s [wingman] x5 — now you're flying!  (wave 3, hp 3, strat feint)
+14.7s [boss] Feint? No — that one is real.  (wave 4, hp 3, strat feint)
+16.0s [wingman] Guns are live — keep moving!  (wave 4, hp 3, strat feint)
+16.9s [boss] There it goes. Momentum is a loan, pilot.  (wave 4, hp 3, strat feint)
+19.2s [boss] You're cruising. That ends — hunters out.  (wave 4, hp 3, strat hunt)
+23.2s [wingman] x3 — keep it rolling!  (wave 5, hp 3, strat feint)
