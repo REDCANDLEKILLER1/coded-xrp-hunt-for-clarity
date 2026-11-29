@@ -4,6 +4,8 @@ Branch under test: `muse/rck-wingman-boss` @ `c5b7264` (the packet says 431f101 
 Findings branch: `grok/playtest-findings-2026-11-28` (local only until pushed).
 Date: 2026-11-28 (America/Chicago). Author: Grok.
 
+**Design spec for Remy (29 Nov 2026):** [grok/design-spec-2026-11-29.md](design-spec-2026-11-29.md) — changes, adds, and take-aways from the post-round-6 feel pass (Michael approved this direction in chat).
+
 Severity: **S1** = breaks an explicit promise of the design / player-visible bug on the common path.
 **S2** = works but feels wrong. **S3** = polish / dead code.
 
