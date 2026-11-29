@@ -245,12 +245,14 @@ const ARENA_FULL_RETRY = 0.35;
  *  enough that urgent lines (an eject, a boss sighting) are only
  *  ever a beat behind. */
 const DIALOGUE_MIN_HOLD = 2.2;
-/** Minimum seconds between the boss voice's DECISION lines
- *  during a boss fight. Round 6: he spoke on every strategy
- *  flip — a line every 3-4 s through the guardian fight —
- *  and a voice that constant is furniture, not a threat.
- *  Entrance and halfway beats do not pass through the gated
- *  path and are never held by this. */
+/** Minimum seconds between the boss voice's DECISION lines,
+ *  in any mode (round 8 — round 6 set it for boss fights;
+ *  Grok's round-7 re-play found the arcade voice on screen
+ *  69% of desktop and 92% of mobile runtime, so the ration
+ *  now travels). He spoke on every strategy flip — a line
+ *  every 3-4 s — and a voice that constant is furniture, not
+ *  a threat. Entrance and halfway beats do not pass through
+ *  the gated path and are never held by this. */
 const BOSS_SAY_GAP = 8;
 /** Seconds of grace a wingman gets the moment he breaks off
  *  into evade: the break-off burn, nothing tracks him for a
@@ -748,7 +750,7 @@ export class Game2A {
   /** The grade card currently on screen, if any. While it is
    *  up the fight is frozen (like the level-up choice) and the
    *  act advance waits inside pendingActAdvance. */
-  private actGrade: { grade: string; kills: number; bestMult: number; hits: number; wingmanLived: boolean | null; clock: number } | null = null;
+  private actGrade: { title: string; grade: string; kills: number; bestMult: number; hits: number; wingmanLived: boolean | null; clock: number } | null = null;
   private pendingActAdvance: (() => void) | null = null;
   /** The run's grade, computed at finishRun for the results
    *  screen — the arcade analogue of the act grade. */
@@ -1151,7 +1153,11 @@ export class Game2A {
       if (picked) this.applyUpgrade(picked.kind);
       return;
     }
-    if (this.actGrade) { this.dismissActGrade(); return; }
+    // The grade card swallows taps whole — and for its first
+    // 0.4 s it ignores them (round 8): the tap that killed the
+    // last enemy of the act was already in flight when the
+    // card appeared, and it should not skip the reward.
+    if (this.actGrade) { this.tapActGrade(); return; }
     if (this.diagnostics && inCircle(this.zone.assets, tap.x, tap.y)) return void (this.showAssets = !this.showAssets);
     if (inCircle(this.zone.pause, tap.x, tap.y)) return void this.setPaused(!this.paused);
     if (this.launchClock > 0) return;
@@ -1211,6 +1217,7 @@ export class Game2A {
     // opening grace timer, and the chain — which breaks here,
     // in the open, where both of RCK's voices can mark it.
     this.runClock += dt;
+    this.bossSayGap = Math.max(0, this.bossSayGap - dt);
     this.chainFlash = Math.max(0, this.chainFlash - dt);
     this.payoffFlash = Math.max(0, this.payoffFlash - dt);
     this.chainPayoffClock = Math.max(0, this.chainPayoffClock - dt);
@@ -1664,9 +1671,10 @@ export class Game2A {
    *  deferred advance runs. Stats reset for the next act at
    *  the moment the advance fires, so nothing is double-counted
    *  and nothing is lost. */
-  private showActGrade(advance: () => void): void {
+  private showActGrade(advance: () => void, title: string): void {
     const stats = this.actStats;
     this.actGrade = {
+      title,
       grade: computeActGrade(stats, this.wingmanEnabled),
       kills: stats.kills,
       bestMult: stats.bestMult,
@@ -1680,6 +1688,12 @@ export class Game2A {
     };
   }
 
+  /** A tap on the grade card: honored only once the card has
+   *  been up a beat (see the tap handler). */
+  private tapActGrade(): void {
+    if (this.actGrade && this.actGrade.clock <= GRADE_SHOW_SECONDS - 0.4) this.dismissActGrade();
+  }
+
   private dismissActGrade(): void {
     if (!this.actGrade) return;
     this.actGrade = null;
@@ -1691,7 +1705,7 @@ export class Game2A {
   private completeMissionFlightAct(): void {
     if (this.actGrade) return;
     if (!this.missionDirector.activeMission || !this.missionDirector.currentAct) return;
-    this.showActGrade(() => this.advanceFromFlightAct());
+    this.showActGrade(() => this.advanceFromFlightAct(), 'ACT COMPLETE');
   }
 
   private advanceFromFlightAct(): void {
@@ -1974,9 +1988,9 @@ export class Game2A {
     }, room, (key) => this.formationCost(key), availableEnemyKeys(ENEMIES, this.wave));
     this.directorCadence = decision.cadence;
     this.directorCount = decision.count;
-    if (decision.say && !(this.boss && this.bossSayGap > 0)) {
+    if (decision.say && this.bossSayGap <= 0) {
       this.sayBoss(decision.say);
-      if (this.boss) this.bossSayGap = BOSS_SAY_GAP;
+      this.bossSayGap = BOSS_SAY_GAP;
     }
     return decision;
   }
@@ -2841,7 +2855,6 @@ export class Game2A {
   private updateBoss(dt: number): void {
     const boss = this.boss;
     if (!boss) return;
-    this.bossSayGap = Math.max(0, this.bossSayGap - dt);
     this.updateScreen(boss, dt);
     const def = this.bossDef(boss.bossKey);
     boss.age += dt;
@@ -3862,17 +3875,20 @@ export class Game2A {
     this.ctx.fillText('GAME OVER', this.w / 2, this.h * 0.3);
     this.ctx.fillStyle = '#d8ffe8';
     this.ctx.font = '600 14px ui-sans-serif, system-ui';
-    this.ctx.fillText(`SCORE ${this.score}`, this.w / 2, this.h * 0.42);
-    this.ctx.fillText(`BEST ${this.progress.highScore} • HIGHEST WAVE ${this.progress.highestWave}`, this.w / 2, this.h * 0.5);
-    if (this.runGrade) {
-      const g = this.runGrade;
+    // With a run grade to show, the stack rides higher so the
+    // stats line clears the RESTART button (round 8 — on the
+    // old layout it sat on the button's top edge).
+    const g = this.runGrade;
+    this.ctx.fillText(`SCORE ${this.score}`, this.w / 2, this.h * (g ? 0.4 : 0.42));
+    this.ctx.fillText(`BEST ${this.progress.highScore} • HIGHEST WAVE ${this.progress.highestWave}`, this.w / 2, this.h * (g ? 0.46 : 0.5));
+    if (g) {
       const wing = g.wingmanLived === null ? '' : g.wingmanLived ? ' • WINGMAN LIVED' : ' • WINGMAN LOST';
       this.ctx.fillStyle = '#00ff00';
       this.ctx.font = '800 15px ui-sans-serif, system-ui';
-      this.ctx.fillText(`RUN GRADE ${g.grade}`, this.w / 2, this.h * 0.56);
+      this.ctx.fillText(`RUN GRADE ${g.grade}`, this.w / 2, this.h * 0.52);
       this.ctx.fillStyle = 'rgba(216,255,232,0.66)';
       this.ctx.font = '600 10px ui-sans-serif, system-ui';
-      this.ctx.fillText(`KILLS ${g.kills} • BEST CHAIN x${g.bestMult} • HITS ${g.hits}${wing}`, this.w / 2, this.h * 0.56 + 16);
+      this.ctx.fillText(`KILLS ${g.kills} • BEST CHAIN x${g.bestMult} • HITS ${g.hits}${wing}`, this.w / 2, this.h * 0.52 + 16);
     }
 
     const save = this.resumeCheckpoint();
@@ -4911,7 +4927,7 @@ export class Game2A {
     this.ctx.textAlign = 'center';
     this.ctx.fillStyle = 'rgba(216,255,232,0.66)';
     this.ctx.font = '700 10px ui-sans-serif, system-ui';
-    this.ctx.fillText('ACT COMPLETE', this.w / 2, py + 26);
+    this.ctx.fillText(g.title, this.w / 2, py + 26);
     this.ctx.fillStyle = '#00ff00';
     this.ctx.font = '900 54px ui-sans-serif, system-ui';
     this.ctx.fillText(g.grade, this.w / 2, py + 84);
@@ -5531,7 +5547,7 @@ export class Game2A {
     // nothing left to kill.
     if (missionGuardian) {
       const guardianPlan = missionGuardian;
-      this.showActGrade(() => this.advanceFromGuardian(guardianPlan));
+      this.showActGrade(() => this.advanceFromGuardian(guardianPlan), 'GUARDIAN DOWN');
       return;
     }
 

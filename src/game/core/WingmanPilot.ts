@@ -124,8 +124,16 @@ const RETURN_GRACE = 7;
  *  run the wider band let him bail inside his own grace over
  *  and over (min gap 4.4 s, 42% evade share, one ejection) —
  *  a supporter under parked fire now has to be nearly dead
- *  before the grace stops protecting the rhythm. */
-const DESPERATE_HULL = 0.08;
+ *  before the grace stops protecting the rhythm.
+ *  RAISED to 0.22 in round 8, on Grok's round-7 evidence:
+ *  the forced boss-fight hurt case killed him 27 times at
+ *  hulls the 0.08 band never reached (bursts, not parked
+ *  fire — the round-5 failure mode is a different animal),
+ *  and at 0.22 his scratch build lost him zero times. The
+ *  cost is more camp-lane retreats (~8/min against ~5.6);
+ *  Michael accepted it 2026-11-29 — losing him in a boss
+ *  fight he could have survived was the worse trade. */
+const DESPERATE_HULL = 0.22;
 /** The comeback burst: seconds of fast fire on return. The
  *  feel batch's burst ran 2.5 s at double rate so often it was
  *  a duty cycle, not a moment, and its bolts looked like every

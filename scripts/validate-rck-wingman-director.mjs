@@ -447,15 +447,12 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   while (wm.mode === 'evade' && evadeSeconds < 6) { stepWingman(wm, w, 1 / 60); evadeSeconds += 1 / 60; }
   check(wm.mode === 'formation' && evadeSeconds < 2.6, `a fallback lasted ${evadeSeconds.toFixed(1)}s — at the old repair rate it was ~4.3s; retreats should be short`);
   check(wm.burst > 3 && wm.returnGrace > 5, `the return carried a short burst or grace (burst ${wm.burst.toFixed(1)}s, grace ${wm.returnGrace.toFixed(1)}s) — round 4 set 3.5 s and 6 s`);
+  wm.body.hp = 2.3;
+  stepWingman(wm, w, 1 / 60);
+  check(wm.mode === 'formation', 'the wingman bailed at 23% hull inside his grace — just above the round-8 desperate line he should hold');
   wm.body.hp = 2;
   stepWingman(wm, w, 1 / 60);
-  check(wm.mode === 'formation', 'the wingman bailed again inside his return grace at 20% hull — bounce, not survivor');
-  wm.body.hp = 1;
-  stepWingman(wm, w, 1 / 60);
-  check(wm.mode === 'formation', 'the wingman bailed at 10% hull inside his grace — round 5 narrowed the desperate band to 0.08 to stop the camp-lane bail loop');
-  wm.body.hp = 0.6;
-  stepWingman(wm, w, 1 / 60);
-  check(wm.mode === 'evade', 'a near-death wingman refused to bail inside the grace — the desperate door is shut');
+  check(wm.mode === 'evade', 'the wingman held at 20% hull inside his grace — round 8 widened the desperate band to 0.22 so a burst like the round-7 boss-fight losses bails him in time');
 }
 // The opening grace: a parked player takes NO fire during
 // the run's first seconds — then the guns come live (on the
@@ -760,6 +757,50 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   g18.actGrade.clock = 0.01;
   g18.update(1 / 60);
   check(g18.actGrade === null && g18.missionDirector.currentActIndex === g18Index + 1, 'the grade card never timed out into the advance');
+}
+// Round 8 (Grok's round-7 asks, Michael's go): the boss
+// voice's gap travels outside boss fights, DESPERATE_HULL
+// widens to 0.22 on the hurt-run evidence, and the grade
+// card gets its polish.
+{
+  const g19 = new Game2A(stubCanvas());
+  g19.deployTestMode();
+  g19.reset();
+  check(!g19.boss, 'the gap-everywhere proof must run outside a boss fight');
+  const bossText = () => g19.dialogue.some((e) => e.speaker === 'boss') || g19.dialogueQueue.boss.length > 0;
+  let spoke = false;
+  for (let i = 0; i < 60 && !spoke; i += 1) { g19.askDirector(10); spoke = bossText(); }
+  check(spoke, 'the director never spoke in the gap proof — the ration has nothing to ration');
+  check(g19.bossSayGap > 7, `a spoken decision line outside a boss fight set no gap (gap ${g19.bossSayGap})`);
+  g19.dialogue = [];
+  g19.dialogueQueue.boss = [];
+  let spokeAgain = false;
+  for (let i = 0; i < 60; i += 1) { g19.askDirector(10); if (bossText()) spokeAgain = true; }
+  check(!spokeAgain, 'decision lines kept landing inside the gap — the arcade voice is still unrationed');
+  g19.bossSayGap = 0;
+  let lifted = false;
+  for (let i = 0; i < 60 && !lifted; i += 1) { g19.askDirector(10); lifted = bossText(); }
+  check(lifted, 'the boss voice never spoke again after the gap ran out');
+}
+{
+  const { missionForPlanet } = await load('src/game/content/missions/index.ts');
+  const g20 = new Game2A(stubCanvas());
+  g20.deployTestMode();
+  g20.activePlanetKey = 'ledger_prime';
+  g20.missionDirector.startAtAct(missionForPlanet('ledger_prime'), 'orbital_approach');
+  g20.reset();
+  g20.actStats = { kills: 9, hits: 2, bestMult: 5, wingmanLost: false };
+  g20.completeMissionFlightAct();
+  check(g20.actGrade && g20.actGrade.title === 'ACT COMPLETE', 'a flight act graded under the wrong title');
+  const idx = g20.missionDirector.currentActIndex;
+  g20.tapActGrade();
+  check(g20.actGrade !== null && g20.missionDirector.currentActIndex === idx, 'a tap in the grade card\'s first 0.4 s dismissed it — the killing tap skips the reward');
+  g20.actGrade.clock = 2.7;
+  g20.tapActGrade();
+  check(g20.actGrade === null && g20.missionDirector.currentActIndex === idx + 1, 'a tap after the guard window did not dismiss the grade');
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/game/core/Game2A.ts', import.meta.url), 'utf8');
+  check(src.includes("advanceFromGuardian(guardianPlan), 'GUARDIAN DOWN'"), 'guardian kills do not grade under the GUARDIAN DOWN title');
 }
 // Campaign (round 5 wiring): the director commands the
 // general traffic in a campaign flight act — decisions happen,
