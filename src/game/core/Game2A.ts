@@ -24,7 +24,7 @@ import {groundDefense,tickGround,groundVisible,groundAttacking,groundBeam,ground
 import { awardGaryFogVictory, GARY_FOG_GUARDIAN_PLAN, guardianPlanFor, hasFogBreaker } from '../content/EarthBossFlow';
 import type { GuardianEncounterPlan } from '../content/EarthBossFlow';
 import { EARTH_LAUNCH_REVEAL, GARY_FOG_REVEAL, revealTotalDuration } from '../content/Level1Cinematics';
-import { bossBanter, type BanterLine } from '../content/BossBanter';
+import { bossBanter, PLAYER_HURT_EXCHANGES, WINGMAN_HURT_EXCHANGE, type BanterLine } from '../content/BossBanter';
 import { REGULATORY_WARSHIP, RegulatoryWarshipDirector } from '../content/RegulatoryWarship';
 import type { WarshipSystemState } from '../content/RegulatoryWarship';
 import { MissionDirector } from '../content/MissionDirector';
@@ -697,6 +697,13 @@ export class Game2A {
   private wingmanDown = false;
   /** Seconds until the reinforcement hull arrives (round 11). */
   private wingmanReinforceClock = 0;
+  /** Seconds until another relay may raise a repair beacon. */
+  private beaconCooldown = 0;
+  /** Mission-chatter cooldowns (round 12): the net reacts when
+   * either ship takes a real hit, never more often than this. */
+  private playerHurtSayClock = 0;
+  private wingmanHurtSayClock = 0;
+  private playerHurtVariant = 0;
   private wingmanReinforceArrived = false;
   private wingmanHitClock = 0;
   // The dialogue box (Michael, 2026-11-28): one line per speaker at
@@ -2159,6 +2166,8 @@ export class Game2A {
     if (this.wingmanHitClock > 0) this.wingmanHitClock = Math.max(0, this.wingmanHitClock - dt);
     // Reinforcement arrival: the clock runs while he is down;
     // when it lands, the spawn below brings the fresh hull in.
+    if (this.playerHurtSayClock > 0) this.playerHurtSayClock = Math.max(0, this.playerHurtSayClock - dt);
+    if (this.wingmanHurtSayClock > 0) this.wingmanHurtSayClock = Math.max(0, this.wingmanHurtSayClock - dt);
     if (this.wingmanDown && this.wingmanEnabled && this.mode === 'play' && this.wingmanReinforceClock > 0) {
       this.wingmanReinforceClock = Math.max(0, this.wingmanReinforceClock - dt);
       if (this.wingmanReinforceClock <= 0) {
@@ -2723,6 +2732,7 @@ export class Game2A {
   }
 
   private updateHazards(dt: number): void {
+    if (this.beaconCooldown > 0) this.beaconCooldown = Math.max(0, this.beaconCooldown - dt);
     if (this.wave < DEFAULT_HAZARD.minWave) return;
 
     this.hazardClock -= dt;
@@ -2823,8 +2833,16 @@ export class Game2A {
       this.restoredGround.push({x:hazard.x,y:hazard.y,life:9});
       if(linked)this.groundRestorationPending=true;
       this.missionBannerText='RELAY DOWN // LINKED GUNS EXPOSED';this.missionBannerClock=2.8;
-      const beacon=this.hazardDef('clarity_beacon');
-      this.hazards.push({x:hazard.x,y:hazard.y,w:beacon.hitbox.w,h:beacon.hitbox.h,hp:1,vx:0,vy:hazard.vy,hazardKey:beacon.key,side:1,fireClock:0,ground:groundDefense(beacon.key,group)});
+      // A repair beacon used to rise from EVERY dead relay — in
+      // the city acts that was a free heal every few seconds and
+      // the player's hull stopped meaning anything (Michael's
+      // playtest, 2026-11-29). Now: at most one per 90 seconds,
+      // and only when the hull is actually hurting.
+      if (this.beaconCooldown <= 0 && (this.player.hp ?? 0) < this.playerDef().hp * 0.85) {
+        this.beaconCooldown = 90;
+        const beacon=this.hazardDef('clarity_beacon');
+        this.hazards.push({x:hazard.x,y:hazard.y,w:beacon.hitbox.w,h:beacon.hitbox.h,hp:1,vx:0,vy:hazard.vy,hazardKey:beacon.key,side:1,fireClock:0,ground:groundDefense(beacon.key,group)});
+      }
     }
   }
 
@@ -3492,9 +3510,10 @@ export class Game2A {
     // The wingman takes fire on the same terms as the player —
     // hostile shots and ramming drones — behind a short grace
     // clock so one burst cannot melt him in a single frame. At
-    // zero hull he ejects and is out for the rest of the run.
+    // zero hull he ejects; a reinforcement hull follows (round 11).
     if (this.wingman && this.wingman.mode !== 'ejected') {
       const wb = this.wingman.body;
+      const wingmanHpBefore = wb.hp;
       if (this.wingmanHitClock <= 0) {
         for (const shot of this.hostileShots) {
           if (shot.life === 0) continue;
@@ -3522,6 +3541,11 @@ export class Game2A {
       }
       this.hostileShots = this.hostileShots.filter((shot) => shot.life !== 0);
       this.drones = this.drones.filter((drone) => (drone.hp ?? 0) > 0);
+      if (wb.hp > 0 && wb.hp < wingmanHpBefore && this.wingmanHurtSayClock <= 0) {
+        // XRPMan checks on him when he takes real hits (round 12).
+        this.wingmanHurtSayClock = 35;
+        this.stageBanterExchange(WINGMAN_HURT_EXCHANGE);
+      }
       if (wb.hp <= 0) {
         this.actStats.wingmanLost = true;
         this.sayWingman(ejectWingman(this.wingman), 1);
@@ -4549,7 +4573,7 @@ export class Game2A {
         for(const r of [18,28]){this.ctx.beginPath();this.ctx.arc(0,-10,r,Math.PI*1.1,Math.PI*1.9);this.ctx.stroke();}
       }
       this.ctx.restore();
-      if(groundVisible(hazard,this.h)&&(ground.phase==='tell'||['relay','jammer','beacon'].includes(ground.role))){
+      if(groundVisible(hazard,this.h)&&ground.role==='beacon'){
         const text=GROUND_LABEL[ground.role],width=Math.min(this.w-16,text.length*6.2+12),x=clamp(hazard.x-width/2,8,this.w-width-8),y=hazard.y+def.draw.h/2+9;
         this.ctx.save();this.ctx.fillStyle='#061018';this.ctx.fillRect(x,y-10,width,16);this.ctx.fillStyle=friendlyGround(hazard)?'#00ff00':'#ff5555';this.ctx.textAlign='center';this.ctx.font='800 10px ui-sans-serif,system-ui';this.ctx.fillText(text,x+width/2,y+2,width-8);this.ctx.restore();
       }
@@ -5662,7 +5686,7 @@ export class Game2A {
   private damagePlayer(damage: number, impactX: number, impactY: number): void {
     if (this.playerHitClock > 0) return;
     this.actStats.hits += 1;
-    this.playerHitClock = 0.55;
+    this.playerHitClock = 0.4;
     sfx.play('hurt');
     this.shieldQuietClock = 0;
     this.shieldRegenClock = 0;
@@ -5675,6 +5699,14 @@ export class Game2A {
       if (damage <= 0) return;
     }
     this.player.hp = (this.player.hp ?? this.playerDef().hp) - damage;
+    // Mission chatter: a hit that reaches the hull gets an answer
+    // on the net — the wingman reacts, XRPMan answers back.
+    if (this.wingman && this.wingman.mode !== 'ejected' && this.playerHurtSayClock <= 0 && (this.player.hp ?? 0) > 0) {
+      this.playerHurtSayClock = 30;
+      const exchange = PLAYER_HURT_EXCHANGES[this.playerHurtVariant % PLAYER_HURT_EXCHANGES.length];
+      this.playerHurtVariant += 1;
+      this.stageBanterExchange(exchange);
+    }
   }
 
   private updateShield(dt: number): void {

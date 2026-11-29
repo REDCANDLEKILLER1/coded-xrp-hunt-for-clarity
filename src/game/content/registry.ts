@@ -508,7 +508,7 @@ export const HAZARDS: Record<string, HazardDef> = scaleCombatants({
   },
   cannon_turret: {
     key: 'cannon_turret', label: 'CANNON TURRET', sprite: { category: 'hazards', id: 'cannon_turret' },
-    draw: { w: 36, h: 36 }, hitbox: { w: 29, h: 29 }, hp: 4, minWave: 4,
+    draw: { w: 36, h: 36 }, hitbox: { w: 29, h: 29 }, hp: 3, minWave: 4,
     spawnRate: 4.4, fireRate: 1.35, projectileSpeed: 220, score: 425, accent: '#ff6b3d',
     spawnWeight: 6, placement: 'edge', fires: true,
   },
@@ -520,7 +520,7 @@ export const HAZARDS: Record<string, HazardDef> = scaleCombatants({
   },
   cannon_tower: {
     key: 'cannon_tower', label: 'CANNON TOWER', sprite: { category: 'hazards', id: 'cannon_tower' },
-    draw: { w: 36, h: 45 }, hitbox: { w: 27, h: 36 }, hp: 5, minWave: 6,
+    draw: { w: 36, h: 45 }, hitbox: { w: 27, h: 36 }, hp: 4, minWave: 6,
     spawnRate: 4.3, fireRate: 0.95, projectileSpeed: 245, score: 500, accent: '#ff3d3d',
     spawnWeight: 5, placement: 'edge', fires: true,
   },
@@ -532,13 +532,13 @@ export const HAZARDS: Record<string, HazardDef> = scaleCombatants({
   },
   missile_silo: {
     key: 'missile_silo', label: 'MISSILE SILO', sprite: { category: 'hazards', id: 'missile_silo' },
-    draw: { w: 42, h: 46 }, hitbox: { w: 33, h: 36 }, hp: 7, minWave: 9,
+    draw: { w: 42, h: 46 }, hitbox: { w: 33, h: 36 }, hp: 5, minWave: 9,
     spawnRate: 4.8, fireRate: 1.8, projectileSpeed: 190, score: 700, accent: '#ff3030',
     spawnWeight: 3, placement: 'edge', fires: true,
   },
   plasma_turret: {
     key: 'plasma_turret', label: 'PLASMA TURRET', sprite: { category: 'hazards', id: 'plasma_turret' },
-    draw: { w: 40, h: 40 }, hitbox: { w: 32, h: 32 }, hp: 6, minWave: 11,
+    draw: { w: 40, h: 40 }, hitbox: { w: 32, h: 32 }, hp: 5, minWave: 11,
     spawnRate: 4.0, fireRate: 0.78, projectileSpeed: 270, score: 800, accent: '#ff3030',
     spawnWeight: 3, placement: 'edge', fires: true,
   },
@@ -594,7 +594,7 @@ export const BOSSES: Record<string, BossDef> = scaleCombatants({
     // Lengthened 2026-11-29 (Michael: the road to the warship was
     // too short) — guardian HP up ~35% across the campaign so the
     // fights run longer against the same loadout scaling.
-    hp: 119,
+    hp: 104,
     triggerWave: 5,
     score: 600,
     phases: [
@@ -622,7 +622,7 @@ export const BOSSES: Record<string, BossDef> = scaleCombatants({
     sprite: { category: 'bosses', id: 'regulatory_behemoth_phase2' },
     draw: { w: 108, h: 114 },
     hitbox: { w: 85, h: 78 },
-    hp: 78,
+    hp: 68,
     triggerWave: 9,
     score: 900,
     phases: [
@@ -648,7 +648,7 @@ export const BOSSES: Record<string, BossDef> = scaleCombatants({
     sprite: { category: 'bosses', id: 'clarity_destroyer_phase3' },
     draw: { w: 114, h: 121 },
     hitbox: { w: 88, h: 84 },
-    hp: 111,
+    hp: 97,
     triggerWave: 13,
     score: 1200,
     phases: [

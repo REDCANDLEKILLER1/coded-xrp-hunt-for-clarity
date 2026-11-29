@@ -77,3 +77,24 @@ export const BOSS_BANTER: Record<string, Partial<Record<BanterBeat, BanterLine[]
 export function bossBanter(bossKey: string, beat: BanterBeat): BanterLine[] | null {
   return BOSS_BANTER[bossKey]?.[beat] ?? null;
 }
+
+/** Mission chatter (round 12, Michael's ask): RCK and XRPMan talk
+ * DURING the flight, not just at bosses — when the player takes a
+ * real hit the wingman answers, and when the wingman takes hits
+ * XRPMan checks on him. Game2A triggers these on cooldowns so the
+ * net stays alive without ever getting chatty. */
+export const PLAYER_HURT_EXCHANGES: BanterLine[][] = [
+  [
+    { speaker: 'wingman', text: "You're hit — I'm on my way, boss." },
+    { speaker: 'xrpman', text: 'Copy. Still flying. Keep them off me.' },
+  ],
+  [
+    { speaker: 'wingman', text: 'Boss, you are taking fire. Break and I will cover.' },
+    { speaker: 'xrpman', text: 'Breaking. You show up right on time, every time.' },
+  ],
+];
+
+export const WINGMAN_HURT_EXCHANGE: BanterLine[] = [
+  { speaker: 'xrpman', text: 'RCK, you are smoking. Talk to me.' },
+  { speaker: 'wingman', text: "I've got it. Eyes forward — the fleet is watching." },
+];

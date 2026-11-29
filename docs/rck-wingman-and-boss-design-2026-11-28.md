@@ -582,3 +582,42 @@ is the deterministic director + wingman built from the taught
 ship book; authored campaign groups are fixed, his filler picks,
 strategies and timing adapt to the run, so no two runs are
 identical around the spine.
+
+## Entry 16 — 2026-11-29: round 12 — Michael's balance pass + mission chatter
+
+Michael, playing live: the late game is "super hard, almost
+impossible on parts", yet his ship "doesn't die easy enough" —
+hit constantly, barely damaged — while his gun "just about can't
+kill" things toward the city and the end. Heal beacons pop "every
+10 seconds" in one spot. Ground turrets carry words (CHARGING /
+FIRING) they shouldn't. And he wants RCK and XRPMan talking back
+and forth DURING missions, reacting when either of them gets hit.
+
+Balance moves (measured, one round's worth — feel verdict is his):
+- Post-hit invulnerability 0.55 s -> 0.40 s: under swarm fire,
+  hits now register instead of being eaten by the grace clock.
+- Relay-death beacons rationed: at most one per 90 s, and only
+  when the player's hull is under 85%. (Every relay kill used to
+  raise a +1 HP / +25 shield beacon on the spot.) The authored
+  CLARITY BEACON lesson group is untouched.
+- Ground emplacements die faster: cannon turret 4->3, cannon
+  tower 5->4, missile silo 7->5, plasma turret 6->5 HP.
+- Guardian HP walked halfway back from round 9's +35% (that bump
+  overshot for a human pilot): Behemoth 78->68, Gary Fog 119->104,
+  Clarity Destroyer 111->97. Warship systems keep round 9 values;
+  they are the next lever if the end still feels spongy.
+- Turret words removed: ground emplacements no longer draw state
+  labels (BURST / CHARGING / LASER LOCK ...). Only the friendly
+  repair beacon keeps its FLY THROUGH · REPAIR instruction.
+
+Mission chatter (BossBanter.ts): PLAYER_HURT_EXCHANGES (two
+variants — wingman reacts to a hull hit, XRPMan answers) fire at
+most every 30 s from damagePlayer when damage reaches the hull;
+WINGMAN_HURT_EXCHANGE (XRPMan checks on a smoking RCK, RCK
+answers) at most every 35 s when the wingman actually lost hull
+that frame. All six lines voiced (manifest now 40).
+
+Deploy note: rounds 10-11 (9e7dfe9) hit Vercel's team build rate
+limit — GitHub status "Vercel failure" with target
+?upgradeToPro=build-rate-limit. Not a code failure; the preview
+redeploys when the limit clears or on the next push after it.

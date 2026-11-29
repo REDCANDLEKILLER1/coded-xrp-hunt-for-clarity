@@ -448,6 +448,10 @@ for (const boss of scripted) {
   for(const weapon of ['bolt','seeker','bomb']){
     const g=newGround();g.spawnMissionHazard('shield_relay',.5);g.spawnMissionHazard('basic_turret',.25);
     const [relay,gun]=g.hazards;relay.y=gun.y=200;const hp=gun.hp;
+    // Round 12 contract: a relay raises its repair beacon only when the
+    // player's hull is actually hurting (and at most once per 90 s) —
+    // at full hull the old every-relay heal made hull meaningless.
+    g.player.hp=1;
     const shot=target=>({x:target.x,y:target.y,w:10,h:10,vx:0,vy:0,damage:999,life:2,pierce:0});
     g.bolts=[shot(gun)];g.collisions();check(gun.hp===hp,'linked gun must actually reject damage before its relay falls');
     if(weapon==='bolt')g.bolts=[shot(relay)];if(weapon==='seeker')g.seekers=[shot(relay)];if(weapon==='bomb'){g.bombs=1;g.useBomb();}
