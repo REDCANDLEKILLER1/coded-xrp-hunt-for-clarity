@@ -903,6 +903,10 @@ export class Game2A {
     this.input = new Input(canvas);
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    // The visible rect is the truth on phones: Safari's toolbars make
+    // innerHeight taller than what the player can actually see, which used
+    // to stretch the canvas and squish the HUD into the visible strip.
+    window.visualViewport?.addEventListener('resize', () => this.resize());
   }
 
   async start(): Promise<void> {
@@ -1015,17 +1019,36 @@ export class Game2A {
     });
   }
 
+  private viewW = innerWidth;
+  private viewH = innerHeight;
+
   private resize(): void {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.floor(innerWidth * dpr);
-    this.canvas.height = Math.floor(innerHeight * dpr);
-    this.canvas.style.width = `${innerWidth}px`;
-    this.canvas.style.height = `${innerHeight}px`;
+    // Size to the VISUAL viewport (what is actually on screen) rather than
+    // the layout viewport: on iPhone Safari innerHeight counts the area
+    // under the toolbars, so a canvas sized from it renders taller than the
+    // visible area and the whole scene squishes into a strip (Ryan's phone,
+    // 2026-11-30). visualViewport reports the visible rect exactly.
+    const vv = window.visualViewport;
+    this.viewW = Math.floor(vv?.width ?? innerWidth);
+    this.viewH = Math.floor(vv?.height ?? innerHeight);
+    this.canvas.width = Math.floor(this.viewW * dpr);
+    this.canvas.height = Math.floor(this.viewH * dpr);
+    this.canvas.style.width = `${this.viewW}px`;
+    this.canvas.style.height = `${this.viewH}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  private get w(): number { return innerWidth; }
-  private get h(): number { return innerHeight; }
+  private get w(): number { return this.viewW; }
+  private get h(): number { return this.viewH; }
+
+  /** Portrait gate state, owned by LandscapeMode (Michael's order,
+   *  2026-11-30: force landscape). While it is up the game renders its
+   *  frozen scene and updates nothing, so nobody can be shot through the
+   *  card. Absent flag (tests, desktop) means never gated. */
+  private landscapeGateHeld(): boolean {
+    return (window as unknown as { __codedLandscapeGate?: boolean }).__codedLandscapeGate === true;
+  }
 
   /**
    * The action pad: round arcade buttons stacked into the bottom-right corner,
@@ -1052,6 +1075,7 @@ export class Game2A {
 
   private frame(dt: number): void {
     if (isGameMenuOpen()) return;
+    if (this.landscapeGateHeld()) { this.render(); return; }
     this.earthArrivalFade=Math.max(0,this.earthArrivalFade-dt);
     // Transit still exposes the Comms log. Tick its reveal/input guard before
     // either cinematic returns, without starting the next act's briefing early.
