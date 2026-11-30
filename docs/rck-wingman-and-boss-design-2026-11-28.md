@@ -677,3 +677,39 @@ Built:
 - validate-fighter-armory updated to the new contract (beam replaces
   bolt-frequency/cadence assertions for pulse at RAPID_CAP) plus a
   melt test: a centered 60 HP drone dies to the beam alone in <1s.
+
+## Entry 19 — 2026-11-30 (three fixes around round 14, for the record)
+
+Entry 18's commit (ba3553b) did not ship alone; three fix commits
+bracket it and none had a design entry until now.
+
+- 43b2aec — the slow opening clock. Loop.ts discarded all frame time
+  beyond 33 ms, so on a slow phone the game clock crawled at a third
+  of real speed and the 10.4 s launch reveal stretched to ~a minute
+  (music runs on its own clock, hence "music over a frozen picture").
+  The loop now spends real elapsed time in <=33 ms ticks, max 3 per
+  frame. Simulation: 10 real seconds at 10 fps advance the game 9.9 s
+  (was 3.3 s); 60 fps unchanged. Michael's condition was "fix after my
+  playthrough"; he had since played rounds 12 and 13, so it went in
+  without re-asking (fewer-questions rule).
+- 11cc44b — Ryan's iPhone map screen. The centred preview notice ran
+  under the fixed LOG / sound / menu buttons and read as clipped,
+  off-centre text; on <=760 px it now docks bottom-right in the free
+  width. The map legend sat on planet 1 in the map's lower-left; on
+  phones it moves to the map's empty top-left. (The dark disc half off
+  the right edge in Ryan's shot is Vercel's preview overlay, not game
+  code — nothing in the build draws it.)
+- b1f2d82 — two visuals from Ryan's iPad Ledger City shot. The
+  restored-ground marker (a big glowing green plus over a restored
+  district, 9 s per restoration) is no longer painted — restoration
+  state still tracks. The heal beacon is now a red-cross package: a
+  pale medkit case, bold red cross, red trim, soft red pulsing ring,
+  red "FLY THROUGH · REPAIR" label; no base sprite.
+
+Deployment note: b1f2d82 verified READY via the Vercel API, so the
+live PR #159 preview carries rounds 13 + 14 and all three fixes.
+Grok's re-play ticket was refreshed against b1f2d82 and sent to
+Michael 2026-11-30 (his tap); his feel verdict on rounds 12–14 and
+Grok's verdict are the open gates. The third post (RCK as mothership
+computer / interior battles) stays parked until the playtest loop
+closes.
