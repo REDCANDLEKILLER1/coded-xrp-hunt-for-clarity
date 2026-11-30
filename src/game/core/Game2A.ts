@@ -3,7 +3,7 @@ import { AssetLoader } from './AssetLoader';
 import { Input } from './Input';
 import { Loop } from './Loop';
 import { SpriteRenderer } from './Sprite';
-import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, wingmanBossDownLine, wingmanSavedLine, wingmanSaveBurst, WINGMAN_BOLT_DAMAGE, WINGMAN_REINFORCE_LINE, WINGMAN_REINFORCE_ARRIVE_LINE, type WingmanState } from './WingmanPilot';
+import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, wingmanBossDownLine, wingmanSavedLine, wingmanSaveBurst, WINGMAN_BOLT_DAMAGE, STRAFE_BOLT_DAMAGE, STRAFE_BOLT_PIERCE, WINGMAN_REINFORCE_LINE, WINGMAN_REINFORCE_ARRIVE_LINE, type WingmanState } from './WingmanPilot';
 import { buildShipBook, createDirector, directorDecide, directorBossLine, type DirectorDecision, type DirectorState } from './RckDirector';
 import { createChain, chainKill, chainTick, chainFraction, type ChainState } from './Chain';
 import { drawBrightEnemy, drawEnemyWeapon, type EnemyWeaponVisual } from './EnemyVisuals';
@@ -875,6 +875,11 @@ export class Game2A {
   private fighterReady=false;
   private fighterSyncClock=0;
   private weaponEffects:WeaponEffect[]=[];
+  /** The solid pulse beam (round 14): while the max-rapid PULSE
+   * LANCE is equipped there are no bolts — one continuous beam.
+   * Geometry is recomputed every frame; null means not firing. */
+  private pulseBeam:{x1:number;y1:number;x2:number;y2:number;hit:boolean}|null=null;
+  private beamSparkClock=0;
 
   setFlightStory(story:FlightStoryPort):void {this.flightStory=story;story.setActive(false);}
   setFighterArmory(armory:FighterArmoryPort):void {this.fighterArmory=armory;armory.setActive(false);}
@@ -2228,7 +2233,8 @@ export class Game2A {
       // screen as a lane being cleared, not just a faster
       // metronome of the same bolt (round 4: the burst fired
       // at 2.2x and nobody could see it).
-      const spread = wm.burst > 0 ? [-0.09, 0.09] : [0];
+      const strafing = wm.mode === 'strafe';
+      const spread = wm.burst > 0 ? [-0.09, 0.09] : strafing ? [-0.05, 0.05] : [0];
       for (const angle of spread) {
         this.bolts.push({
           x: step.muzzle.x,
@@ -2237,19 +2243,83 @@ export class Game2A {
           h: projectile.hitbox.h,
           vx: Math.sin(angle) * projectile.speed,
           vy: -Math.cos(angle) * projectile.speed,
-          damage: WINGMAN_BOLT_DAMAGE,
+          // The break-away runs hot (round 14): triple damage and
+          // piercing, so a decoupled pass kills down the column.
+          damage: strafing ? STRAFE_BOLT_DAMAGE : WINGMAN_BOLT_DAMAGE,
           fromWingman: true,
           projectileKey: weapon.projectileKey,
-          pierce: 0,
+          pierce: strafing ? STRAFE_BOLT_PIERCE : 0,
           hitTargets: new Set(),
         });
       }
     }
   }
 
+  /** The equipped max-rapid PULSE LANCE, when it is one: at full
+   * rapid the lance stops pulsing and holds one solid beam
+   * (round 14, Michael's ask). The beam melts anything small it
+   * touches, but against capital targets it runs at half the
+   * lance's bolt DPS — the first weapon stays the better gun. */
+  private pulseBeamWeapon(): FighterWeapon | null {
+    const profile = this.fighterReady ? this.campaignArmory?.weapon : undefined;
+    return profile?.laserPulse && profile.family === 'pulse' ? profile : null;
+  }
+
+  private updatePulseBeam(dt: number): void {
+    const weapon = this.pulseBeamWeapon();
+    if (!weapon || this.mode !== 'play') { this.pulseBeam = null; return; }
+    const heading = this.playerFacing + Math.PI / 2;
+    const dirX = Math.sin(heading), dirY = -Math.cos(heading);
+    const x1 = this.player.x + dirX * 24, y1 = this.player.y + dirY * 24;
+    const BEAM_HALF = 12, MELT_DPS = 90;
+    const bossDps = weapon.damage * weapon.shots.length / weapon.fireRate * 0.5;
+    const candidates: Array<{ t: number; hit: () => void }> = [];
+    const consider = (cx: number, cy: number, radius: number, hit: () => void): void => {
+      const rx = cx - x1, ry = cy - y1;
+      const t = rx * dirX + ry * dirY;
+      if (t <= 0) return;
+      const px = rx - dirX * t, py = ry - dirY * t;
+      if (Math.hypot(px, py) > BEAM_HALF + radius) return;
+      candidates.push({ t, hit });
+    };
+    for (const drone of this.drones) {
+      if ((drone.hp ?? 0) <= 0) continue;
+      consider(drone.x, drone.y, drone.w * 0.34, () => {
+        drone.lastHitByWingman = false;
+        drone.hp = (drone.hp ?? 1) - MELT_DPS * dt;
+        if ((drone.hp ?? 0) <= 0) this.registerKill(drone);
+      });
+    }
+    for (const hazard of this.hazards) {
+      if ((hazard.hp ?? 0) <= 0 || friendlyGround(hazard)) continue;
+      consider(hazard.x, hazard.y, hazard.w * 0.39, () => { this.damageGround(hazard, MELT_DPS * dt); });
+    }
+    if (this.boss?.state === 'fight') {
+      const boss = this.boss;
+      consider(boss.x, boss.y, boss.w * 0.42, () => { if (!this.bossShielded()) this.damageBoss(bossDps * dt); });
+    }
+    if (this.warship?.state === 'fight') {
+      for (const system of this.warshipDirector.targetableSystems) {
+        const rect = this.warshipSystemBox(system);
+        consider(rect.x + rect.w / 2, rect.y + rect.h / 2, Math.hypot(rect.w, rect.h) * 0.35, () => { this.damageWarshipSystem(system, bossDps * dt); });
+      }
+    }
+    candidates.sort((a, b) => a.t - b.t);
+    const winner = candidates[0] as { t: number; hit: () => void } | undefined;
+    const reach = winner ? winner.t : 1400;
+    this.pulseBeam = { x1, y1, x2: x1 + dirX * reach, y2: y1 + dirY * reach, hit: winner !== undefined };
+    if (winner) {
+      // One target takes the beam — the first thing in the column.
+      winner.hit();
+      this.beamSparkClock -= dt;
+      if (this.beamSparkClock <= 0) { this.ring(this.pulseBeam.x2, this.pulseBeam.y2); this.beamSparkClock = 0.06; }
+    }
+  }
+
   private updateBolts(dt: number): void {
+    this.updatePulseBeam(dt);
     this.boltClock -= dt;
-    if (this.boltClock <= 0) {
+    if (this.boltClock <= 0 && !this.pulseBeamWeapon()) {
       const weapon = this.currentWeapon();
       const profile=this.fighterReady?this.campaignArmory?.weapon:undefined;
       const projectile = this.projectileDef(weapon.projectileKey);
@@ -4037,6 +4107,7 @@ export class Game2A {
     if(this.cloudDescent!==null){
       for (const drone of this.drones) this.drawDrone(drone);
       for (const bolt of this.bolts) this.drawBolt(bolt);
+      this.drawPulseBeam();
       this.drawWeaponEffects();
       for (const seeker of this.seekers) this.drawSeeker(seeker);
       for (const shot of this.hostileShots) this.drawHostileShot(shot);
@@ -4066,6 +4137,7 @@ export class Game2A {
     if (this.boss?.state === 'fight' && this.bossShielded()) this.drawBossShield(this.boss);
     if (this.warship) this.drawRegulatoryWarship();
     for (const bolt of this.bolts) this.drawBolt(bolt);
+    this.drawPulseBeam();
     this.drawWeaponEffects();
     for (const seeker of this.seekers) this.drawSeeker(seeker);
     for (const shot of this.hostileShots) this.drawHostileShot(shot);
@@ -4216,6 +4288,21 @@ export class Game2A {
     const def = this.playerDef();
     const wb = this.wingman.body;
     const size = Math.max(def.draw.w, def.draw.h);
+    // Overdrive aura while he is decoupled (round 14): a pulsing
+    // ring so the break-away reads as a state, not just a path.
+    if (this.wingman.mode === 'strafe') {
+      const pulse = 0.72 + Math.sin(performance.now() / 90) * 0.14;
+      this.ctx.save();
+      this.ctx.strokeStyle = '#00ff00';
+      this.ctx.shadowColor = '#00ff00';
+      this.ctx.shadowBlur = 18;
+      this.ctx.globalAlpha = 0.85;
+      this.ctx.lineWidth = 2;
+      this.ctx.beginPath();
+      this.ctx.arc(wb.x, wb.y, size * pulse, 0, Math.PI * 2);
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
     this.drawRimGlow(wb.x, wb.y, size, '#00ff00');
     const drawn = this.drawFacing(def.sprite, wb.x, wb.y, def.draw.w, def.draw.h, -Math.PI / 2);
     if (!drawn) {
@@ -4399,6 +4486,33 @@ export class Game2A {
         1,
       );
     }
+  }
+
+  /** The solid lance beam: a glowing sheath with a bright core,
+   * drawn from the nose to whatever it is melting (or off the
+   * top of the world when the column is clear). */
+  private drawPulseBeam(): void {
+    const beam = this.pulseBeam;
+    if (!beam || this.mode !== 'play') return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.strokeStyle = '#00ff00';
+    ctx.shadowColor = '#00ff00';
+    ctx.shadowBlur = 16;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 7 + Math.random() * 1.5;
+    line(ctx, beam.x1, beam.y1, beam.x2, beam.y2);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#efffef';
+    ctx.lineWidth = 2.5;
+    line(ctx, beam.x1, beam.y1, beam.x2, beam.y2);
+    if (beam.hit) {
+      ctx.fillStyle = '#efffef';
+      ctx.beginPath();
+      ctx.arc(beam.x2, beam.y2, 5 + Math.random() * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   private drawWeaponEffects():void {

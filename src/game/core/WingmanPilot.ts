@@ -149,8 +149,13 @@ const BURST_SECONDS = 3.5;
  * often he leaves the wing entirely, dives on his target with a
  * hot gun, and forms back up. Long cooldown — a special, not a
  * habit — and never while his hull is thin. */
-const STRAFE_SECONDS = 2.8;
+const STRAFE_SECONDS = 4.5;
 const STRAFE_COOLDOWN = 42;
+/** The overdrive shot (round 14, Michael's ask): while he is
+ * decoupled his bolts hit three times as hard and punch through
+ * the column — several kills a break is the point of the move. */
+export const STRAFE_BOLT_DAMAGE = 3;
+export const STRAFE_BOLT_PIERCE = 8;
 const STRAFE_MIN_HULL = 0.55;
 /** How far off his formation anchor he may slide toward his
  *  target's column. He used to hold the anchor and fire only
@@ -182,10 +187,24 @@ const LINES = {
   strafe: [
     'Breaking off — watch this.',
     'Peeling off. Give me three seconds.',
+    'You fly straight. I will handle the rest.',
+    'Breaking formation — going loud.',
+    'Watch my lane. Actually — watch theirs disappear.',
+    'Off the wing. Clearing your road.',
+    'Give me the column. It is mine for a moment.',
+    'Decoupling. Try to keep up.',
+    'You hold the line. I will empty theirs.',
+    'Going hunting. Back before you miss me.',
+    'Full burn. Watch the sky change.',
+    'Their mistake was lining up. Breaking off.',
   ],
   strafeReturn: [
     'Forming back up.',
     'Back on your wing.',
+    'Told you. Forming up.',
+    'Column is clear. Resuming wing.',
+    'That is how it is done. Back on station.',
+    'Road is open. I am back.',
   ],
   boss: [
     'That flagship is my other body. No mercy either side — come and take it.',
@@ -411,7 +430,7 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
       // line promises. 1.5x rate since round 4 (double rate at
       // a 2.5 s span made the burst a duty cycle, not a moment);
       // Game2A fires the burst as a twin spread so it reads.
-      state.fireClock = WINGMAN_FIRE_RATE * (state.mode === 'strafe' ? 0.5 : state.burst > 0 ? 2 / 3 : 1);
+      state.fireClock = WINGMAN_FIRE_RATE * (state.mode === 'strafe' ? 0.22 : state.burst > 0 ? 2 / 3 : 1);
     } else {
       state.fireClock = Math.min(state.fireClock, 0.05);
     }

@@ -648,3 +648,32 @@ checkout — another lane had left the shared directory on
 voice-test-scratch (branched at round 8). The stray edits were
 discarded from that branch untouched (its commits are intact)
 and redone cleanly on muse/rck-wingman-boss at 81a7b91.
+
+## Entry 18 — 2026-11-30 (round 14: strafe overdrive + the solid beam, Michael's asks)
+
+Two playtest asks in one message. (1) The break-away: give RCK a lot of
+break-away dialogue so it is never the same, and make the break-away
+itself far more powerful — super for a minute, killing several of the
+main enemies before he stops. (2) The second weapon (PULSE LANCE):
+at full rapid it should stop pulsing and hold ONE solid beam that
+melts anything it touches — while the second weapon stays the lesser
+gun next to the first (LIQUIDITY BEAM).
+
+Built:
+- Strafe lines 2 -> 12, return lines 2 -> 6 (pickLine already avoids
+  immediate repeats; all 14 new lines voiced, Hades + CB, manifest 95).
+- Strafe: 2.8s -> 4.5s; fire interval x0.5 -> x0.22 of WINGMAN_FIRE_RATE;
+  bolts during strafe are twin, damage 3 (STRAFE_BOLT_DAMAGE), pierce 8
+  (STRAFE_BOLT_PIERCE) — a decoupled pass kills down the column.
+  Pulsing overdrive ring drawn around him while decoupled. Cooldown
+  (42s) and the 55% hull gate unchanged — a special, not a habit.
+- Solid beam: pulse family + laserPulse (rapid maxed) fires NO bolts.
+  updatePulseBeam projects the first target in the facing column
+  (drones, ground, boss, warship systems), melts regular targets at
+  90 DPS, and runs capital targets at half the lance's bolt DPS — the
+  beam is one narrow column while the first weapon spreads four lanes,
+  so the lance stays the second gun. Drawn as a green sheath + white
+  core with an impact flare; seekers keep flying alongside.
+- validate-fighter-armory updated to the new contract (beam replaces
+  bolt-frequency/cadence assertions for pulse at RAPID_CAP) plus a
+  melt test: a centered 60 HP drone dies to the beam alone in <1s.
