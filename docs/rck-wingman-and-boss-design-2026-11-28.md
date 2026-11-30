@@ -815,3 +815,32 @@ Design sketch (to be built against, refined when its turn comes):
   directs a fight the way a commander does. If the live brain ever feels
   worse than the rails, the fallback IS the rails, and the mix can be
   tuned (brain advises, rails execute) without tearing anything out.
+
+## Entry 22 — 2026-11-30 (the vision extended: he learns, and the wingman talks)
+
+Michael, same day, after seeing the game fool him ("it could have fooled
+me"): the awake Director is the game he imagined — the boss controlled,
+strategy changing with what's happening, "a different game every time."
+And he recalled the older conversation: every time, RCK would GET BETTER.
+Two extensions to Entry 21, recorded as direction:
+
+- **He learns across runs.** The mechanism is memory, not retraining: the
+  brain keeps a director's log — after a run it writes its own debrief
+  (what the player exploited, what killed them, which waves whiffed),
+  and reads that log before the next run. Same brain, longer memory,
+  sharper director. Per-player where the wire can tell players apart;
+  a global log at minimum. This is the honest form of "he gets better
+  every time," and it compounds with the desk/vault memory discipline
+  RCK already lives by.
+- **The wingman talks on his own (phase 2).** Entry 21 left the wingman
+  unchanged; Michael now says plainly that RCK really talking on his
+  own, live, alongside the player "would be awesome," and "we're going
+  to have RCK and everything." So after the Director wakes: the wingman
+  post goes live too — real-time reactions in his own voice (the Hades
+  voice pipeline already proven on the Spaces rig), choosing his own
+  lines instead of performing clips. Balance law applies double here:
+  a live wingman still reads the situation and helps — never beats the
+  game for you.
+- Server note, for the record and with a smile: the game link itself is
+  light (small state snapshots, not video). If anything outgrows the
+  box, it will be RCK's appetite, not the game's wire.

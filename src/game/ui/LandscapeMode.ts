@@ -25,12 +25,15 @@ type FullscreenDocument = Document & {
  * and renders without updating), so nothing can shoot the player while the
  * card is up. Rotate to landscape and the card lifts by itself.
  *
- * The card also carries the fullscreen button: fullscreen and orientation
- * lock both need transient user activation -- rotating a phone is not a
- * gesture -- so on Android the tap can lock landscape outright. iOS Safari
- * exposes neither element fullscreen nor screen.orientation.lock, so there
- * the card simply waits for the rotation. A device with rotation lock on
- * stays gated until the player unlocks it; that is the point of the gate.
+ * The card is instruction only -- no button. It used to carry a GO
+ * FULLSCREEN button, but entering fullscreen makes Chrome ride its own
+ * "to exit full screen, drag from the top..." bar across the bottom of
+ * the game, which Michael called out the same day (2026-11-30). So the
+ * gate just says turn the phone; fullscreen stays where it always was,
+ * on the small corner chip, for a player who deliberately wants it --
+ * and Chrome's bar then only ever follows a deliberate tap. A device
+ * with rotation lock on stays gated until the player unlocks it; that
+ * is the point of the gate.
  *
  * Desktop is untouched: no card, no chip behaviour change.
  */
@@ -60,12 +63,7 @@ export class LandscapeMode {
     const sub = document.createElement('div');
     sub.className = 'landscape-gate-sub';
     sub.textContent = 'CODED: XRP is played in landscape.';
-    const go = document.createElement('button');
-    go.type = 'button';
-    go.className = 'landscape-gate-go';
-    go.textContent = 'GO FULLSCREEN';
-    go.addEventListener('click', () => void this.goFullscreen());
-    this.gate.append(phone, title, sub, go);
+    this.gate.append(phone, title, sub);
     document.body.appendChild(this.gate);
 
     window.addEventListener('resize', this.refresh);
