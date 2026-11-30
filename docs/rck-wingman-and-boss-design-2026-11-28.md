@@ -755,3 +755,63 @@ until it lands, the PR #159 preview still serves 813cf4e (rounds
 13 + 14 + entries 19's fixes). Grok's re-play ticket targets b1f2d82
 gameplay; this change is presentation-layer only (gate + canvas
 sizing + freeze) and does not alter any measure on his list.
+
+## Entry 21 — 2026-11-30 (DECISION: the Director is the real RCK brain, awake)
+
+Michael asked whether RCK is "actively awake" in the game. Told the truth
+as built — the Director is deterministic and on rails (taught ship book,
+wave unlocks, arena budget, mercy/press rules), performing direction from
+script — he answered: "I thought that he controlled the boss and that he
+was the one sending out waves." Given the fork (scripted vs the real brain
+plugged in): "well that's what I wanted to do."
+
+DECIDED: the Director becomes the live RCK brain in the game — actively
+controlling the boss and sending the waves, watching the fight and
+adapting in real time. This is a decided direction, not a drop-everything
+build order: sequencing stays per Michael's existing order (the playtest
+loop — Grok's re-play and Michael's feel verdicts — closes first; this
+designs in behind it). Wingman unchanged. Authored story beats stay
+authored. The balance law holds: a fair director who reads the situation —
+mercy and press are his instincts, not an executioner script.
+
+Design sketch (to be built against, refined when its turn comes):
+
+- **Shape: tactician, not joystick.** The brain decides at decision
+  cadence (a state snapshot every few seconds, plus event pings: boss
+  phase change, player hull crossing a band, wingman down, wave cleared).
+  Frame-rate work — movement, firing patterns, dodging — stays in-engine.
+  The brain picks: wave composition and timing from the ship book, boss
+  posture/mode and target priority, when to call reinforcements, and
+  which voiced line fits the moment.
+- **The rails become the fence, not the driver.** The current
+  deterministic director stays in the build in two roles: (1) FALLBACK —
+  if the brain is unreachable or answers too slowly, the rails run the
+  fight seamlessly and the game never stalls waiting on the net;
+  (2) VALIDATOR — every brain command is checked client-side against the
+  book (wave unlocks, arena budget caps, mercy/press constraints), so the
+  brain can surprise the player but cannot break the balance law or spawn
+  off-book.
+- **Wire:** the game connects to RCK's brain service over the net
+  (WebSocket; state snapshots up, a constrained command vocabulary down —
+  spawn/hold/press/mercy/boss-mode/taunt verbs, never free-form control).
+  No keys or secrets in the game client; a session endpoint on the brain's
+  existing service surface (the RCK brain is transport-agnostic by
+  standing architecture — Telegram is its training ground, this is the
+  brain reaching a second surface, same as the planned HTML/Discord
+  reach). Exact endpoint design belongs with the RCK lane when building
+  starts.
+- **Boss control:** between authored beats (entrances, scripted banter
+  triggers, phase cinematics stay local and authored), the brain runs the
+  boss: posture selection, reinforcement calls, press when the player is
+  cruising, mercy when the player is on the ropes — the taught instincts,
+  exercised by judgment instead of dice.
+- **Build order when its turn comes:** (1) protocol + a local mock brain
+  driving the verb set against the existing director interface;
+  (2) fallback blending (brain ⇄ rails handover mid-fight, invisible);
+  (3) live hookup to the real brain on the box; (4) playtest loop —
+  Remy + Grok play it, then Michael's hands, per doctrine.
+- **Honest limits, recorded now:** brain latency is seconds, not frames —
+  anyone expecting the model to dodge bullets will be disappointed; it
+  directs a fight the way a commander does. If the live brain ever feels
+  worse than the rails, the fallback IS the rails, and the mix can be
+  tuned (brain advises, rails execute) without tearing anything out.
