@@ -4078,7 +4078,9 @@ export class Game2A {
     if (this.launchClock > 0) this.drawLaunchReveal();
     if (this.bossClearClock > 0) this.bossClearBanner();
     if (this.missionBannerClock > 0) this.drawMissionBanner();
-    if (this.dialogue.length > 0) this.drawDialogueBox();
+    // Voice only (round 13, Michael's call): dialogue is heard,
+    // never drawn — the caption strip blocked the view and the
+    // text cycled too fast to read at game speed anyway.
     if (!this.bombHintShown && this.bombHintClock > 0) this.drawBombHint();
     if (this.upgradeOffer.length > 0) this.drawUpgradeChoice();
     if (this.actGrade) this.drawActGrade();
@@ -4260,66 +4262,11 @@ export class Game2A {
    * where and how the staged line is drawn.
    */
   private drawDialogueBox(): void {
-    const entries = this.dialogue.filter((entry) => entry.clock > 0);
-    if (entries.length === 0) return;
-    // One voice at a time: the line that has held the stage
-    // longest speaks; the other stays staged behind it.
-    const entry = entries.reduce((a, b) => (b.age > a.age ? b : a));
-    const boss = entry.speaker === 'boss';
-    const hero = entry.speaker === 'xrpman';
-    const accent = boss ? '#ff3355' : hero ? '#ffd24a' : '#00ff00';
-    const ctx = this.ctx;
-    const boxW = Math.min(this.w - 16, 560);
-    const boxX = (this.w - boxW) / 2;
-    const padX = 12;
-    ctx.save();
-    ctx.font = '600 14px ui-sans-serif, system-ui';
-    const maxW = boxW - padX * 2;
-    const words = entry.text.split(' ');
-    const lines: string[] = [];
-    let line = '';
-    for (const word of words) {
-      const next = line ? `${line} ${word}` : word;
-      if (ctx.measureText(next).width > maxW && line) { lines.push(line); line = word; }
-      else line = next;
-    }
-    if (line) lines.push(line);
-    const shown = lines.slice(0, 3);
-    if (lines.length > 3) shown[2] = `${shown[2].replace(/[.…]*$/, '')}…`;
-    const lineH = 19;
-    const chipH = 16;
-    const boxH = 10 + chipH + 4 + shown.length * lineH + 8;
-    // Above the DOM touch row (BOMB / PULSE / LOG) on phones;
-    // near the floor on wide screens where there is no touch row.
-    const bottomOffset = this.w < 560 ? 168 : 20;
-    const boxY = this.h - bottomOffset - boxH;
-    ctx.fillStyle = 'rgba(2,10,5,0.92)';
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(boxX, boxY, boxW, boxH, 10);
-    ctx.fill();
-    ctx.stroke();
-    ctx.globalAlpha = Math.min(1, entry.clock / 0.6);
-    // Speaker chip: a filled tag, readable at a glance.
-    ctx.font = '800 10px ui-sans-serif, system-ui';
-    const label = boss ? 'RCK · BOSS' : hero ? 'XRPMAN' : 'RCK · WINGMAN';
-    const chipW = ctx.measureText(label).width + 14;
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    ctx.roundRect(boxX + padX, boxY + 10, chipW, chipH, 4);
-    ctx.fill();
-    ctx.fillStyle = '#021006';
-    ctx.textAlign = 'left';
-    ctx.fillText(label, boxX + padX + 7, boxY + 10 + 12);
-    ctx.font = '600 14px ui-sans-serif, system-ui';
-    ctx.fillStyle = boss ? '#ffd7de' : hero ? '#fff3d0' : '#e2ffee';
-    let y = boxY + 10 + chipH + 4;
-    for (const textLine of shown) {
-      ctx.fillText(textLine, boxX + padX, y + 14);
-      y += lineH;
-    }
-    ctx.restore();
+    // Retired in round 13: voice only. The staging machinery that
+    // fed this box (queues, holds, the voice emitter) is unchanged
+    // — lines are staged exactly as before, they are just heard
+    // instead of shown. Kept as a no-op so the render path's shape
+    // survives for any future subtitle toggle Michael asks for.
   }
 
   private drawPlayer(): void {

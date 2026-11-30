@@ -448,3 +448,7 @@ export function wingmanSavedLine(state: WingmanState): string {
 export function wingmanSaveBurst(state: WingmanState): void {
   state.burst = BURST_SECONDS;
 }
+
+/** Every wingman line, exported for the voice generator so the
+ * whole book gets a voice (round 13). */
+export const WINGMAN_LINES = LINES;

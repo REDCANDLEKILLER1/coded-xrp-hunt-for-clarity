@@ -621,3 +621,30 @@ Deploy note: rounds 10-11 (9e7dfe9) hit Vercel's team build rate
 limit — GitHub status "Vercel failure" with target
 ?upgradeToPro=build-rate-limit. Not a code failure; the preview
 redeploys when the limit clears or on the next push after it.
+
+## Entry 17 — 2026-11-29: round 13 — voice only, everything voiced
+
+Michael, playing round 12: the voice talked when the wingman
+broke away — but "he's not saying everything, and XRPMan isn't
+either", and "the captions are blocking view... too fast paced
+to read. Voice only I guess."
+
+- **Every line in the game now has a voice.** The manifest went
+  40 -> 79: the wingman's whole book (launch, cover, low-hull,
+  recovered, eject, boss-sighting, boss-down, saved — exported as
+  WINGMAN_LINES for the generator), every director line (boss-fight
+  entrance/half lines + all six strategy taunt pools, exported as
+  DIRECTOR_VOICE_LINES), and the six inline one-offs in Game2A
+  (chain milestones x3/x5/x8/x10, the momentum line, "Guns are
+  live"). If it can be staged, it has a clip.
+- **Captions retired.** drawDialogueBox is a no-op and the render
+  call is gone: dialogue is staged exactly as before (queues,
+  holds, priorities, the voice emitter) but only ever heard. The
+  function survives as a stub if Michael ever wants a subtitle
+  toggle back.
+
+Working-tree note: this round's first edits landed on the wrong
+checkout — another lane had left the shared directory on
+voice-test-scratch (branched at round 8). The stray edits were
+discarded from that branch untouched (its commits are intact)
+and redone cleanly on muse/rck-wingman-boss at 81a7b91.

@@ -417,3 +417,9 @@ export function directorDecide(
   settleSay(book[best].hull === 'heavy');
   return { key: best, cadence, strategy, say, count };
 }
+
+/** Every director line, exported for the voice generator (round 13). */
+export const DIRECTOR_VOICE_LINES: readonly string[] = [
+  ...BOSS_FIGHT_LINES, ...BOSS_FIGHT_HALF_LINES,
+  ...Object.values(TAUNTS).flat(),
+];
