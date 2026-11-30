@@ -713,3 +713,45 @@ Michael 2026-11-30 (his tap); his feel verdict on rounds 12–14 and
 Grok's verdict are the open gates. The third post (RCK as mothership
 computer / interior battles) stays parked until the playtest loop
 closes.
+
+## Entry 20 — 2026-11-30 (force landscape, no portrait — Michael's order)
+
+Ryan's iPhone again: in landscape the game squished into a short band,
+HUD elements crowding and overlapping. Michael's call, same message:
+force landscape, no portrait.
+
+- The squish: Game2A sized its canvas from innerWidth/innerHeight —
+  the LAYOUT viewport. On iPhone Safari innerHeight counts the area
+  under the toolbars, so the canvas rendered taller than the visible
+  area and the scene compressed into the visible strip. The canvas now
+  sizes from window.visualViewport (the actually-visible rect), with a
+  resize listener on the visual viewport as well as the window; the
+  w/h getters read the stored view dims. Fallback to innerWidth/Height
+  where visualViewport is absent (tests, older browsers).
+- The gate: LandscapeMode again builds a portrait gate — it carried
+  one once, removed when portrait play was allowed; Michael's order
+  restores it with no escape hatch. On a mobile-like device (coarse
+  pointer, small screen) held portrait, a full-screen card covers the
+  game: an animated phone glyph tipping sideways, TURN PHONE
+  SIDEWAYS, and a GO FULLSCREEN button wired to the existing
+  fullscreen + orientation-lock path (Android can lock; iOS just
+  waits for the rotation). No dismiss, no continue-anyway. Desktop is
+  never gated.
+- The freeze: while gated, LandscapeMode sets the
+  `__codedLandscapeGate` window flag (and a `landscape-gate-on`
+  class); Game2A.frame() checks it first and renders the frozen scene
+  without updating, so nothing can shoot the player through the card.
+- Contract: scripts/validate-mobile-landscape.mjs rewritten — it used
+  to BAN the gate strings; it now REQUIRES the gate, the freeze and
+  the visualViewport sizing, and keeps the tilt bans, the fullscreen
+  chip checks, the on-foot camera tokens and the diagnostics gating.
+  Full suite green, build clean. Commit 82d2912.
+
+Deployment note: 82d2912's Vercel build hit the team build rate limit
+again (GitHub status target upgradeToPro=build-rate-limit — not a
+code failure). A one-shot retry (coded-landscape-redeploy-retry) is
+set for 13:45 CT 2026-11-30 to push an empty commit and verify READY;
+until it lands, the PR #159 preview still serves 813cf4e (rounds
+13 + 14 + entries 19's fixes). Grok's re-play ticket targets b1f2d82
+gameplay; this change is presentation-layer only (gate + canvas
+sizing + freeze) and does not alter any measure on his list.
