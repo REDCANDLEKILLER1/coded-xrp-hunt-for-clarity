@@ -844,3 +844,35 @@ Two extensions to Entry 21, recorded as direction:
 - Server note, for the record and with a smile: the game link itself is
   light (small state snapshots, not video). If anything outgrows the
   box, it will be RCK's appetite, not the game's wire.
+
+## Entry 23 — 2026-11-30 (scale: hundreds of players — Michael's catch)
+
+Michael's question, same day: "if we have hundreds of people playing the
+game then it's not going to work out very well is it?" Correct — the live
+brain cannot sit in every game at once. Each live decision is a model
+call: seconds of latency and real cost, every few seconds, per fight.
+Hundreds of simultaneous live-directed fights would queue him into
+answering late, and late direction in a boss fight is wrong direction.
+A bigger server does not fix this; it is an architecture question, not
+a hardware one. The answer is tiers:
+
+- **Tier 0 — everyone, always:** the rails director runs the fight
+  locally, instantly, free — executing the CURRENT learned playbook
+  (Entry 22). The game still differs run to run and evolves as the
+  playbook does; it just isn't a live phone call with the brain.
+- **Tier 1 — the learning loop (where scale HELPS):** every run feeds
+  debrief data; the brain digests them in batches, off-peak and cheap,
+  and publishes playbook updates. Hundreds of players don't dilute him
+  here — they teach him faster. Every player's game gets better because
+  of every other player's runs.
+- **Tier 2 — live RCK (capped, an event):** a limited number of
+  concurrent live-directed sessions — boss fights, community nights,
+  scheduled "RCK is in the game tonight" events. When the tables are
+  full, players get Tier 0/1 and can be told plainly that RCK is at
+  other tables. Scarcity here is honest and even valuable: a live,
+  awake director is a seat at a table, not a utility.
+
+Design consequence for Entry 21's build order: the protocol must carry
+a MODE from day one (rails / live), and the playbook must be a versioned
+artifact the brain can publish without a game redeploy, so Tier 1 works
+before Tier 2 ever ships.
