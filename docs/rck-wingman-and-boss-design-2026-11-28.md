@@ -876,3 +876,42 @@ Design consequence for Entry 21's build order: the protocol must carry
 a MODE from day one (rails / live), and the playbook must be a versioned
 artifact the brain can publish without a game redeploy, so Tier 1 works
 before Tier 2 ever ships.
+
+## Entry 24 — 2026-11-30 (Michael's refinement: one call, sorted upfront; the balance doctrine)
+
+Michael re-designed Entry 21's wire on the spot, and his version is
+better. Recorded as the standing shape:
+
+- **One call at the beginning, not a stream.** He knows you're coming.
+  At the start of a run (or act), the game makes ONE call: RCK gets the
+  situation and sorts the whole defense upfront — wave composition,
+  order, timing — inside his permission (the book: unlocks + arena
+  budget, Entry 21's fence). Then the fight runs locally with no
+  further calls. Consequences: (1) cost collapses — one call per run,
+  not one every few seconds; (2) Entry 23's scale worry mostly
+  dissolves — hundreds of players means hundreds of single calls, which
+  the box and the budget can carry; continuous live direction (mid-fight
+  calls) is demoted to a Tier 2 event extra, boss fights only.
+- **He casts hordes; he does not puppeteer.** The enemy ships already
+  have their own local brains — they evade, maneuver, fight their
+  doctrines. RCK never steers them. He chooses WHAT comes, in what
+  mix, in what order: a commander preparing a field, not a hand in
+  every cockpit.
+- **Habits are allowed; counters are the game.** He may sort the same
+  beloved plan at everyone until somebody figures their way around it.
+  Then the debrief loop (Entry 22) shows him the counter, and the
+  playbook changes. His habits vs the community's counters is the
+  intended meta.
+- **The wingman gets briefed too.** The same one-call pattern can set
+  the wingman's posture for the run — target priorities, aggression —
+  so he gets a little smarter run over run without any live wire.
+- **THE BALANCE DOCTRINE (Michael, 2026-11-30, standing):** "We don't
+  want it so hard that you can't beat it, but we don't want it so easy
+  either... I don't want the main character to have a hull that just
+  never dies... I'd rather it be just barely making it through — like
+  it's possible to make it, but it's not easy." Tuning target for the
+  director (rails or awake): NARROW VICTORIES. A good fight ends with
+  the player alive at low hull, having earned it. No undying hull, no
+  impossible walls; press toward the edge, never past fairness. This
+  doctrine outranks difficulty-by-HP wherever they conflict, and it is
+  the standard Grok's re-play feel checks should be read against.
