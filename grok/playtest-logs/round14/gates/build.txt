@@ -1,0 +1,28 @@
+
+> coded-xrp-hunt-for-clarity@0.1.0 build
+> tsc && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 134 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                           0.81 kB │ gzip:   0.45 kB
+dist/assets/MeshRuntime-CEDybPb9.css     12.09 kB │ gzip:   3.23 kB
+dist/assets/index-luNfksRy.css           24.59 kB │ gzip:   5.95 kB
+dist/assets/SpaceRoutes-De-0HHtw.js       3.16 kB │ gzip:   1.40 kB │ map:     7.08 kB
+dist/assets/MarsExcavation-Ci4K8kbh.js    4.28 kB │ gzip:   1.86 kB │ map:     9.43 kB
+dist/assets/MarsRelief-DV8r_PL4.js        4.68 kB │ gzip:   1.99 kB │ map:     9.87 kB
+dist/assets/SpaceProgress-DcBzBBzU.js     4.86 kB │ gzip:   1.63 kB │ map:    12.89 kB
+dist/assets/FogMoon-CpBbPrSK.js           5.09 kB │ gzip:   2.30 kB │ map:    11.26 kB
+dist/assets/BoardingQuest-DuJXK5-h.js     8.36 kB │ gzip:   2.42 kB │ map:    20.99 kB
+dist/assets/BullionLanding-BRucaDhf.js   12.94 kB │ gzip:   4.98 kB │ map:    35.71 kB
+dist/assets/MeshRuntime-BD0HubrJ.js     324.47 kB │ gzip:  88.88 kB │ map:   961.55 kB
+dist/assets/index-BsVlXNFs.js           363.04 kB │ gzip: 108.09 kB │ map: 1,347.97 kB
+dist/assets/PlanetApproach-F6RJj6i0.js  587.65 kB │ gzip: 149.38 kB │ map: 2,909.18 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.71s

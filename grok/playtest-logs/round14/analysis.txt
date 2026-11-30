@@ -1,0 +1,482 @@
+######## an14 A2
+file out14-A2-campaign-cruise-1280x800/log.json samples 4901 last t 2453.01 act boarding grp null hung? false
+ACTS:
+   0.01 orbital_approach idx 1
+   192.57 fog_belt idx 2
+   474.59 regulatory_behemoth idx 3
+   573.02 ledger_city idx 4
+   1214.88 clarity_destroyer idx 5
+   1294.86 defense_grid idx 6
+   1918.58 gary_fog idx 7
+   2035.26 final_assault idx 8
+   2365.17 regulatory_warship idx 9
+   2444.76 boarding idx 10
+BOSS:
+   485.54 boss_start regulatory_behemoth
+   571.84 boss_end undefined
+   1225.94 boss_start clarity_destroyer
+   1293.87 boss_end undefined
+   1929.98 boss_start gary_fog
+   2034.25 boss_end undefined
+GRADES:
+   191.63 grade_show orbital_approach A 
+   192.57 grade_hide fog_belt  0.94
+   471.39 grade_show fog_belt A 
+   474.59 grade_hide regulatory_behemoth  3.2
+   571.84 grade_show regulatory_behemoth A 
+   573.02 grade_hide ledger_city  1.18
+   1211.66 grade_show ledger_city A 
+   1214.88 grade_hide clarity_destroyer  3.22
+   1293.87 grade_show clarity_destroyer A 
+   1294.86 grade_hide defense_grid  0.99
+   1915.37 grade_show defense_grid S 
+   1918.58 grade_hide gary_fog  3.21
+   2034.25 grade_show gary_fog A 
+   2035.26 grade_hide final_assault  1.01
+   2361.95 grade_show final_assault A 
+   2365.17 grade_hide regulatory_warship  3.22
+GROUPS (137):
+       0.0 orbital_approach      0                              dur 10.8 
+      10.8 orbital_approach      1 FIRST CONTACT                dur 0.9 
+      11.7 orbital_approach      2 BLOCKADE PAIR                dur 6.3 
+      17.9 orbital_approach      3 CENTER SCREEN                dur 8.5 
+      26.4 orbital_approach      4 WHALE SCOUT // FIRST CONTACT dur 2.1 
+      28.5 orbital_approach      5 ESCORTED WHALE               dur 2.5 
+      31.0 orbital_approach      6 CLARITY ASTEROID // FIRST CONTACT dur 11.9 
+      42.8 orbital_approach      7 ROCK CORRIDOR                dur 11.7 
+      54.5 orbital_approach      8 DRIFTING BLOCKADE            dur 1.9 
+      56.4 orbital_approach      9 INVASION LINE                dur 13.7 
+      70.1 orbital_approach     10 DRONE WEDGE                  dur 19.1 
+      89.2 orbital_approach     11 SECOND INVASION LINE         dur 20.0 
+     109.2 orbital_approach     12 ROCK AND SCREEN              dur 7.1 
+     116.3 orbital_approach     13 WHALE PAIR                   dur 15.8 
+     132.1 orbital_approach     14 ESCORTED WHALE PAIR          dur 21.7 
+     153.8 orbital_approach     15 DEBRIS FIELD                 dur 11.7 
+     165.5 orbital_approach     16 ROCK GAUNTLET                dur 11.8 
+     177.2 orbital_approach     17 ORBITAL SCREEN               dur 12.7 
+     189.9 orbital_approach     17                              dur 2.7 
+     192.6 fog_belt              1 FOG CONTACT                  dur 12.2 
+     204.7 fog_belt              2 FAST SCOUT // FIRST PASS     dur 6.6 
+     211.3 fog_belt              3 SCOUT ESCORT                 dur 14.8 
+     226.2 fog_belt              4 FOG WALL                     dur 16.2 
+     242.4 fog_belt              5 CROSSING RAID                dur 16.1 
+     258.5 fog_belt              6 RUG FIGHTER // FIRST CONTACT dur 5.9 
+     264.4 fog_belt              7 RUG PAIR                     dur 8.2 
+     272.7 fog_belt              8 RUG AND SCOUT                dur 7.1 
+     279.7 fog_belt              9 FOG AND ROCK                 dur 11.7 
+     291.4 fog_belt             10 SCOUT SWARM                  dur 10.1 
+     301.5 fog_belt             11 RAIDER AND RUG               dur 14.6 
+     316.1 fog_belt             12 WHALE IN THE FOG             dur 17.7 
+     333.8 fog_belt             13 RAIDER WEDGE                 dur 12.3 
+     346.1 fog_belt             14 RUG AND ROCK                 dur 11.8 
+     357.8 fog_belt             15 SCOUT INTERCEPT              dur 11.5 
+     369.4 fog_belt             16 DEEP FOG                     dur 17.7 
+     387.0 fog_belt             17 WHALE PAIR IN FOG            dur 18.0 
+     405.0 fog_belt             18 HEAVY DRIFT                  dur 12.6 
+     417.6 fog_belt             19 BELT PATROL                  dur 16.5 
+     434.1 fog_belt             20 LAST BELT SCREEN             dur 15.1 
+     449.2 fog_belt             21 ORBITAL GATE                 dur 19.8 
+     469.0 fog_belt             21                              dur 5.6 
+     474.6 regulatory_behemoth   0                              dur 98.4  <== LONG
+     573.0 ledger_city           0                              dur 47.1  <== LONG
+     620.1 ledger_city           1 ATMOSPHERIC ENTRY            dur 13.8 
+     633.9 ledger_city           2 GROUND FIRE // BASIC TURRET  dur 17.3 
+     651.2 ledger_city           3 TURRET PAIR                  dur 22.6 
+     673.8 ledger_city           4 HOSTILE CONTROL // BREAK THE RELAY dur 23.1 
+     696.9 ledger_city           5 CLARITY BEACON // FLY THROUGH TO REPAIR dur 13.8 
+     710.6 ledger_city           6 LINKED DEFENSES // RELAY FIRST dur 23.1 
+     733.7 ledger_city           7 CITY APPROACH                dur 17.9 
+     751.7 ledger_city           8 TURRET CROSSFIRE             dur 22.4 
+     774.1 ledger_city           9 FIRST CROSSFIRE              dur 22.4 
+     796.6 ledger_city          10 CANNON TOWER // FIRST CONTACT dur 19.8 
+     816.4 ledger_city          11 TOWER AND SCREEN             dur 22.6 
+     839.0 ledger_city          12 TOWER CROSSFIRE              dur 22.7 
+     861.7 ledger_city          13 RUG PATROL                   dur 13.3 
+     875.0 ledger_city          14 LOW PASS                     dur 22.6 
+     897.6 ledger_city          15 WHALE OVER THE CITY          dur 13.9 
+     911.5 ledger_city          16 RELAY CROSSFIRE              dur 40.1  <== LONG
+     951.6 ledger_city          17 ROOFTOP GUNS                 dur 7.3 
+     958.9 ledger_city          18 CITY SIEGE                   dur 23.0 
+     981.9 ledger_city          19 WHALE PAIR OVER DOWNTOWN     dur 20.3 
+    1002.2 ledger_city          20 SKYLINE GUNS                 dur 22.4 
+    1024.6 ledger_city          21 TOWER AND RUG                dur 22.8 
+    1047.4 ledger_city          22 SCOUT DIVE                   dur 6.7 
+    1054.1 ledger_city          23 ROOFTOP BATTERY              dur 22.8 
+    1076.9 ledger_city          24 DOWNTOWN CROSSFIRE           dur 23.3 
+    1100.3 ledger_city          25 CITY WHALES                  dur 17.5 
+    1117.8 ledger_city          26 STREET LEVEL                 dur 22.6 
+    1140.4 ledger_city          27 CITY GAUNTLET                dur 23.0 
+    1163.3 ledger_city          28 SKYLINE CROSSFIRE            dur 22.9 
+    1186.3 ledger_city          29 LEDGER CITY SCREEN           dur 22.8 
+    1209.1 ledger_city          29                              dur 5.8 
+    1214.9 clarity_destroyer     0                              dur 80.0  <== LONG
+    1294.9 defense_grid          1 MINE WARNING // FIRST CONTACT dur 23.4 
+    1318.2 defense_grid          2 MINE CORRIDOR                dur 16.0 
+    1334.3 defense_grid          3 CANNON TURRET // FIRST CONTACT dur 16.4 
+    1350.6 defense_grid          4 NAVIGATION JAMMER // DESTROY THE SOURCE dur 11.0 
+    1361.6 defense_grid          5 RESTORE THE GRID             dur 22.5 
+    1384.2 defense_grid          6 SCOUT CROSSFIRE              dur 12.8 
+    1397.0 defense_grid          7 LASER TOWER // FIRST CONTACT dur 18.3 
+    1415.3 defense_grid          8 LASER LANE                   dur 21.5 
+    1436.8 defense_grid          9 LASER AND MINES              dur 15.3 
+    1452.2 defense_grid         10 MISSILE SILO // FIRST CONTACT dur 7.2 
+    1459.3 defense_grid         11 SILO SCREEN                  dur 23.0 
+    1482.3 defense_grid         12 GRID PATROL                  dur 15.1 
+    1497.4 defense_grid         13 TRIPLE WHALE LINE            dur 17.1 
+    1514.5 defense_grid         14 JAMMED BATTERY               dur 22.8 
+    1537.3 defense_grid         15 CROSSFIRE GRID               dur 23.0 
+    1560.2 defense_grid         16 MINEFIELD RUN                dur 22.5 
+    1582.7 defense_grid         17 JAMMER CROSSFIRE             dur 23.6 
+    1606.3 defense_grid         18 HEAVY LINE                   dur 23.0 
+    1629.3 defense_grid         19 FULL GRID                    dur 22.7 
+    1652.1 defense_grid         20 DEEP SATURATION              dur 23.2 
+    1675.2 defense_grid         21 GRID COMMAND                 dur 23.1 
+    1698.4 defense_grid         22 LASER CROSSFIRE              dur 24.3 
+    1722.7 defense_grid         23 SILO AND MINES               dur 10.5 
+    1733.2 defense_grid         24 RUG WING                     dur 5.6 
+    1738.8 defense_grid         25 BATTERY CROSSFIRE            dur 23.2 
+    1761.9 defense_grid         26 BATTERY ROW                  dur 23.1 
+    1785.0 defense_grid         27 WHALE ESCORT                 dur 17.5 
+    1802.5 defense_grid         28 GRID GAUNTLET                dur 23.2 
+    1825.7 defense_grid         29 SATURATION                   dur 23.3 
+    1849.1 defense_grid         30 DEEP GRID                    dur 23.6 
+    1872.6 defense_grid         31 GRID SIEGE                   dur 17.3 
+    1889.9 defense_grid         32 DEFENSE GRID CORE            dur 23.2 
+    1913.1 defense_grid         32                              dur 5.5 
+    1918.6 gary_fog              0                              dur 116.7  <== LONG
+    2035.3 final_assault         0                              dur 3.2 
+    2038.5 final_assault         1 FORTRESS APPROACH            dur 10.0 
+    2048.5 final_assault         2 PLASMA TURRET // FIRST CONTACT dur 12.6 
+    2061.2 final_assault         3 PLASMA SCREEN                dur 13.7 
+    2074.9 final_assault         4 CANNON SCREEN                dur 14.1 
+    2089.0 final_assault         5 MINE + SCOUT PRESSURE        dur 8.2 
+    2097.2 final_assault         6 HEAVY ESCORT                 dur 18.3 
+    2115.5 final_assault         7 DOUBLE HEAVY ESCORT          dur 7.1 
+    2122.6 final_assault         8 OUTPOST GUNS                 dur 14.2 
+    2136.8 final_assault         9 SILO BATTERY                 dur 10.5 
+    2147.3 final_assault        10 GAUNTLET                     dur 13.8 
+    2161.1 final_assault        11 WALL OF FIRE                 dur 14.2 
+    2175.3 final_assault        12 ELITE WHALE WING             dur 18.8 
+    2194.0 final_assault        13 ELITE PATROL                 dur 12.8 
+    2206.8 final_assault        14 CAPITAL SHIP ESCORT          dur 13.8 
+    2220.6 final_assault        15 LAST SCREEN                  dur 14.4 
+    2235.0 final_assault        16 CAPITAL CROSSFIRE            dur 13.8 
+    2248.8 final_assault        17 PLASMA CROSSFIRE             dur 14.3 
+    2263.1 final_assault        18 OUTPOST PATROL               dur 6.3 
+    2269.4 final_assault        19 SILO GAUNTLET                dur 13.8 
+    2283.3 final_assault        20 LASER WALL                   dur 14.3 
+    2297.5 final_assault        21 HEAVY WING                   dur 3.8 
+    2301.4 final_assault        22 FORTRESS GAUNTLET            dur 14.7 
+    2316.0 final_assault        23 FORTRESS BATTERY             dur 14.4 
+    2330.4 final_assault        24 LAST BATTERY                 dur 13.9 
+    2344.3 final_assault        25 CAPITAL SHIP GATE            dur 14.9 
+    2359.3 final_assault        25                              dur 5.9 
+    2365.2 regulatory_warship    0                              dur 79.6  <== LONG
+    2444.8 boarding              0                              dur 8.3 
+FREEZE events 6 errors 0
+######## an14 N
+file out14-N-campaign-cruise-1280x800/log.json samples 2002 last t 1000.5 act ledger_city grp HOSTILE CONTROL // BREAK THE RELAY hung? false
+ACTS:
+   0.01 orbital_approach idx 1
+   231.18 fog_belt idx 2
+   750.85 regulatory_behemoth idx 3
+   837.66 ledger_city idx 4
+BOSS:
+   761.93 boss_start regulatory_behemoth
+   836.76 boss_end undefined
+GRADES:
+   230.33 grade_show orbital_approach B 
+   231.18 grade_hide fog_belt  0.85
+   747.63 grade_show fog_belt B 
+   750.85 grade_hide regulatory_behemoth  3.22
+   836.76 grade_show regulatory_behemoth B 
+   837.66 grade_hide ledger_city  0.9
+GROUPS (74):
+       0.0 orbital_approach      0                              dur 10.7 
+      10.7 orbital_approach      1 FIRST CONTACT                dur 0.9 
+      11.6 orbital_approach      2 BLOCKADE PAIR                dur 9.4 
+      21.1 orbital_approach      3 CENTER SCREEN                dur 13.7 
+      34.8 orbital_approach      4 WHALE SCOUT // FIRST CONTACT dur 10.1 
+      44.9 orbital_approach      5 ESCORTED WHALE               dur 13.1 
+      58.0 orbital_approach      6 CLARITY ASTEROID // FIRST CONTACT dur 11.9 
+      69.9 orbital_approach      7 ROCK CORRIDOR                dur 9.9 
+      79.8 orbital_approach      8 DRIFTING BLOCKADE            dur 11.7 
+      91.5 orbital_approach      9 INVASION LINE                dur 13.6 
+     105.1 orbital_approach     10 DRONE WEDGE                  dur 19.0 
+     124.0 orbital_approach     11 SECOND INVASION LINE         dur 15.1 
+     139.1 orbital_approach     12 ROCK AND SCREEN              dur 11.7 
+     150.8 orbital_approach     13 WHALE PAIR                   dur 17.4 
+     168.3 orbital_approach     14 ESCORTED WHALE PAIR          dur 18.9 
+     187.2 orbital_approach     15 DEBRIS FIELD                 dur 7.0 
+     194.2 orbital_approach     16 ROCK GAUNTLET                dur 11.8 
+     205.9 orbital_approach     17 ORBITAL SCREEN               dur 21.1 
+     227.0 orbital_approach     17                              dur 4.2 
+     231.2 fog_belt              1 FOG CONTACT                  dur 7.9 
+     239.1 fog_belt              2 FAST SCOUT // FIRST PASS     dur 4.0 
+     243.1 fog_belt              3 SCOUT ESCORT                 dur 6.9 
+     250.1 fog_belt              1 FOG CONTACT                  dur 13.0 
+     263.1 fog_belt              2 FAST SCOUT // FIRST PASS     dur 3.4 
+     266.5 fog_belt              3 SCOUT ESCORT                 dur 12.6 
+     279.1 fog_belt              4 FOG WALL                     dur 10.7 
+     289.8 fog_belt              5 CROSSING RAID                dur 12.7 
+     302.5 fog_belt              6 RUG FIGHTER // FIRST CONTACT dur 5.6 
+     308.1 fog_belt              7 RUG PAIR                     dur 6.8 
+     314.9 fog_belt              8 RUG AND SCOUT                dur 9.0 
+     324.0 fog_belt              9 FOG AND ROCK                 dur 14.1 
+     338.1 fog_belt             10 SCOUT SWARM                  dur 16.2 
+     354.2 fog_belt             11 RAIDER AND RUG               dur 8.9 
+     363.1 fog_belt             12 WHALE IN THE FOG             dur 13.3 
+     376.4 fog_belt             13 RAIDER WEDGE                 dur 15.5 
+     391.8 fog_belt             14 RUG AND ROCK                 dur 4.4 
+     396.2 fog_belt             15 SCOUT INTERCEPT              dur 18.5 
+     414.7 fog_belt             16 DEEP FOG                     dur 13.1 
+     427.8 fog_belt             17 WHALE PAIR IN FOG            dur 17.8 
+     445.6 fog_belt             18 HEAVY DRIFT                  dur 17.1 
+     462.7 fog_belt             19 BELT PATROL                  dur 15.1 
+     477.7 fog_belt             20 LAST BELT SCREEN             dur 6.8 
+     484.6 fog_belt              1 FOG CONTACT                  dur 13.8 
+     498.3 fog_belt              2 FAST SCOUT // FIRST PASS     dur 5.3 
+     503.6 fog_belt              3 SCOUT ESCORT                 dur 12.7 
+     516.3 fog_belt              4 FOG WALL                     dur 17.2 
+     533.4 fog_belt              5 CROSSING RAID                dur 10.4 
+     543.8 fog_belt              6 RUG FIGHTER // FIRST CONTACT dur 5.4 
+     549.2 fog_belt              7 RUG PAIR                     dur 7.3 
+     556.5 fog_belt              8 RUG AND SCOUT                dur 7.1 
+     563.6 fog_belt              9 FOG AND ROCK                 dur 6.5 
+     570.1 fog_belt             10 SCOUT SWARM                  dur 5.1 
+     575.2 fog_belt             11 RAIDER AND RUG               dur 15.1 
+     590.3 fog_belt             12 WHALE IN THE FOG             dur 18.6 
+     608.9 fog_belt             13 RAIDER WEDGE                 dur 10.2 
+     619.1 fog_belt             14 RUG AND ROCK                 dur 11.7 
+     630.8 fog_belt             15 SCOUT INTERCEPT              dur 18.3 
+     649.1 fog_belt             16 DEEP FOG                     dur 16.6 
+     665.7 fog_belt             17 WHALE PAIR IN FOG            dur 15.1 
+     680.8 fog_belt             18 HEAVY DRIFT                  dur 15.8 
+     696.6 fog_belt             19 BELT PATROL                  dur 14.3 
+     710.9 fog_belt             20 LAST BELT SCREEN             dur 18.3 
+     729.2 fog_belt             21 ORBITAL GATE                 dur 15.5 
+     744.8 fog_belt             21                              dur 6.1 
+     750.9 regulatory_behemoth   0                              dur 86.8  <== LONG
+     837.7 ledger_city           0                              dur 14.6 
+     852.2 ledger_city           1 ATMOSPHERIC ENTRY            dur 15.8 
+     868.0 ledger_city           2 GROUND FIRE // BASIC TURRET  dur 22.6 
+     890.6 ledger_city           3 TURRET PAIR                  dur 22.5 
+     913.2 ledger_city           4 HOSTILE CONTROL // BREAK THE RELAY dur 7.6 
+     920.8 ledger_city           1 ATMOSPHERIC ENTRY            dur 15.2 
+     935.9 ledger_city           2 GROUND FIRE // BASIC TURRET  dur 22.5 
+     958.5 ledger_city           3 TURRET PAIR                  dur 22.5 
+     980.9 ledger_city           4 HOSTILE CONTROL // BREAK THE RELAY dur 19.6 
+FREEZE events 3 errors 0
+######## an14 LC
+file out14-LC-campaign-cruise-1280x800/log.json samples 1201 last t 600 act clarity_destroyer grp null hung? false
+ACTS:
+   0.01 ledger_city idx 4
+   545.44 clarity_destroyer idx 5
+BOSS:
+   556.27 boss_start clarity_destroyer
+GRADES:
+   544.58 grade_show ledger_city A 
+   545.44 grade_hide clarity_destroyer  0.86
+GROUPS (31):
+       0.0 ledger_city           1 ATMOSPHERIC ENTRY            dur 18.1 
+      18.1 ledger_city           2 GROUND FIRE // BASIC TURRET  dur 2.9 
+      21.1 ledger_city           3 TURRET PAIR                  dur 10.5 
+      31.6 ledger_city           4 HOSTILE CONTROL // BREAK THE RELAY dur 23.7 
+      55.3 ledger_city           5 CLARITY BEACON // FLY THROUGH TO REPAIR dur 13.8 
+      69.1 ledger_city           6 LINKED DEFENSES // RELAY FIRST dur 17.0 
+      86.1 ledger_city           7 CITY APPROACH                dur 12.6 
+      98.7 ledger_city           8 TURRET CROSSFIRE             dur 16.3 
+     115.0 ledger_city           9 FIRST CROSSFIRE              dur 22.6 
+     137.6 ledger_city          10 CANNON TOWER // FIRST CONTACT dur 22.8 
+     160.4 ledger_city          11 TOWER AND SCREEN             dur 20.4 
+     180.8 ledger_city          12 TOWER CROSSFIRE              dur 22.6 
+     203.4 ledger_city          13 RUG PATROL                   dur 16.5 
+     219.9 ledger_city          14 LOW PASS                     dur 22.6 
+     242.5 ledger_city          15 WHALE OVER THE CITY          dur 12.5 
+     255.0 ledger_city          16 RELAY CROSSFIRE              dur 23.0 
+     278.0 ledger_city          17 ROOFTOP GUNS                 dur 19.8 
+     297.8 ledger_city          18 CITY SIEGE                   dur 22.7 
+     320.5 ledger_city          19 WHALE PAIR OVER DOWNTOWN     dur 16.7 
+     337.2 ledger_city          20 SKYLINE GUNS                 dur 12.9 
+     350.1 ledger_city          21 TOWER AND RUG                dur 19.1 
+     369.2 ledger_city          22 SCOUT DIVE                   dur 17.3 
+     386.5 ledger_city          23 ROOFTOP BATTERY              dur 22.7 
+     409.2 ledger_city          24 DOWNTOWN CROSSFIRE           dur 23.7 
+     432.9 ledger_city          25 CITY WHALES                  dur 20.0 
+     452.9 ledger_city          26 STREET LEVEL                 dur 22.4 
+     475.3 ledger_city          27 CITY GAUNTLET                dur 22.5 
+     497.8 ledger_city          28 SKYLINE CROSSFIRE            dur 22.7 
+     520.5 ledger_city          29 LEDGER CITY SCREEN           dur 22.6 
+     543.1 ledger_city          29                              dur 2.4 
+     545.4 clarity_destroyer     0                              dur 54.6  <== LONG
+FREEZE events 0 errors 0
+######## an14 NLC
+file out14-NLC-campaign-cruise-1280x800/log.json samples 1401 last t 700 act orbital_approach grp DRONE WEDGE hung? false
+ACTS:
+   0.01 ledger_city idx 4
+   272.63 orbital_approach idx 1
+BOSS:
+GRADES:
+GROUPS (52):
+       0.0 ledger_city           1 ATMOSPHERIC ENTRY            dur 17.3 
+      17.3 ledger_city           2 GROUND FIRE // BASIC TURRET  dur 14.6 
+      32.0 ledger_city           3 TURRET PAIR                  dur 23.1 
+      55.1 ledger_city           4 HOSTILE CONTROL // BREAK THE RELAY dur 3.9 
+      58.9 ledger_city           5 CLARITY BEACON // FLY THROUGH TO REPAIR dur 13.8 
+      72.7 ledger_city           6 LINKED DEFENSES // RELAY FIRST dur 8.7 
+      81.4 ledger_city           7 CITY APPROACH                dur 17.6 
+      98.9 ledger_city           8 TURRET CROSSFIRE             dur 13.2 
+     112.2 ledger_city           9 FIRST CROSSFIRE              dur 16.7 
+     128.9 ledger_city          10 CANNON TOWER // FIRST CONTACT dur 3.0 
+     131.9 ledger_city          11 TOWER AND SCREEN             dur 19.5 
+     151.4 ledger_city          12 TOWER CROSSFIRE              dur 22.8 
+     174.2 ledger_city          13 RUG PATROL                   dur 13.6 
+     187.8 ledger_city          14 LOW PASS                     dur 23.2 
+     211.0 ledger_city          15 WHALE OVER THE CITY          dur 18.6 
+     229.6 ledger_city          16 RELAY CROSSFIRE              dur 17.3 
+     246.9 ledger_city          17 ROOFTOP GUNS                 dur 22.4 
+     269.3 ledger_city          18 CITY SIEGE                   dur 3.4 
+     272.6 orbital_approach      0                              dur 10.4 
+     283.0 orbital_approach      1 FIRST CONTACT                dur 16.3 
+     299.4 orbital_approach      2 BLOCKADE PAIR                dur 8.1 
+     307.4 orbital_approach      3 CENTER SCREEN                dur 17.7 
+     325.1 orbital_approach      4 WHALE SCOUT // FIRST CONTACT dur 7.9 
+     333.0 orbital_approach      5 ESCORTED WHALE               dur 20.2 
+     353.1 orbital_approach      6 CLARITY ASTEROID // FIRST CONTACT dur 11.9 
+     365.0 orbital_approach      7 ROCK CORRIDOR                dur 8.9 
+     373.9 orbital_approach      8 DRIFTING BLOCKADE            dur 11.7 
+     385.6 orbital_approach      9 INVASION LINE                dur 8.4 
+     394.1 orbital_approach     10 DRONE WEDGE                  dur 20.3 
+     414.4 orbital_approach     11 SECOND INVASION LINE         dur 16.5 
+     430.9 orbital_approach     12 ROCK AND SCREEN              dur 15.4 
+     446.3 orbital_approach     13 WHALE PAIR                   dur 12.1 
+     458.4 orbital_approach     14 ESCORTED WHALE PAIR          dur 21.0 
+     479.4 orbital_approach     15 DEBRIS FIELD                 dur 11.8 
+     491.2 orbital_approach     16 ROCK GAUNTLET                dur 12.9 
+     504.1 orbital_approach      0                              dur 10.4 
+     514.6 orbital_approach      1 FIRST CONTACT                dur 2.9 
+     517.4 orbital_approach      2 BLOCKADE PAIR                dur 6.8 
+     524.2 orbital_approach      3 CENTER SCREEN                dur 10.8 
+     535.0 orbital_approach      4 WHALE SCOUT // FIRST CONTACT dur 8.4 
+     543.4 orbital_approach      5 ESCORTED WHALE               dur 18.0 
+     561.5 orbital_approach      0                              dur 10.4 
+     571.9 orbital_approach      1 FIRST CONTACT                dur 10.6 
+     582.4 orbital_approach      2 BLOCKADE PAIR                dur 7.6 
+     590.0 orbital_approach      3 CENTER SCREEN                dur 13.6 
+     603.6 orbital_approach      4 WHALE SCOUT // FIRST CONTACT dur 16.9 
+     620.5 orbital_approach      5 ESCORTED WHALE               dur 17.1 
+     637.6 orbital_approach      6 CLARITY ASTEROID // FIRST CONTACT dur 11.8 
+     649.4 orbital_approach      7 ROCK CORRIDOR                dur 11.6 
+     661.1 orbital_approach      8 DRIFTING BLOCKADE            dur 11.7 
+     672.8 orbital_approach      9 INVASION LINE                dur 12.4 
+     685.1 orbital_approach     10 DRONE WEDGE                  dur 14.9 
+FREEZE events 3 errors 0
+######## an14b
+== out14-A2-campaign-cruise-1280x800/log.json T 2453.01 keys events,samples,dialogue,shots,cfg,kills,requests,breaks,wmBolts,bursts,hits,kills14,beacons,groups,strafe,state,graceHostile,offerAt,_s,spawns,console,net,V
+ event types {"mode":1,"act":10,"strategy":612,"dom_click":17,"FREEZE":6,"wingman":2641,"line":729,"recall":73,"whale":97,"milestone":53,"first_hostile_shot":1,"bomb":13,"levelup":17,"picked":17,"grade_show":8,"grade_hide":8,"wave":9,"boss_start":3,"boss_end":3,"gloat":9,"payoff_start":1,"payoff_end":1}
+ damagePlayer calls 293 per min 7.17 that cost hull/shield 0 hull lost 0.00 per min 0.00 shield lost 0.00 iframe-blocked 293
+ hits by act {"orbital_approach":{"calls":8,"hull":0},"fog_belt":{"calls":18,"hull":0},"regulatory_behemoth":{"calls":6,"hull":0},"ledger_city":{"calls":82,"hull":0},"clarity_destroyer":{"calls":10,"hull":0},"defense_grid":{"calls":118,"hull":0},"gary_fog":{"calls":13,"hull":0},"final_assault":{"calls":27,"hull":0},"regulatory_warship":{"calls":11,"hull":0}}
+ beacons [{"t":698.22,"ev":"spawn","hp":3,"max":3,"x":640,"y":-41},{"t":719.68,"ev":"gone","hp":3,"y":860,"px":913,"hx":640}]
+  ev 2.03 FREEZE play hp 3 {"t":2.03,"type":"FREEZE","wave":2,"score":0,"mode":"play","hp":3,"launch":8.716800000000008,"shot":true}
+  ev 473.41 FREEZE play hp 3 {"t":473.41,"type":"FREEZE","wave":3,"score":20980,"mode":"play","hp":3,"launch":0,"shot":true}
+  ev 575.04 FREEZE play hp 3 {"t":575.04,"type":"FREEZE","wave":5,"score":26425,"mode":"play","hp":3,"launch":0,"shot":true}
+  ev 1213.68 FREEZE play hp 3 {"t":1213.68,"type":"FREEZE","wave":5,"score":73685,"mode":"play","hp":3,"launch":0,"shot":true}
+  ev 1917.38 FREEZE play hp 3 {"t":1917.38,"type":"FREEZE","wave":7,"score":246415,"mode":"play","hp":3,"launch":0,"shot":true}
+  ev 2363.96 FREEZE play hp 3 {"t":2363.96,"type":"FREEZE","wave":9,"score":301020,"mode":"play","hp":3,"launch":0,"shot":true}
+ errors [] console [{"t":1796065821284,"type":"debug","text":"[vite] connecting..."},{"t":1796065821286,"type":"debug","text":"[vite] connected."},{"t":1796065821663,"type":"info","text":"[CODED assets] {total: 107, loaded: 107, missing: 0, error: 0}"}]
+== out14-N-campaign-cruise-1280x800/log.json T 1000.5 keys events,samples,dialogue,shots,cfg,kills,requests,breaks,wmBolts,bursts,hits,kills14,beacons,groups,strafe,state,graceHostile,offerAt,_s,spawns,console,net,V
+ event types {"mode":9,"act":4,"strategy":202,"dom_click":9,"FREEZE":3,"wingman":966,"line":240,"recall":52,"first_hostile_shot":1,"milestone":5,"whale":37,"levelup":4,"picked":4,"bomb":8,"grade_show":3,"grade_hide":3,"wave":3,"run_grade":4,"restart_pressed":4,"boss_start":1,"boss_end":1,"gloat":1}
+ damagePlayer calls 70 per min 4.20 that cost hull/shield 63 hull lost 12.00 per min 0.72 shield lost 51.00 iframe-blocked 7
+ hits by act {"orbital_approach":{"calls":7,"hull":1},"fog_belt":{"calls":39,"hull":5},"regulatory_behemoth":{"calls":7,"hull":0},"ledger_city":{"calls":17,"hull":6}}
+ beacons []
+  ev 2.03 FREEZE play hp 3 {"t":2.03,"type":"FREEZE","wave":2,"score":0,"mode":"play","hp":3,"launch":8.700100000000017,"shot":true}
+  ev 250.06 restart_pressed results hp 0 {"t":250.06,"type":"restart_pressed","wave":3,"score":11260,"mode":"results","hp":0}
+  ev 484.55 restart_pressed results hp 0 {"t":484.55,"type":"restart_pressed","wave":3,"score":23680,"mode":"results","hp":0}
+  ev 749.65 FREEZE play hp 3 {"t":749.65,"type":"FREEZE","wave":3,"score":21660,"mode":"play","hp":3,"launch":0,"shot":true}
+  ev 839.68 FREEZE play hp 3 {"t":839.68,"type":"FREEZE","wave":5,"score":26105,"mode":"play","hp":3,"launch":0,"shot":true}
+  ev 852.22 restart_pressed results hp 0 {"t":852.22,"type":"restart_pressed","wave":5,"score":26105,"mode":"results","hp":0}
+  ev 920.79 restart_pressed results hp 0 {"t":920.79,"type":"restart_pressed","wave":5,"score":27995,"mode":"results","hp":0}
+ errors [] console [{"t":1796066460979,"type":"debug","text":"[vite] connecting..."},{"t":1796066460980,"type":"debug","text":"[vite] connected."},{"t":1796066461355,"type":"info","text":"[CODED assets] {total: 107, loaded: 107, missing: 0, error: 0}"}]
+== out14-NLC-campaign-cruise-1280x800/log.json T 700 keys events,samples,dialogue,shots,cfg,kills,requests,breaks,wmBolts,bursts,hits,kills14,beacons,groups,strafe,state,graceHostile,offerAt,_s,spawns,console,net,V
+ event types {"mode":7,"act":2,"wave":2,"strategy":132,"dom_click":8,"wingman":620,"whale":20,"line":167,"recall":29,"milestone":6,"first_hostile_shot":1,"bomb":7,"levelup":4,"picked":4,"run_grade":3,"restart_pressed":3,"FREEZE":3}
+ damagePlayer calls 38 per min 3.26 that cost hull/shield 36 hull lost 10.00 per min 0.86 shield lost 27.00 iframe-blocked 2
+ hits by act {"ledger_city":{"calls":18,"hull":3},"orbital_approach":{"calls":20,"hull":7}}
+ beacons [{"t":58.94,"ev":"spawn","hp":2,"max":3,"x":640,"y":59},{"t":60.29,"ev":"spawn","hp":2,"max":3,"x":640,"y":-41},{"t":78.02,"ev":"gone","hp":2,"y":861,"px":322,"hx":640},{"t":82.11,"ev":"gone","hp":2,"y":860,"px":447,"hx":640}]
+  ev 272.63 restart_pressed results hp 0 {"t":272.63,"type":"restart_pressed","wave":5,"score":25285,"mode":"results","hp":0}
+  ev 274.65 FREEZE play hp 3 {"t":274.65,"type":"FREEZE","wave":2,"score":0,"mode":"play","hp":3,"launch":8.366800000000032,"shot":true}
+  ev 504.13 restart_pressed play hp 3 {"t":504.13,"type":"restart_pressed","wave":2,"score":0,"mode":"play","hp":3}
+  ev 506.14 FREEZE play hp 3 {"t":506.14,"type":"FREEZE","wave":2,"score":0,"mode":"play","hp":3,"launch":8.384400000000062,"shot":true}
+  ev 561.44 restart_pressed results hp 0 {"t":561.44,"type":"restart_pressed","wave":2,"score":2725,"mode":"results","hp":0}
+  ev 563.47 FREEZE play hp 3 {"t":563.47,"type":"FREEZE","wave":2,"score":0,"mode":"play","hp":3,"launch":8.36670000000004,"shot":true}
+ errors [] console [{"t":1796067916437,"type":"debug","text":"[vite] connecting..."},{"t":1796067916439,"type":"debug","text":"[vite] connected."},{"t":1796067916809,"type":"info","text":"[CODED assets] {total: 107, loaded: 107, missing: 0, error: 0}"}]
+== out14-LC-campaign-cruise-1280x800/log.json T 600 keys events,samples,dialogue,shots,cfg,kills,requests,breaks,wmBolts,bursts,hits,kills14,beacons,groups,strafe,state,graceHostile,offerAt,_s,spawns,console,net,V
+ event types {"mode":1,"act":2,"wave":2,"strategy":145,"dom_click":8,"wingman":668,"whale":17,"line":174,"recall":17,"milestone":6,"first_hostile_shot":1,"bomb":6,"levelup":5,"picked":5,"grade_show":1,"grade_hide":1,"boss_start":1}
+ damagePlayer calls 89 per min 8.90 that cost hull/shield 0 hull lost 0.00 per min 0.00 shield lost 0.00 iframe-blocked 89
+ hits by act {"ledger_city":{"calls":83,"hull":0},"clarity_destroyer":{"calls":6,"hull":0}}
+ beacons [{"t":56.62,"ev":"spawn","hp":3,"max":3,"x":640,"y":-41},{"t":78.14,"ev":"gone","hp":3,"y":860,"px":646,"hx":640}]
+ errors [] console [{"t":1796065826377,"type":"debug","text":"[vite] connecting..."},{"t":1796065826378,"type":"debug","text":"[vite] connected."},{"t":1796065826739,"type":"info","text":"[CODED assets] {total: 107, loaded: 107, missing: 0, error: 0}"}]
+######## voice14 stage
+logs14/stage-log.json staged 25 in-manifest 25 plays 28 {"FAIL:reject:AbortError":3,"CUT>=60%":7,"HEARD":7,"CUT<60%":7,"PLAYING?":1}
+ staged-not-in-manifest: 0 []
+   13.518 wingman FAIL:reject:AbortError voice/wingman-8b66b05387.mp3  | Wingman up. Watch your right; I have the left — an
+   13.528 boss CUT>=60% voice/boss-78a54873ba.mp3 66% | You're cruising. That ends — hunters out.
+   34.05 wingman CUT<60% voice/wingman-768407e164.mp3 27% | You're hit — I'm on my way, boss.
+   34.633 boss CUT<60% voice/boss-5f46ee4fee.mp3 54% | Numbers, then. Hold the sky if you can.
+   40.883 xrpman CUT<60% voice/xrpman-0fbe8bdee1.mp3 37% | Copy. Still flying. Keep them off me.
+   47.866 wingman CUT>=60% voice/wingman-e511d3bf0e.mp3 90% | On your wing. I fly cover — and I command what com
+   56.915 wingman CUT>=60% voice/wingman-6be2e905e5.mp3 63% | Big hull, slow heart. We take it apart piece by pi
+   59.115 wingman CUT>=60% voice/wingman-423c29888b.mp3 69% | You've reached my flagship. I won't fly it gentle 
+   61.883 boss CUT<60% voice/boss-4da2a61f93.mp3 52% | One heavy thing, coming down the middle. Deal with
+   63.935 wingman FAIL:reject:AbortError voice/wingman-c4b1a7ea42.mp3  | Going hunting. Back before you miss me.
+   63.935 wingman CUT<60% voice/wingman-a8e532a934.mp3 25% | Guns are live — keep moving!
+   64.465 wingman CUT>=60% voice/wingman-e511d3bf0e.mp3 89% | On your wing. I fly cover — and I command what com
+   68.998 boss CUT>=60% voice/boss-929e272a19.mp3 86% | Gary Fog. I hold this lane for the ledger. Turn ba
+   73.515 wingman CUT>=60% voice/wingman-92d49bbe17.mp3 68% | That's him. Foghorn himself. I have your wing.
+   75.715 wingman CUT<60% voice/wingman-c74d1c7432.mp3 59% | That flagship is my other body. No mercy either si
+   78.481 boss CUT<60% voice/boss-4da2a61f93.mp3 54% | One heavy thing, coming down the middle. Deal with
+   80.465 wingman FAIL:reject:AbortError voice/wingman-81d0e08ae5.mp3  | Off the wing. Clearing your road.
+   80.465 wingman PLAYING? voice/wingman-a8e532a934.mp3  | Guns are live — keep moving!
+ net non-200: 0 of 27
+ canvas texts>=12ch: 25 matching any voiced line: 0 []
+ unique clips heard fully: 6 unique staged 20
+######## strafe14
+out14-A2-campaign-cruise-1280x800/log.json run secs 2453 strafe entries 1  per 10 min: 0.2
+   26.8 dur 4.5 kills 4 wm 4 | null | -> formation | Peeling off. Give me three seconds.
+  total kills in strafes 4 avg per break-away 4.0 back-to-back repeated break-away lines 0
+  transitions {"->none":1,"none>formation":1,"formation>strafe":1,"strafe>formation":1,"formation>cover":1157,"cover>formation":1128,"cover>evade":132,"evade>cover":102,"evade>formation":73,"formation>evade":44,"evade>none":1,"none>cover":1}
+out14-N-campaign-cruise-1280x800/log.json run secs 1001 strafe entries 5  per 10 min: 3.0
+   26.8 dur 4.5 kills 9 wm 8 | null | -> cover | Watch my lane. Actually — watch theirs disappear.
+   266.1 dur 4.5 kills 5 wm 2 | null | -> formation | You hold the line. I will empty theirs.
+   500.6 dur 4.5 kills 3 wm 2 | null | -> formation | Their mistake was lining up. Breaking off.
+   868.5 dur 4.5 kills 4 wm 3 | null | -> formation | You hold the line. I will empty theirs.
+   936.9 dur 4.5 kills 10 wm 9 | null | -> formation | Give me the column. It is mine for a moment.
+  total kills in strafes 31 avg per break-away 6.2 back-to-back repeated break-away lines 0
+  transitions {"->none":1,"none>formation":1,"formation>strafe":5,"strafe>cover":1,"cover>formation":428,"formation>cover":440,"formation>evade":16,"evade>formation":28,"cover>evade":28,"evade>cover":15,"strafe>formation":4}
+out14-LC-campaign-cruise-1280x800/log.json run secs 600 strafe entries 2  per 10 min: 2.0
+   16.9 dur 4.5 kills 6 wm 4 | null | -> formation | Give me the column. It is mine for a moment.
+   59.9 dur 4.5 kills 9 wm 9 | null | -> formation | null
+  total kills in strafes 15 avg per break-away 7.5 back-to-back repeated break-away lines 0
+  transitions {"->none":1,"none>formation":1,"formation>strafe":1,"strafe>formation":2,"formation>cover":285,"cover>formation":270,"cover>strafe":1,"cover>evade":44,"evade>cover":31,"evade>formation":23,"formation>evade":10}
+out14-NLC-campaign-cruise-1280x800/log.json run secs 700 strafe entries 4  per 10 min: 3.4
+   16.9 dur 4.5 kills 6 wm 4 | null | -> formation | Watch my lane. Actually — watch theirs disappear.
+   299.1 dur 4.8 kills 7 wm 7 | null | -> cover | Watch my lane. Actually — watch theirs disappear.
+   530.6 dur 4.5 kills 8 wm 8 | null | -> cover | Going hunting. Back before you miss me.
+   587.9 dur 4.5 kills 9 wm 8 | null | -> formation | You fly straight. I will handle the rest.
+  total kills in strafes 30 avg per break-away 7.5 back-to-back repeated break-away lines 0
+  transitions {"->none":1,"none>formation":4,"formation>strafe":4,"strafe>formation":2,"formation>cover":276,"cover>formation":264,"cover>evade":23,"evade>cover":11,"evade>formation":21,"formation>evade":10,"cover>none":1,"strafe>cover":2,"formation>none":1,"evade>none":1}
+out14-A2-campaign-cruise-1280x800 entries 1 in 2453 s
+out14-N-campaign-cruise-1280x800 entries 5 in 1001 s
+out14-LC-campaign-cruise-1280x800 entries 2 in 600 s
+out14-NLC-campaign-cruise-1280x800 entries 4 in 700 s
+{
+  allEntries: 12,
+  secs: 4753.51,
+  per10min: 1.51,
+  lineMatched: 0,
+  noLine: 12,
+  returnsSpoken: 0,
+  noRet: 12,
+  breakAwayLineB2B: 0,
+  returnLineB2B: 0
+}
+[]

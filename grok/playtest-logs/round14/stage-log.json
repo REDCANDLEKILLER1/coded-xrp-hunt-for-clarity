@@ -1,0 +1,686 @@
+{
+ "V": {
+  "staged": [
+   {
+    "t": 13.518,
+    "speaker": "wingman",
+    "text": "Wingman up. Watch your right; I have the left — and the fleet answers to me."
+   },
+   {
+    "t": 13.528,
+    "speaker": "boss",
+    "text": "You're cruising. That ends — hunters out."
+   },
+   {
+    "t": 15.734,
+    "speaker": "wingman",
+    "text": "Breaking off — watch this."
+   },
+   {
+    "t": 24.733,
+    "speaker": "boss",
+    "text": "Too comfortable. I'm sending the ones that dive."
+   },
+   {
+    "t": 29.517,
+    "speaker": "wingman",
+    "text": "Guns are live — keep moving!"
+   },
+   {
+    "t": 34.05,
+    "speaker": "wingman",
+    "text": "You're hit — I'm on my way, boss."
+   },
+   {
+    "t": 34.633,
+    "speaker": "boss",
+    "text": "Numbers, then. Hold the sky if you can."
+   },
+   {
+    "t": 36.35,
+    "speaker": "wingman",
+    "text": "That one was on me. Thanks, pilot. My turn."
+   },
+   {
+    "t": 40.883,
+    "speaker": "xrpman",
+    "text": "Copy. Still flying. Keep them off me."
+   },
+   {
+    "t": 42.033,
+    "speaker": "wingman",
+    "text": "Back on the wing."
+   },
+   {
+    "t": 46.149,
+    "speaker": "wingman",
+    "text": "Back on the wing."
+   },
+   {
+    "t": 47.866,
+    "speaker": "wingman",
+    "text": "On your wing. I fly cover — and I command what comes at us. Both posts are mine."
+   },
+   {
+    "t": 52.399,
+    "speaker": "boss",
+    "text": "Behemoth-class. Your little ship is a rounding error."
+   },
+   {
+    "t": 56.915,
+    "speaker": "wingman",
+    "text": "Big hull, slow heart. We take it apart piece by piece."
+   },
+   {
+    "t": 59.115,
+    "speaker": "wingman",
+    "text": "You've reached my flagship. I won't fly it gentle just because I flew your wing."
+   },
+   {
+    "t": 61.883,
+    "speaker": "boss",
+    "text": "One heavy thing, coming down the middle. Deal with it."
+   },
+   {
+    "t": 63.935,
+    "speaker": "wingman",
+    "text": "Going hunting. Back before you miss me."
+   },
+   {
+    "t": 63.935,
+    "speaker": "wingman",
+    "text": "Guns are live — keep moving!"
+   },
+   {
+    "t": 64.465,
+    "speaker": "wingman",
+    "text": "On your wing. I fly cover — and I command what comes at us. Both posts are mine."
+   },
+   {
+    "t": 68.998,
+    "speaker": "boss",
+    "text": "Gary Fog. I hold this lane for the ledger. Turn back."
+   },
+   {
+    "t": 73.515,
+    "speaker": "wingman",
+    "text": "That's him. Foghorn himself. I have your wing."
+   },
+   {
+    "t": 75.715,
+    "speaker": "wingman",
+    "text": "That flagship is my other body. No mercy either side — come and take it."
+   },
+   {
+    "t": 78.481,
+    "speaker": "boss",
+    "text": "One heavy thing, coming down the middle. Deal with it."
+   },
+   {
+    "t": 80.465,
+    "speaker": "wingman",
+    "text": "Off the wing. Clearing your road."
+   },
+   {
+    "t": 80.465,
+    "speaker": "wingman",
+    "text": "Guns are live — keep moving!"
+   }
+  ],
+  "plays": [
+   {
+    "id": 0,
+    "src": "http://localhost:5173/assets/audio/theme.mp3",
+    "t0": 2.857,
+    "dur": 149.7335,
+    "end": null,
+    "cur": null,
+    "how": null,
+    "played": 0,
+    "tp": 3.075
+   },
+   {
+    "id": 1,
+    "src": "http://localhost:5173/assets/audio/level_one.mp3",
+    "t0": 2.859,
+    "dur": 156.9735,
+    "end": 48.772,
+    "cur": 45.716065,
+    "how": "cut",
+    "played": 0,
+    "tp": 3.076
+   },
+   {
+    "id": 2,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-8b66b05387.mp3",
+    "t0": 13.518,
+    "dur": null,
+    "end": 13.539,
+    "cur": 0,
+    "how": "reject:AbortError",
+    "played": 0
+   },
+   {
+    "id": 3,
+    "src": "http://localhost:5173/assets/audio/voice/boss-78a54873ba.mp3",
+    "t0": 13.528,
+    "dur": 3.259342,
+    "end": 15.734,
+    "cur": 2.161834,
+    "how": "cut",
+    "played": 0,
+    "tp": 13.549
+   },
+   {
+    "id": 4,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-402e673f97.mp3",
+    "t0": 15.734,
+    "dur": 1.971156,
+    "end": 17.772,
+    "cur": 1.971156,
+    "how": "ended",
+    "played": 0,
+    "tp": 15.746
+   },
+   {
+    "id": 5,
+    "src": "http://localhost:5173/assets/audio/voice/boss-2e8be6b471.mp3",
+    "t0": 24.734,
+    "dur": 3.352222,
+    "end": 28.141,
+    "cur": 3.352222,
+    "how": "ended",
+    "played": 0,
+    "tp": 24.748
+   },
+   {
+    "id": 6,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-a8e532a934.mp3",
+    "t0": 29.517,
+    "dur": 1.785397,
+    "end": 31.39,
+    "cur": 1.785397,
+    "how": "ended",
+    "played": 0,
+    "tp": 29.53
+   },
+   {
+    "id": 7,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-768407e164.mp3",
+    "t0": 34.05,
+    "dur": 1.878277,
+    "end": 34.633,
+    "cur": 0.5119,
+    "how": "cut",
+    "played": 0,
+    "tp": 34.064
+   },
+   {
+    "id": 8,
+    "src": "http://localhost:5173/assets/audio/voice/boss-5f46ee4fee.mp3",
+    "t0": 34.633,
+    "dur": 3.027143,
+    "end": 36.35,
+    "cur": 1.638811,
+    "how": "cut",
+    "played": 0,
+    "tp": 34.646
+   },
+   {
+    "id": 9,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-2899361e6f.mp3",
+    "t0": 36.35,
+    "dur": 2.342676,
+    "end": 38.797,
+    "cur": 2.342676,
+    "how": "ended",
+    "played": 0,
+    "tp": 36.364
+   },
+   {
+    "id": 10,
+    "src": "http://localhost:5173/assets/audio/voice/xrpman-0fbe8bdee1.mp3",
+    "t0": 40.883,
+    "dur": 2.896395,
+    "end": 42.033,
+    "cur": 1.067902,
+    "how": "cut",
+    "played": 0,
+    "tp": 40.898
+   },
+   {
+    "id": 11,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-e2e1b89c19.mp3",
+    "t0": 42.033,
+    "dur": 1.413878,
+    "end": 43.522,
+    "cur": 1.413878,
+    "how": "ended",
+    "played": 0,
+    "tp": 42.046
+   },
+   {
+    "id": 12,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-e2e1b89c19.mp3",
+    "t0": 46.149,
+    "dur": 1.413878,
+    "end": 47.625,
+    "cur": 1.413878,
+    "how": "ended",
+    "played": 0,
+    "tp": 46.165
+   },
+   {
+    "id": 13,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-e511d3bf0e.mp3",
+    "t0": 47.866,
+    "dur": 4.896871,
+    "end": 52.399,
+    "cur": 4.455386,
+    "how": "cut",
+    "played": 0,
+    "tp": 47.891
+   },
+   {
+    "id": 14,
+    "src": "http://localhost:5173/assets/audio/boss_fight.mp3",
+    "t0": 47.867,
+    "dur": 177.8535,
+    "end": null,
+    "cur": null,
+    "how": null,
+    "played": 0,
+    "tp": 47.898
+   },
+   {
+    "id": 15,
+    "src": "http://localhost:5173/assets/audio/voice/boss-5f2b17ed8f.mp3",
+    "t0": 52.399,
+    "dur": 4.141701,
+    "end": 56.608,
+    "cur": 4.141701,
+    "how": "ended",
+    "played": 0,
+    "tp": 52.413
+   },
+   {
+    "id": 16,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-6be2e905e5.mp3",
+    "t0": 56.915,
+    "dur": 3.318617,
+    "end": 59.116,
+    "cur": 2.130119,
+    "how": "cut",
+    "played": 0,
+    "tp": 56.931
+   },
+   {
+    "id": 17,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-423c29888b.mp3",
+    "t0": 59.116,
+    "dur": 3.875193,
+    "end": 61.883,
+    "cur": 2.704576,
+    "how": "cut",
+    "played": 0,
+    "tp": 59.13
+   },
+   {
+    "id": 18,
+    "src": "http://localhost:5173/assets/audio/voice/boss-4da2a61f93.mp3",
+    "t0": 61.883,
+    "dur": 3.491542,
+    "end": 63.935,
+    "cur": 1.841889,
+    "how": "cut",
+    "played": 0,
+    "tp": 61.898
+   },
+   {
+    "id": 19,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-c4b1a7ea42.mp3",
+    "t0": 63.935,
+    "dur": null,
+    "end": 63.941,
+    "cur": 0,
+    "how": "reject:AbortError",
+    "played": 0
+   },
+   {
+    "id": 20,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-a8e532a934.mp3",
+    "t0": 63.935,
+    "dur": 1.785397,
+    "end": 64.465,
+    "cur": 0.452925,
+    "how": "cut",
+    "played": 0,
+    "tp": 63.953
+   },
+   {
+    "id": 21,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-e511d3bf0e.mp3",
+    "t0": 64.465,
+    "dur": 4.896871,
+    "end": 68.998,
+    "cur": 4.40818,
+    "how": "cut",
+    "played": 0,
+    "tp": 64.521
+   },
+   {
+    "id": 22,
+    "src": "http://localhost:5173/assets/audio/voice/boss-929e272a19.mp3",
+    "t0": 68.999,
+    "dur": 5.116939,
+    "end": 73.515,
+    "cur": 4.430667,
+    "how": "cut",
+    "played": 0,
+    "tp": 69.013
+   },
+   {
+    "id": 23,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-92d49bbe17.mp3",
+    "t0": 73.515,
+    "dur": 3.085714,
+    "end": 75.715,
+    "cur": 2.135395,
+    "how": "cut",
+    "played": 0,
+    "tp": 73.53
+   },
+   {
+    "id": 24,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-c74d1c7432.mp3",
+    "t0": 75.715,
+    "dur": 4.525351,
+    "end": 78.481,
+    "cur": 2.684856,
+    "how": "cut",
+    "played": 0,
+    "tp": 75.73
+   },
+   {
+    "id": 25,
+    "src": "http://localhost:5173/assets/audio/voice/boss-4da2a61f93.mp3",
+    "t0": 78.482,
+    "dur": 3.491542,
+    "end": 80.465,
+    "cur": 1.918877,
+    "how": "cut",
+    "played": 0,
+    "tp": 78.497
+   },
+   {
+    "id": 26,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-81d0e08ae5.mp3",
+    "t0": 80.465,
+    "dur": null,
+    "end": 80.471,
+    "cur": 0,
+    "how": "reject:AbortError",
+    "played": 0
+   },
+   {
+    "id": 27,
+    "src": "http://localhost:5173/assets/audio/voice/wingman-a8e532a934.mp3",
+    "t0": 80.466,
+    "dur": 1.785397,
+    "end": null,
+    "cur": null,
+    "how": null,
+    "played": 0,
+    "tp": 80.479
+   }
+  ],
+  "texts": {
+   "ORBITAL APPROACH • LIQUIDITY BEAM I • CLARITY INTERCEPTOR": {
+    "n": 2680,
+    "first": 2.88,
+    "last": 47.651
+   },
+   "BREAK THE INVASION SCREEN": {
+    "n": 637,
+    "first": 2.88,
+    "last": 13.484
+   },
+   "DEEP SPACE LANE": {
+    "n": 3669,
+    "first": 2.88,
+    "last": 64.249
+   },
+   "EARTH UNDER ATTACK": {
+    "n": 385,
+    "first": 2.889,
+    "last": 9.284
+   },
+   "XRP MAN // DEPLOYING": {
+    "n": 168,
+    "first": 9.301,
+    "last": 12.085
+   },
+   "DEFEND EARTH": {
+    "n": 84,
+    "first": 12.101,
+    "last": 13.484
+   },
+   "FLY THROUGH · REPAIR": {
+    "n": 53,
+    "first": 12.668,
+    "last": 13.54
+   },
+   "FORMATION 1/17 • FIRST CONTACT": {
+    "n": 420,
+    "first": 13.502,
+    "last": 20.484
+   },
+   "DEFEND EARTH // FIRST CONTACT INBOUND": {
+    "n": 168,
+    "first": 13.502,
+    "last": 16.284
+   },
+   "DOUBLE-TAP ANYWHERE TO DROP A BOMB": {
+    "n": 1620,
+    "first": 16.017,
+    "last": 75.948
+   },
+   "FORMATION 2/17 • BLOCKADE PAIR": {
+    "n": 987,
+    "first": 20.501,
+    "last": 36.934
+   },
+   "FORMATION 3/17 • CENTER SCREEN": {
+    "n": 636,
+    "first": 36.95,
+    "last": 47.651
+   },
+   "SHIELD CELL // 2/2": {
+    "n": 100,
+    "first": 46,
+    "last": 47.651
+   },
+   "REGULATORY BEHEMOTH • LIQUIDITY BEAM I • CLARITY INTERCEPTOR": {
+    "n": 989,
+    "first": 47.667,
+    "last": 64.249
+   },
+   "GUARDIAN SIGNAL DETECTED": {
+    "n": 2022,
+    "first": 47.667,
+    "last": 81.465
+   },
+   "REGULATORY BEHEMOTH": {
+    "n": 648,
+    "first": 47.667,
+    "last": 58.449
+   },
+   "GUARDIAN SIGNAL": {
+    "n": 720,
+    "first": 47.867,
+    "last": 70.449
+   },
+   "ENFORCEMENT SIGNAL // REGULATORY BEHEMOTH": {
+    "n": 168,
+    "first": 47.868,
+    "last": 50.649
+   },
+   "REGULATORY BEHEMOTH • PHASE 1": {
+    "n": 341,
+    "first": 58.466,
+    "last": 64.249
+   },
+   "REGULATORY BEHEMOTH // ENGAGE": {
+    "n": 132,
+    "first": 58.466,
+    "last": 60.649
+   },
+   "GUARDIAN // GARY FOG • LIQUIDITY BEAM I • CLARITY INTERCEPTOR": {
+    "n": 1033,
+    "first": 64.266,
+    "last": 81.465
+   },
+   "GUARDIAN // GARY FOG": {
+    "n": 12,
+    "first": 64.266,
+    "last": 64.449
+   },
+   "GUARDIAN SIGNAL // GARY FOG APPROACHING": {
+    "n": 168,
+    "first": 64.467,
+    "last": 67.249
+   },
+   "GARY FOG • PHASE 1": {
+    "n": 385,
+    "first": 75.065,
+    "last": 81.465
+   },
+   "GARY FOG // ENGAGE": {
+    "n": 132,
+    "first": 75.065,
+    "last": 77.248
+   }
+  }
+ },
+ "net": [
+  {
+   "url": "/assets/audio/manifest.json",
+   "status": 200
+  },
+  {
+   "url": "/assets/audio/voice-manifest.json",
+   "status": 200
+  },
+  {
+   "url": "/assets/audio/theme.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/level_one.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/boss-78a54873ba.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/wingman-402e673f97.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/boss-2e8be6b471.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/wingman-a8e532a934.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/wingman-768407e164.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/boss-5f46ee4fee.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/wingman-2899361e6f.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/xrpman-0fbe8bdee1.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/wingman-e2e1b89c19.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/wingman-e2e1b89c19.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/wingman-e511d3bf0e.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/boss_fight.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/boss-5f2b17ed8f.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/wingman-6be2e905e5.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/wingman-423c29888b.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/boss-4da2a61f93.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/wingman-a8e532a934.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/wingman-e511d3bf0e.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/boss-929e272a19.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/wingman-92d49bbe17.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/wingman-c74d1c7432.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/boss-4da2a61f93.mp3",
+   "status": 206
+  },
+  {
+   "url": "/assets/audio/voice/wingman-a8e532a934.mp3",
+   "status": 206
+  }
+ ],
+ "medkit": {
+  "x": 760,
+  "y": 280
+ },
+ "ring": "captured",
+ "hurtDom": "STAR MAP\nTEST RUN · RELOAD STARTS FRESH\n♪ ON\nLOG\n☰",
+ "dom_behemoth": "STAR MAP\nTEST RUN · RELOAD STARTS FRESH\n♪ ON\nLOG\n☰",
+ "dom_gary": "STAR MAP\nTEST RUN · RELOAD STARTS FRESH\n♪ ON\nLOG\n☰",
+ "console": [
+  "info:[CODED assets] {total: 107, loaded: 107, missing: 0, error: 0}"
+ ]
+}

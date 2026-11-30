@@ -1,0 +1,15 @@
+{"label":"LIQUIDITY BEAM I rapid4","weapon":"LASER PULSE I","act":"regulatory_behemoth","maxHp":68,"fightWall":6.8,"fightGame":6.8,"introWall":9.7,"done":true,"hpLeft":0,"key":"regulatory_behemoth","curAct":"regulatory_behemoth","stalls":0}
+{"label":"PULSE LANCE I rapid4 (beam)","weapon":"LASER PULSE I","act":"regulatory_behemoth","maxHp":121,"fightWall":8,"fightGame":7.9,"introWall":9.5,"done":true,"hpLeft":0,"key":"regulatory_behemoth","curAct":"regulatory_behemoth","stalls":0}
+{"label":"LIQUIDITY BEAM IV rapid4 (L4)","weapon":"LASER PULSE IV","act":"regulatory_behemoth","maxHp":302,"fightWall":20.4,"fightGame":20.4,"introWall":9.5,"done":true,"hpLeft":0,"key":"regulatory_behemoth","curAct":"regulatory_behemoth","stalls":0}
+{"label":"PULSE LANCE I rapid4 (beam) #2","weapon":"LASER PULSE I","act":"regulatory_behemoth","maxHp":302,"fightWall":9.1,"fightGame":9,"introWall":9.5,"done":true,"hpLeft":0,"key":"regulatory_behemoth","curAct":"regulatory_behemoth","stalls":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at guardian (/workspace/pw/beam14d.mjs:23:26)
+    at async file:///workspace/pw/beam14d.mjs:30:1 {
+  log: []
+}
+
+Node.js v24.22.1

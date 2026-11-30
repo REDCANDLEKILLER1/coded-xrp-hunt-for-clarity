@@ -1,0 +1,40 @@
+[
+ {
+  "step": "campaign: relay kill at hp 2/3",
+  "mode": "play",
+  "paused": false,
+  "act": "orbital_approach",
+  "activeMission": true,
+  "hpSet": 2,
+  "maxHp": 3,
+  "cdBefore": 0,
+  "cdAfter": 90,
+  "beacons": 1
+ },
+ {
+  "step": "campaign: fly through the beacon at hp 1",
+  "hp0": 1,
+  "hp1": 2,
+  "beaconLeft": false,
+  "runClock": 0.7
+ },
+ {
+  "step": "campaign: cooldown after 95 s real play",
+  "cd": 90,
+  "runClockAdvanced": 94.4,
+  "mode": "play",
+  "paused": false
+ },
+ {
+  "step": "campaign: relay kill at hp 2/3 after 95 s",
+  "mode": "play",
+  "paused": false,
+  "act": "orbital_approach",
+  "activeMission": true,
+  "hpSet": 2,
+  "maxHp": 3,
+  "cdBefore": 90,
+  "cdAfter": 90,
+  "beacons": 0
+ }
+]

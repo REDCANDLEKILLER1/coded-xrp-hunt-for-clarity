@@ -1,0 +1,34 @@
+[
+ {
+  "step": "relay kill at FULL hull (3/3)",
+  "hpSet": 3,
+  "maxHp": 3,
+  "cdBefore": 0,
+  "cdAfter": 0,
+  "beacons": 0
+ },
+ {
+  "step": "relay kill at 3/3 hull minus 0 (hp 2 = 67%)",
+  "hpSet": 2,
+  "maxHp": 3,
+  "cdBefore": 0,
+  "cdAfter": 90,
+  "beacons": 1
+ },
+ {
+  "step": "second relay kill immediately, hp 1 (cooldown should block)",
+  "hpSet": 1,
+  "maxHp": 3,
+  "cdBefore": 90,
+  "cdAfter": 90,
+  "beacons": 0
+ },
+ {
+  "step": "cooldown after 10 s real",
+  "cd": 90
+ },
+ {
+  "step": "fly through beacon at hp 1",
+  "none": true
+ }
+]

@@ -1,0 +1,11 @@
+{"test":"drone60","label":"PULSE LANCE I rapid4 (beam)","family":"pulse","level":5,"rapid":4,"weapon":"LASER PULSE I","laserPulse":true,"dead":true,"wall":0.315,"game":0.317}
+{"test":"drone60","label":"PULSE LANCE I rapid4 (beam)","family":"pulse","level":5,"rapid":4,"weapon":"LASER PULSE I","laserPulse":true,"dead":true,"wall":0.654,"game":0.667}
+{"test":"drone60","label":"PULSE LANCE I rapid4 (beam)","family":"pulse","level":5,"rapid":4,"weapon":"LASER PULSE I","laserPulse":true,"dead":true,"wall":0.675,"game":0.683}
+{"test":"drone60","label":"LIQUIDITY BEAM IV rapid4 (laser pulse bolts)","family":"bb","level":4,"rapid":4,"weapon":"LASER PULSE IV","laserPulse":true,"dead":true,"wall":2.858,"game":2.866}
+{"test":"drone60","label":"LIQUIDITY BEAM IV rapid4 (laser pulse bolts)","family":"bb","level":4,"rapid":4,"weapon":"LASER PULSE IV","laserPulse":true,"dead":true,"wall":1.959,"game":1.967}
+{"test":"drone60","label":"LIQUIDITY BEAM I rapid0 (starter)","family":"bb","level":1,"rapid":0,"weapon":"LIQUIDITY BEAM I","laserPulse":false,"dead":true,"wall":3.489,"game":3.5}
+{"test":"drone60","label":"LIQUIDITY BEAM I rapid4","family":"bb","level":1,"rapid":4,"weapon":"LASER PULSE I","laserPulse":true,"dead":true,"wall":1.329,"game":1.333}
+{"test":"drone200","label":"PULSE LANCE I rapid4 (beam) 200hp","family":"pulse","level":5,"rapid":4,"weapon":"LASER PULSE I","laserPulse":true,"dead":true,"wall":1.697,"game":1.7}
+{"test":"drone200","label":"LIQUIDITY BEAM IV rapid4 200hp","family":"bb","level":4,"rapid":4,"weapon":"LASER PULSE IV","laserPulse":true,"dead":true,"wall":7.745,"game":7.75}
+{"test":"drone200","label":"LIQUIDITY BEAM I rapid4 200hp","family":"bb","level":1,"rapid":4,"weapon":"LASER PULSE I","laserPulse":true,"dead":true,"wall":15.707,"game":15.682}
+{"ok":true,"err":null,"state":{"family":"pulse","rank":5,"rapid":4,"power":0,"level":5,"points":200},"weapon":"LASER PULSE I","laserPulse":true,"dmg":3.928571428571428,"rate":0.14864864864864866,"shots":1} {"maxBolts":1,"beamFrames":181,"frames":181,"beamWeapon":true}
