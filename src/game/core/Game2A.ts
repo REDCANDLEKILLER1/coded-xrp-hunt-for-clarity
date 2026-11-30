@@ -4567,10 +4567,10 @@ export class Game2A {
       }
     }
     ctx.globalAlpha=1;
-    for(const restored of this.restoredGround){
-      ctx.strokeStyle='#00ff00';ctx.lineWidth=3;ctx.shadowColor='#00ff00';ctx.shadowBlur=9;
-      line(ctx,restored.x-78,restored.y,restored.x+78,restored.y);line(ctx,restored.x,restored.y-50,restored.x,restored.y+70);
-    }
+    // Restored ground used to be marked with a big green plus here.
+    // Michael (2026-11-30, Ryan's iPad shot): get rid of the green
+    // plus — it read as a stray UI cross floating over the city.
+    // The restoration state still tracks; it just isn't painted.
     ctx.shadowBlur=0;
     for(const hazard of this.hazards){
       const state=hazard.ground;if(!state||!groundVisible(hazard,this.h))continue;
@@ -4600,7 +4600,11 @@ export class Game2A {
     const ground=hazard.ground,art=ground?GROUND_ART[ground.role]:undefined;
     const image=art?this.assets.getImage('hazards',art.id):null;
     let drawn=false;
-    if(art&&image){
+    if(ground?.role==='beacon'){
+      // The heal pickup is drawn as a red-cross package in the
+      // overlay pass below (Michael, 2026-11-30) — no base sprite.
+      drawn=true;
+    }else if(art&&image){
       const angle=ground!.phase==='tell'||ground!.phase==='active'?ground!.angle:Math.atan2(this.player.y-hazard.y,this.player.x-hazard.x);
       this.ctx.save();this.ctx.translate(hazard.x,hazard.y);if(art.rotate)this.ctx.rotate(angle+Math.PI/2);
       this.ctx.drawImage(image,-art.size/2,-art.size*art.pivotY,art.size,art.size);this.ctx.restore();drawn=true;
@@ -4629,14 +4633,25 @@ export class Game2A {
         const angle=ground.phase==='tell'||ground.phase==='active'?ground.angle:Math.atan2(this.player.y-hazard.y,this.player.x-hazard.x);
         line(this.ctx,0,0,Math.cos(angle)*22,Math.sin(angle)*22);
       }else if(ground.role==='beacon'){
-        this.ctx.shadowColor='#00ff00';this.ctx.shadowBlur=12;this.ctx.beginPath();this.ctx.arc(0,0,28,0,Math.PI*2);this.ctx.stroke();line(this.ctx,-9,0,9,0);line(this.ctx,0,-9,0,9);
+        // A red-cross package (Michael, 2026-11-30): a pale medkit
+        // case with a bold red cross, ringed in soft red so it reads
+        // as the heal pickup from across the screen.
+        const pulse=30+Math.sin(performance.now()/300)*2;
+        this.ctx.strokeStyle='#ff4040';this.ctx.shadowColor='#ff2020';this.ctx.shadowBlur=12;
+        this.ctx.beginPath();this.ctx.arc(0,0,pulse,0,Math.PI*2);this.ctx.stroke();
+        this.ctx.shadowBlur=0;
+        this.ctx.fillStyle='#e9edf0';this.ctx.strokeStyle='#ff2020';this.ctx.lineWidth=3;
+        this.ctx.fillRect(-21,-17,42,34);this.ctx.strokeRect(-21,-17,42,34);
+        this.ctx.fillStyle='#8a939c';this.ctx.fillRect(-8,-22,16,6);
+        this.ctx.fillStyle='#ff2020';
+        this.ctx.fillRect(-4,-11,8,22);this.ctx.fillRect(-11,-4,22,8);
       }else if(ground.role==='jammer'){
         for(const r of [18,28]){this.ctx.beginPath();this.ctx.arc(0,-10,r,Math.PI*1.1,Math.PI*1.9);this.ctx.stroke();}
       }
       this.ctx.restore();
       if(groundVisible(hazard,this.h)&&ground.role==='beacon'){
         const text=GROUND_LABEL[ground.role],width=Math.min(this.w-16,text.length*6.2+12),x=clamp(hazard.x-width/2,8,this.w-width-8),y=hazard.y+def.draw.h/2+9;
-        this.ctx.save();this.ctx.fillStyle='#061018';this.ctx.fillRect(x,y-10,width,16);this.ctx.fillStyle=friendlyGround(hazard)?'#00ff00':'#ff5555';this.ctx.textAlign='center';this.ctx.font='800 10px ui-sans-serif,system-ui';this.ctx.fillText(text,x+width/2,y+2,width-8);this.ctx.restore();
+        this.ctx.save();this.ctx.fillStyle='#061018';this.ctx.fillRect(x,y-10,width,16);this.ctx.fillStyle=ground.role==='beacon'?'#ff6b6b':friendlyGround(hazard)?'#00ff00':'#ff5555';this.ctx.textAlign='center';this.ctx.font='800 10px ui-sans-serif,system-ui';this.ctx.fillText(text,x+width/2,y+2,width-8);this.ctx.restore();
       }
     }
     if(!friendlyGround(hazard))bar(this.ctx, hazard.x - 20, hazard.y - def.draw.h / 2 - 8, 40, 4, (hazard.hp ?? 0) / def.hp, def.accent);
