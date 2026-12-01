@@ -271,7 +271,7 @@ const WINGMAN_BREAK_OFF_BURN = 1.2;
 /** Seconds between a wingman's hull dying and his reinforcement
  * hull reaching the player (round 11, Michael's ask). Long enough
  * to feel the loss, short enough that no act is flown alone. */
-const WINGMAN_REINFORCE_SECONDS = 45;
+const WINGMAN_REINFORCE_SECONDS = 25;
 /** Seconds the campaign director goes quiet after an authored
  *  group lands (round 7): your waves should feel like events,
  *  and RCK like the pressure between them — so when a set-piece
@@ -313,7 +313,7 @@ const DEBRIS_VARY = 6;
 // is on a much longer clock. Three barrels now take ~72 kills.
 const UPGRADE_EVERY_KILLS = 24;
 const BOMB_EVERY_KILLS = 12;
-const REPAIR_EVERY_KILLS = 10;
+const REPAIR_EVERY_KILLS = 25;
 const MAX_BOMBS = 3;
 const BOMB_LIFE = 0.55;
 
@@ -514,7 +514,7 @@ const FOG_AUTO_CUT_SECONDS = 2.4;
 /** Seconds without a hit before shields start coming back. */
 const SHIELD_REGEN_DELAY = 10;
 /** Seconds per shield segment once regeneration starts. */
-const SHIELD_REGEN_STEP = 8;
+const SHIELD_REGEN_STEP = 10;
 /** The nudge holds off until the launch settles, then reads for 9 seconds. */
 const BOMB_HINT_DELAY = 2.5;
 const BOMB_HINT_LIFE = 9;
@@ -1141,7 +1141,7 @@ export class Game2A {
     if(this.earthEntry){
       this.fighterArmory?.block();
       if(!this.storyCapturedInput){this.input.setActive(false);this.storyCapturedInput=true;}
-      if(!this.paused){this.updateEarthEntry(dt);this.updateDebris(dt);}
+      if(!this.paused){this.updateEarthEntry(dt);this.updateDebris(dt);this.updateWingman(dt);}
       this.render();return;
     }
     if(this.cloudDescent!==null){
@@ -1164,6 +1164,11 @@ export class Game2A {
         if(cloudDouble&&!this.inControls(cloudDouble.x,cloudDouble.y)){this.bombHintShown=true;this.useBomb();}
         this.cloudDescent=Math.min(CLOUD_DESCENT_DURATION,this.cloudDescent+dt);
         this.movePlayer(dt);this.updateFacing(dt);
+        // RCK flies the descent too (round 16): this branch used
+        // to skip updateWingman entirely — no movement, no fire,
+        // no reinforcement clock — so he vanished for the whole
+        // Earth approach, exactly as Michael reported.
+        this.updateWingman(dt);
         this.updateDescentEncounters(dt);
         this.updateBolts(dt);this.updateSeekers(dt);
         this.moveDrones(dt);
@@ -3710,7 +3715,7 @@ export class Game2A {
             // Capped per hit (round 15): heavy ordnance hurts him,
             // it does not one-shot him through the grace clock.
             wb.hp -= Math.min(shot.damage, WINGMAN_HIT_CAP);
-            this.wingmanHitClock = 0.5;
+            this.wingmanHitClock = 0.85;
             // Whatever is closest to him is what's on him —
             // the save combo's threat tag (round 7).
             this.wingmanThreat = this.nearestDroneTo(wb.x, wb.y, null);
@@ -3723,7 +3728,7 @@ export class Game2A {
           if ((drone.hp ?? 0) > 0 && overlap(box(drone, 0.62), box(wb, 0.55))) {
             drone.hp = 0;
             wb.hp -= 1;
-            this.wingmanHitClock = 0.5;
+            this.wingmanHitClock = 0.85;
             this.wingmanThreat = this.nearestDroneTo(wb.x, wb.y, drone);
             break;
           }
@@ -4232,7 +4237,7 @@ export class Game2A {
       for (const seeker of this.seekers) this.drawSeeker(seeker);
       for (const shot of this.hostileShots) this.drawHostileShot(shot);
       for (const pickup of this.pickups) this.drawPickup(pickup);
-      this.drawPlayer();for(const item of this.rings)this.drawRing(item);this.drawDebris();
+      this.drawPlayer();this.drawWingman();for(const item of this.rings)this.drawRing(item);this.drawDebris();
       if (this.ringClock > 0) this.drawPulse();
       if (this.bombClock > 0) this.drawBombWave();
       this.hud();

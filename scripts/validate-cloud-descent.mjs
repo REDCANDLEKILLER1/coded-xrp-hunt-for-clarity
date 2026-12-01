@@ -84,4 +84,31 @@ for(const [width,height] of [[393,793],[844,390]]){
  }
 }
 innerWidth=393;innerHeight=793;
+
+// RCK flies the Earth approach (round 16, Michael's playtest:
+// "when you get to the second part where you're approaching
+// Earth... RCK ain't there anymore, he's gone"). The descent
+// branch skipped updateWingman AND drawWingman, and the entry
+// branch skipped the update — he froze out of the entry and
+// vanished for the whole descent. Behaviorally: he must spawn
+// and fly in the descent, his reinforcement clock must tick
+// there (a wingman lost before the descent returns DURING it),
+// and he must join the Earth entry itself.
+{
+  const g2 = descent();
+  frames(g2, 90);
+  check(!!g2.wingman, 'RCK never joins the cloud descent — he is gone for the Earth approach');
+  const g3 = descent();
+  g3.wingman = null; g3.wingmanDown = true; g3.wingmanReinforceClock = 1.0;
+  frames(g3, 150);
+  check(!!g3.wingman && !g3.wingmanDown, 'a wingman lost before the descent never returns during it — reinforcement clock frozen');
+  const g4 = descent();
+  g4.cloudDescent = null; g4.wingman = null; g4.beginEarthEntry();
+  frames(g4, 90);
+  check(!!g4.wingman, 'RCK never joins the Earth entry — he freezes out of the approach');
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync('src/game/core/Game2A.ts', 'utf8');
+  check((src.match(/this\.drawWingman\(\);/g) ?? []).length >= 2, 'the wingman must be drawn in the descent render branch as well as the main one');
+  console.log('cloud-descent wingman: RCK flies the entry and the descent, and reinforcements land during the descent');
+}
 if(failures.length){for(const f of failures)console.error('FAIL: '+f);process.exit(1);}console.log('cloud-descent: PASS — real frames, authored spawn, movement, weapon damage, timers, pause, survivor handoff and death');

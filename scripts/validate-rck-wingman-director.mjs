@@ -438,12 +438,12 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
 {
   const wm = createWingman({ x: 200, y: 600 }, { w: 26, h: 26 }, 10);
   const w = { player: { x: 200, y: 600, hp: 3 }, playerTarget: null, boss: null, foes: [], hostile: [], width: 393, laneTop: 60, laneBottom: 700 };
-  wm.body.hp = 2.8;
+  wm.body.hp = 4.5;
   stepWingman(wm, w, 1 / 60);
-  check(wm.mode === 'formation', 'the wingman bailed at 28% hull — round 4 lowered the bail line to 0.25 so he stays in the fight deeper');
-  wm.body.hp = 2;
+  check(wm.mode === 'formation', 'the wingman bailed at 45% hull — above the round-16 bail line he stays in the fight');
+  wm.body.hp = 3.9;
   stepWingman(wm, w, 1 / 60);
-  check(wm.mode === 'evade', 'the wingman did not fall back below a quarter hull');
+  check(wm.mode === 'evade', 'the wingman did not fall back below the round-16 bail line (40%) — round 16 reversed round 4 on Michael\'s word: he was suffering at death\'s door before bailing');
   let evadeSeconds = 0;
   while (wm.mode === 'evade' && evadeSeconds < 6) { stepWingman(wm, w, 1 / 60); evadeSeconds += 1 / 60; }
   check(wm.mode === 'formation' && evadeSeconds < 2.6, `a fallback lasted ${evadeSeconds.toFixed(1)}s — at the old repair rate it was ~4.3s; retreats should be short`);

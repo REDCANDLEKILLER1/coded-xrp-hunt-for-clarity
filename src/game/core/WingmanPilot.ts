@@ -115,8 +115,16 @@ const ANCHOR_DY = 16;
  *  10-15% target) — frequency, not duration, was the problem,
  *  so he now stays in the fight deeper before falling back
  *  (Grok's round 4). */
-const EVADE_BELOW = 0.25;
-const EVADE_UNTIL = 0.55;
+/* Round 16 (Michael's playtest, 2026-11-30): "RCK suffers all
+ * the time... RCK dies all the time." The round-4/5 tuning above
+ * optimized for rare retreats — but paired with hull 12 and a
+ * 0.5 s hit grace, he fought to 25% (3 HP) before bailing and
+ * came back at 55%, so in dense fire he oscillated at death's
+ * door and died anyway. Reversed on Michael's word: he now
+ * bails at 40% and returns at 70% — the suffering spiral, not
+ * the retreat count, was the real complaint. */
+const EVADE_BELOW = 0.4;
+const EVADE_UNTIL = 0.7;
 /** Field repairs while he evades — falling back IS the repair
  *  stop. Without a heal path the evade was a one-way door: he
  *  dropped under 30%, the return line ("Back on the wing") could
@@ -128,7 +136,7 @@ const EVADE_UNTIL = 0.55;
  *  retreats should be short, rare and dramatic (Grok's
  *  game-feel verdict), and the return grace below keeps them
  *  rare. */
-const REPAIR_RATE = 0.16;
+const REPAIR_RATE = 0.22;
 /** After a return he stays in the fight this long before he
  *  may fall back again (a near-death hull still bails).
  *  Lengthened 4 -> 6 s in the round-4 pass, the other half of
@@ -393,10 +401,23 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
     }
   }
   const hull = b.hp / Math.max(1, state.maxHp);
-  if (state.mode !== 'evade' && hull < EVADE_BELOW && (state.returnGrace <= 0 || hull < DESPERATE_HULL)) {
+  // A charged breakaway outranks the retreat (round 16): the
+  // wider evade band (40%) otherwise swallows the strafe
+  // trigger's whole hull range — at 33% he bailed instead of
+  // breaking away, and the round-15 regression was back. When
+  // the meter is full and a fight is on, the heroic play IS his
+  // answer to pressure; the strafe block below fires this step.
+  const strafeReady = state.strafeMeter >= 1 && state.strafeCooldown <= 0
+    && hull > STRAFE_MIN_HULL && (!!world.boss || world.foes.length > 0);
+  if (state.mode !== 'evade' && hull < EVADE_BELOW && !strafeReady && (state.returnGrace <= 0 || hull < DESPERATE_HULL)) {
     state.mode = 'evade';
     if (state.sayClock >= SAY_GAP) out.say = pickLine(LINES.lowHull, state);
-  } else if (state.mode === 'evade' && hull >= EVADE_UNTIL) {
+  } else if (state.mode === 'evade' && b.hp >= state.maxHp * EVADE_UNTIL - 0.01) {
+    // Compared in hit points with a hair of slack, not as a
+    // hull fraction: the repair cap is maxHp * EVADE_UNTIL, and
+    // (0.7 * 12) / 12 rounds a hair UNDER 0.7 — at the round-16
+    // return line he repaired to the cap and could never cross
+    // his own fraction, stuck in evade forever.
     state.mode = 'formation';
     state.returnGrace = RETURN_GRACE;
     state.burst = BURST_SECONDS;

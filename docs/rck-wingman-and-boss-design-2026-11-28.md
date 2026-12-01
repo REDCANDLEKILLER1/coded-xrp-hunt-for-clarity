@@ -1026,3 +1026,38 @@ could fix it. The fix lives in the files plus one bus:
   stats before/after, VOICE_GAIN ≥ 1.15 + limiter + ducking
   asserted in validate-audio. Michael's phone speaker is the
   final judge, as always.
+
+## Entry 28 — Round 16: present for the whole approach, suffering less, player mortal (2026-11-30)
+
+Michael's hands on round 15 + dialogue + loudness: "so much
+better... still really hard to die... RCK suffers all the time,
+dies all the time... when you get to the second part where
+you're approaching Earth, RCK ain't there anymore, he's gone."
+All three were real, and the third was structural:
+
+- THE VANISHING (found, not tuned): the Earth-entry frame
+  branch skipped updateWingman and the cloud-descent branch
+  skipped updateWingman AND drawWingman — no movement, no
+  fire, no reinforcement clock, not even drawn, for the whole
+  approach. Both branches now run him; the descent render
+  branch draws him. Pinned behaviorally in
+  validate-cloud-descent: he spawns and flies in the descent,
+  a wingman lost before it returns DURING it (clock ticks),
+  and he joins the entry itself.
+- HIS SUFFERING: he fought to 25% hull (3 HP) before bailing
+  and returned at 55%, oscillating at death's door in dense
+  fire (hit grace 0.5 s let ~6 dmg/s through). Round 16:
+  grace 0.85 s, bail at 40%, return at 70%, repair 0.16→0.22,
+  reinforcement 45→25 s. Two traps the suite caught on the
+  way: (1) the wider evade band swallowed the breakaway's
+  hull range — a charged breakaway now OUTRANKS the retreat;
+  (2) an ulp trap: (0.7 × 12) / 12 rounds under 0.7, so at
+  the new return line he repaired to the cap and could never
+  cross his own fraction — stuck in evade forever. The
+  return check now compares hit points with slack. The old
+  round-4 bail-line validator scenario was rewritten to the
+  round-16 contract on Michael's word.
+- PLAYER MORTALITY: the shield cuts were not the leak — the
+  kill-streak repair was: +1 hull every 10 kills, up to ~18
+  free hull in a target-rich run. Now every 25 kills. Shield
+  regen step 8→10 s. Boss-kill +1 and rationed beacons stay.
