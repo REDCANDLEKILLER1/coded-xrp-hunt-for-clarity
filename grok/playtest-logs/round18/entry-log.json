@@ -1,0 +1,43 @@
+{
+ "pos": [
+  {
+   "entry": true,
+   "wm": "formation",
+   "wx": 582,
+   "wy": 704,
+   "px": 640,
+   "py": 688
+  },
+  {
+   "entry": true,
+   "wm": "formation",
+   "wx": 582,
+   "wy": 625,
+   "px": 640,
+   "py": 596
+  },
+  {
+   "entry": true,
+   "wm": "formation",
+   "wx": 582,
+   "wy": 375,
+   "px": 640,
+   "py": 342
+  },
+  {
+   "entry": true,
+   "wm": "formation",
+   "wx": 582,
+   "wy": 195,
+   "px": 640,
+   "py": 176
+  },
+  {
+   "d": 3.1331999999999995,
+   "wm": "formation",
+   "wx": 502,
+   "wy": 680
+  }
+ ],
+ "blast": 4
+}

@@ -11,7 +11,87 @@ Severity: **S1** = breaks an explicit promise of the design / player-visible bug
 
 > **Michael's decision (Nov 28, 2026, 4:36 PM CT):** RCK's director should run the **campaign acts**, not just solo/arcade (currently skipped at `Game2A.ts:1045-1062`). **Corrected (round 6):** arcade is **not** being removed — Michael's call is **RCK in everything, arcade and campaign**. The director now runs the campaign flight acts too (`616b269`); see Re-play round 6.
 
-## Round 9-14 (b1f2d82) — READ THIS FIRST
+## Round 16-18 (a1d9245) — READ THIS FIRST
+
+**Build:** `muse/rck-wingman-boss` @ `a1d9245`. Tip `fc5fef5` is the empty redeploy commit: `git diff a1d9245 fc5fef5` is empty, so the code is identical. The tip was still `fc5fef5` at 10:13 CT, Dec 1 2026.
+**Build played:** the Vercel preview still answers 302 → `vercel.com/sso-api` (login wall), so I played local builds of `a1d9245`. The instrumented runs used the Vite dev server, which is needed for the `window.__game` hook. The phone runs used `vite build` + `vite preview` (production bundle).
+**Gates:** `tsc` 0; `npm run build` 0; `npm test` ×3 exit 0 (40/39/38 s); `validate-rck-wingman-director.mjs` exit 0. **The director-check flake did not show** (0/4). No package-lock churn: `node_modules` is a symlink, the lock is untouched.
+**Runs:**
+- **A:** full Earth campaign, invulnerable cruise bot, launch to boarding.
+- **N:** full campaign with natural damage, 2400 s cap.
+- **G1/G2:** Gary from the `earth.defense_grid` checkpoint on the starter gun (LIQUIDITY BEAM I, xp 1): G1 invulnerable, G2 natural.
+- **Stage:** Earth entry, cloud descent, a downed wingman, a strafe-kill blast.
+- **Phone:** 844×390 landscape, CPU throttle ×4, production build, run with and without touch gestures.
+
+The audio is instrumented at `HTMLMediaElement.play/pause`. Every talk-scene line is paired with its actual clip: start, end, and the reason it ended.
+**Box caveat:** both browsers stalled at the same moments, for 54 s, 442 s and 200 s of wall time. The game clock froze during each stall (runClock +0.3 s), so this was the box, not the game. I subtracted the stalls where wall time matters.
+
+### Verdict: **NOT READY.** One headline S1: the round-18 "no interruptions" fix still cuts the boss aside on retries and checkpoint resumes. The rest is close.
+
+| # | Item | Result | Numbers |
+|---|------|--------|---------|
+| 1 | Presence: entry / descent / city | **FAIL (entry only)** | Cloud descent: drawn 2352/2352 frames. City and every act: drawn 100% of the frames he exists. **Earth entry: 0/411 frames drawn**, even though he is updated (`drawEarthEntryFlight` never calls `drawWingman`). Wingman deaths: **0 in A (43 min) and 0 in N (40 min)**; bailed 63× (A) / 38× (N). Downed at entry start → returned **25.0 s later, ~18 s into the descent**: PASS. |
+| 2 | Mortality | **PASS** (doctrine) | Full = 3 hull + shield. N died **5×**: fog ×2, Behemoth, Ledger City, Defense Grid. Hits-to-die from full: **4** and **6** early (fog, 21–34 s); **10**, **10** and **23** later, with shield regen and repairs in between. A straight 4–6 hits kills you from full. Kill repair = a repair pickup at `kills % 25`, only when hurt (`REPAIR_EVERY_KILLS = 25`): 5 hull repairs in 1094 kills. Shield: `SHIELD_REGEN_DELAY = 10`, `STEP = 10`; first segment back ≈20 game-s after the last hit. G2 natural Gary: 2 hits taken, no death. |
+| 3 | Breakaway vs 40 % bail | **PASS (cadence) / FAIL (return line)** | A: 65 breakaways. Median gap 25.2 s; 58/62 gaps were 24–45 s (24 s = cooldown floor). N: 60, median 24.6 s. The bail did not eat it. Breakaway lines: 15-line pool, each heard 1–6×, fine. **Strafe-return lines: 0 in 125 breakaways** (still dead, see S2-b). His blast uses the same green spark art as every kill, only doubled and longer. It reads as "bigger", not "his" (shot `r18-strafe-blast`). |
+| 4 | **HEADLINE: talk-scene cuts** | **FAIL** | 54 scene lines played across runs (A, N, G1, G2, phone). 51 FULL, **3 CUT**, all on the boss aside: Behemoth aside `boss-36226644a6` heard 1.19/5.16 s (N, retry after death); Gary aside `boss-29e6c90353` heard 1.12/5.49 s (G1) and 1.09/5.49 s (G2), both checkpoint resumes. First-run scenes: 22/22 full in A, 6/6 opening lines full on the throttled phone. Every advance was `voice-ended` (none from the backstop). The backstop's worst-case margin is 2.62 s (static, all 31 scene clips). |
+| 4b | Scene pacing / who's speaking | **PASS** | Opening scene 23.5 s; Behemoth 14.3; Destroyer 17.0; Gary 16.2; Warship 15.7. About 87 s of held world in a 31-min run. Face + name + color draw 0–8 ms after line start, before the voice starts (desktop +12–30 ms, phone +0.18–0.27 s). Late faces: 0/48 (instrumented runs). Missing art: 0. Lines butt end-to-end with about 10 ms between speakers (see S3-c). |
+| 5 | Boss aside first | **PASS** (when not cut) | 5/5 entrances open with the boss aside under his own ship art, before any hero line. It lands as a villain beat. Escorts ("squads") do fly once the fight opens. |
+| 6 | Gary at 128 HP; other entrances | **PASS (feel) / NOTE (length)** | Starter gun + wingman: **62.0 s (G1, invulnerable bot)**, **50.3 s (G2, natural, 2 hits taken)**; campaign gun in A: 48.1 s. Remy's harness says 42 s; our bot aims worse. It threatens without walling. Behemoth and Gary open with their authored `aimed_volley` = `script[0]` (6/6), 10.6–11.1 s after the scene closes. Warship: scene, then fight (system targeting not instrumented). **Clarity Destroyer has no authored attack script** (`phases[].attacks` absent) and dies in **18.5 s (A) / 6.4 s (N)** after a 17 s scene (S2-c). |
+| 7 | Time-to-boarding | **FAIL** | A (never dies): boarding at **29.5 min of game clock** (1769 s); 31.4 min of wall time minus the stalls. Round 14 was 40.7 min. Biggest acts: Defense Grid 448 s, Ledger City 426 s, Final Assault 312 s. N (dies) had not reached Gary after 40 min. |
+| 8 | Flat lines | see below | 620 (A) / 519 (N) lines per run. **The journal keeps only the last 300** (S3-b). |
+| 9 | Flake | **PASS** | npm test 3/3 + validator 1/1, exit 0. |
+
+### Ranked findings
+
+**S1-a — A talk-scene line is still cut mid-sentence: the boss aside, on every retry and checkpoint resume.** Seen 3/3 times on resume or retry; 0 times on a clean first pass.
+*Cause:*
+1. A field line starts a few ms before the scene opens. The wingman's launch line is "Here. Like always. Let's go to work." on a respawn, or "On your wing. I fly cover…" on a checkpoint.
+2. `openTalkScene → emitVoice → VoiceDirector.stop()` pauses that element while its `play()` promise is still pending.
+3. The promise rejects with `AbortError`, which runs `.catch(() => release())`. `release()` dispatches **`coded:voice-ended`**.
+4. `talkVoiceEnded` flips true for a line that is not the scene's line, and `updateTalkScene` advances at `clock > 1.2`. The aside dies at ~1.1 s.
+
+*Repro:*
+1. Start the campaign at the `earth.defense_grid` checkpoint (`resumeActKey: 'gary_fog'`).
+2. Gary's aside "Two contacts on my lane…" stops after "Two contacts", and "Gary Fog. I hold this lane…" starts.
+3. Alternatively, die in the Behemoth fight and press restart; the Behemoth aside is cut the same way.
+
+*Fix sketch:* tie the ended event to the element (pass a token or src in `detail`, and have the scene accept only its own line's end). Or don't dispatch from the AbortError path.
+
+**S2-a — RCK went from present to carrying.** He has 0 deaths in 83 min across 2 runs and **48–50 % of all kills** (A 553/1144, N 550/1094). 35 % of all kills land in his strafe (410 and 382). Round 14 on the same harness: 13.5–27 % of kills, 4–30 strafe kills, at least 1 ejection. The damage per shot didn't change, but uptime plus the 24 s breakaway cadence add up to half the game's kills. That brushes "RCK helps and never beats the game for the player". Michael's feel call; if trimming, the strafe kill share is the lever.
+
+**S2-b — Strafe-return lines still never fire (0/125).** `STRAFE_SECONDS = 4.5` < `SAY_GAP = 6`, and the strafe line reset `sayClock` at entry. The 8-line `strafeReturn` pool is unreachable. Unchanged from round 14.
+
+**S2-c — Clarity Destroyer is a pushover with a long intro.** It has no authored script; the fight lasts 6.4–18.5 s after a 17 s talk scene. Repro: run A at `clarity_destroyer`.
+
+**S2-d — Part one is still ~30 min to boarding against the 20-min target**, on a bot that never dies. Defense Grid and Ledger City are about 7 min each.
+
+**S2-e — In-fight voice still cuts across speakers.** A: 641 voice plays, 328 heard in full, 303 cut, 10 AbortError (silent). N: 537 plays, 303 full. RCK's launch line is **silent in 4/4 runs**: a director line starts 13 ms later and aborts it. `e511d3bf0e`/`e8b96b59e1` (and `c3b21e59eb` on the phone) are never heard. The XRPMan "Wingman, that last one nearly took your tail off" exchange plays 26× per run and is heard in full 3×. Unchanged from round 14 (S1 there; S2 now that talk scenes carry the story beats).
+
+**S3-a — RCK is not drawn during the 7 s Earth entry** (`drawEarthEntryFlight`), though he is updated (shots `r18-earth-entry-no-rck-*`). He pops back in at the descent. The round-16 validator only checks that `drawWingman()` appears ≥2 times. It's short, but it's exactly the "vanishing" Michael reported. Repro: finish the Behemoth fight and watch the "ENTERING EARTH" card.
+
+**S3-b — `__codedLineJournal` caps at 300**, so a full run (520–620 lines) loses its first half. Raise the cap or add a counter map.
+
+**S3-c — A short touch skips a scene line on phones.** Steering drags don't skip (verified). A 90 ms re-grip skipped opening line 4 at 1.32/6.15 s (phone gesture run). Consider the grade card's 0.4 s tap guard, or panel-only taps. Also: lines butt together with about 10 ms between speakers; a 0.25–0.4 s beat would let each face land.
+
+**S3-d — RCK is absent from screen during the opening briefing** (he spawns after the scene). He talks about being "on your wing" while no wingman is visible. Restarts also replay the full boss entrance (14 s) on every retry.
+
+**Round 9-14 S1 status:**
+- Voice cutting across speakers: **not fixed in-fight** (S2-e). Talk scenes fix it for the story beats, except S1-a.
+- Strafe threshold: **fixed** (`STRAFE_MIN_HULL` 0.08 plus the charge meter; cadence ~25 s).
+- Campaign beacon cooldown: **not fixed.** `beaconCooldown` still only ticks in `updateHazards()`, which the mission branch never calls; only 1–3 beacons per run.
+
+### Flat-line report (journal plus all `setDialogue` calls, run A / N)
+- **Chain callouts: rewrite them as living pools.** "x3 — keep it rolling!" fires **66× / 71×** per run, about every 37 s, and is heard in full 58/68 times; it's the most-heard line in the game. "x5 — now you're flying!" fires 34× / 34×. The chain-break gloat "There it goes. Momentum is a loan, pilot." fires 34× / 34× and is just as fixed. All three grate by the third act. Make each one a 6–8 line pool.
+- The wingman-hurt pair ("Wingman, that last one nearly took your tail off" / "Nearly is my favorite word…") fires 26× / 17×, and "RCK, you are smoking" / "I've got it. Eyes forward" fires 15× / 16×. With only two variants they rotate like a metronome during his bails. Needs a longer cooldown or more variants.
+- Director strategy taunts ("Let's see you count fast. Swarm out." 34×, "A swarm for a steady hand." 28×, "Numbers, then…" 24×) loop on swarm-heavy acts. "Good as I get out here. Back on station." (19×) and "Back on the wing." (16×) are his repair-return lines, frequent because he bails 63×.
+- Landed well: the breakaway pool (15 lines, 1–6× each), the asides, and the entrance exchanges.
+
+**Artifacts:**
+- Shots: `grok/playtest-shots/r18-*.jpg`. These cover the Earth entry without RCK, the descent with RCK drawn, RCK landing mid-descent, the strafe blast, all 4 Gary scene lines, and the 6 opening lines on the phone.
+- Logs: `grok/playtest-logs/round18/` (analysis-*.json, gzipped raw logs, gates, clip durations, PROGRESS.md).
+- Tools: `grok/playtest-tools/browser/round18/`.
+
+## Round 9-14 (b1f2d82) (superseded by round 16-18 above)
 
 **Tested:** `muse/rck-wingman-boss` @ **b1f2d82** ("Visuals per Michael: restored-ground green plus removed; heal beacon is now a red-cross package"), covering rounds 9-14 (c4768a0 → b1f2d82). Played from a fresh worktree and dev server at that exact SHA, plus a local `vite build` + `vite preview` of the same SHA for the phone check. The PR #159 preview URL is behind Vercel SSO (it redirects to vercel.com/login), so I couldn't play it. Nothing on Vercel was touched. 2026-11-30, America/Chicago.
 Logs: `grok/playtest-logs/round14/` (`analysis.txt` is the full dump, `PROGRESS.md` is the run diary, `campaign-*-log.json.gz` are the raw bot logs). Shots: `grok/playtest-shots/r14-*.jpg`. Tools: `grok/playtest-tools/browser/round14/`.

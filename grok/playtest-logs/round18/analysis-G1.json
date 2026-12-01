@@ -1,0 +1,322 @@
+{
+ "scenes": [
+  {
+   "t0": 6.105,
+   "dur": 11.85,
+   "boss": "gary_fog",
+   "n": 4,
+   "first": "boss",
+   "firstText": "Two contacts on my lane. Send out the squads. Then let them come and get me.",
+   "ph": "gary_fog",
+   "cutOnOpen": [
+    "wingman-e511d3bf0e.mp3"
+   ]
+  }
+ ],
+ "sceneLines": [
+  {
+   "scene": 0,
+   "boss": "gary_fog",
+   "idx": 0,
+   "speaker": "boss",
+   "src": "boss-29e6c90353.mp3",
+   "cause": "voice-ended",
+   "advClock": 1.216,
+   "clip": 5.49,
+   "heard": 1.12,
+   "how": "cut",
+   "startLag": 0.074,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Two contacts on my lane. Send out the squads. Then let them come and get me.",
+   "verdict": "CUT"
+  },
+  {
+   "scene": 0,
+   "boss": "gary_fog",
+   "idx": 1,
+   "speaker": "boss",
+   "src": "boss-929e272a19.mp3",
+   "cause": "voice-ended",
+   "advClock": 5.133,
+   "clip": 5.12,
+   "heard": 5.12,
+   "how": "ended",
+   "startLag": 0.014,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Gary Fog. I hold this lane for the ledger. Turn back.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 0,
+   "boss": "gary_fog",
+   "idx": 2,
+   "speaker": "wingman",
+   "src": "wingman-92d49bbe17.mp3",
+   "cause": "voice-ended",
+   "advClock": 3.117,
+   "clip": 3.09,
+   "heard": 3.09,
+   "how": "ended",
+   "startLag": 0.023,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "That's him. Foghorn himself. I have your wing.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 0,
+   "boss": "gary_fog",
+   "idx": 3,
+   "speaker": "xrpman",
+   "src": "xrpman-c4e8ef2a24.mp3",
+   "cause": "voice-ended",
+   "advClock": 2.4,
+   "clip": 2.39,
+   "heard": 2.39,
+   "how": "ended",
+   "startLag": 0.014,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "I'm not turning back. Open the lane.",
+   "verdict": "FULL"
+  }
+ ],
+ "sceneSummary": {
+  "lines": 4,
+  "full": 3,
+  "cut": [
+   "boss-29e6c90353.mp3 1.12/5.49 cause=voice-ended"
+  ],
+  "causes": {
+   "voice-ended": 4
+  },
+  "talkTaps": 0,
+  "imgMissing": 0,
+  "faceLate": 0
+ },
+ "draws": {
+  "gary_fog": {
+   "frames": 4461,
+   "present": 4411,
+   "drawn": 4411,
+   "presentNotDrawn": 0,
+   "down": 0
+  },
+  "talk": {
+   "frames": 710,
+   "present": 710,
+   "drawn": 710,
+   "presentNotDrawn": 0,
+   "down": 0
+  },
+  "final_assault": {
+   "frames": 204,
+   "present": 204,
+   "drawn": 204,
+   "presentNotDrawn": 0,
+   "down": 0
+  }
+ },
+ "wmEvents": [
+  {
+   "t": 58.568,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "gary_fog",
+   "act": "gary_fog",
+   "whp": 7,
+   "boss": "gary_fog",
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 69.585,
+   "from": "cover",
+   "to": "evade",
+   "ph": "gary_fog",
+   "act": "gary_fog",
+   "whp": 4,
+   "boss": "gary_fog",
+   "reinf": 0,
+   "meter": 0.32
+  },
+  {
+   "t": 90.25,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "gary_fog",
+   "act": "gary_fog",
+   "whp": 5.399823999999999,
+   "boss": "gary_fog",
+   "reinf": 0,
+   "meter": 0
+  }
+ ],
+ "deaths": [],
+ "returns": [],
+ "phaseLog": [],
+ "descent": [],
+ "strafe": {
+  "n": 2,
+  "times": [
+   58.568,
+   90.25
+  ],
+  "gaps": [
+   31.7
+  ]
+ },
+ "evade": {
+  "n": 1
+ },
+ "hits": {
+  "n": 3,
+  "dmg": 3
+ },
+ "repairs": [],
+ "shieldRegen": [],
+ "modes": [
+  [
+   0.01,
+   null,
+   "play",
+   3
+  ]
+ ],
+ "acts": [
+  [
+   0.01,
+   "gary_fog"
+  ],
+  [
+   86.24,
+   "final_assault"
+  ]
+ ],
+ "boss": [
+  [
+   23.31,
+   "boss_start",
+   "gary_fog"
+  ],
+  [
+   85.3,
+   "boss_end",
+   null
+  ]
+ ],
+ "bossFirst": [
+  {
+   "t": 28.57,
+   "boss": "gary_fog",
+   "first": "aimed_volley",
+   "script0": "aimed_volley",
+   "attackIndex": 0,
+   "sinceScene": 10.62
+  }
+ ],
+ "done": null,
+ "journalN": 22,
+ "journalTop": [
+  [
+   "wingman|On your wing. I fly cover — and I command what comes at us. Both posts are mine.",
+   1
+  ],
+  [
+   "boss|Two contacts on my lane. Send out the squads. Then let them come and get me.",
+   1
+  ],
+  [
+   "boss|Gary Fog. I hold this lane for the ledger. Turn back.",
+   1
+  ],
+  [
+   "wingman|That's him. Foghorn himself. I have your wing.",
+   1
+  ],
+  [
+   "xrpman|I'm not turning back. Open the lane.",
+   1
+  ],
+  [
+   "wingman|That flagship is my other body. No mercy either side — come and take it.",
+   1
+  ],
+  [
+   "boss|Something heavy just left the dock. Middle lane. Good luck.",
+   1
+  ],
+  [
+   "wingman|Guns are live — keep moving!",
+   1
+  ],
+  [
+   "xrpman|Wingman, that last one nearly took your tail off.",
+   1
+  ],
+  [
+   "wingman|Nearly is my favorite word up here. I am still flying cover.",
+   1
+  ],
+  [
+   "boss|Let's see you count fast. Swarm out.",
+   1
+  ],
+  [
+   "wingman|Quiet sky. Enjoy it — it never lasts.",
+   1
+  ],
+  [
+   "wingman|Peeling off. Give me three seconds.",
+   1
+  ],
+  [
+   "boss|You scratch paint and call it progress?",
+   1
+  ],
+  [
+   "wingman|He's venting. Keep the pressure on!",
+   1
+  ],
+  [
+   "wingman|You watch my back too. Noted — and returned.",
+   1
+  ],
+  [
+   "wingman|Repairs held. Resuming cover.",
+   1
+  ],
+  [
+   "boss|Numbers, then. Hold the sky if you can.",
+   1
+  ],
+  [
+   "xrpman|Halfway there. Stay on him.",
+   1
+  ],
+  [
+   "xrpman|RCK, you are smoking. Talk to me.",
+   1
+  ],
+  [
+   "wingman|I've got it. Eyes forward — the fleet is watching.",
+   1
+  ],
+  [
+   "wingman|Their mistake was lining up. Breaking off.",
+   1
+  ]
+ ],
+ "voice": {
+  "plays": 22,
+  "ended": 15,
+  "cut": 6,
+  "abort": 1
+ },
+ "consoleErr": [],
+ "freezes": [
+  2.03
+ ]
+}

@@ -1,0 +1,538 @@
+{
+ "normal": {
+  "wm": [
+   {
+    "t": 4.873,
+    "from": null,
+    "to": "none",
+    "ph": "regulatory_behemoth",
+    "act": "regulatory_behemoth",
+    "whp": null,
+    "boss": null,
+    "reinf": 0,
+    "meter": null
+   }
+  ],
+  "killedAt": null,
+  "descent": [],
+  "draws": {
+   "regulatory_behemoth": {
+    "frames": 2593,
+    "present": 0,
+    "drawn": 0,
+    "presentNotDrawn": 0,
+    "down": 0
+   },
+   "earth_entry": {
+    "frames": 4193,
+    "present": 0,
+    "drawn": 0,
+    "presentNotDrawn": 0,
+    "down": 0
+   }
+  },
+  "phaseLog": [
+   {
+    "t": 4.873,
+    "ph": "regulatory_behemoth",
+    "wm": "none",
+    "whp": null,
+    "reinf": 0
+   },
+   {
+    "t": 48.095,
+    "ph": "earth_entry",
+    "wm": "none",
+    "whp": null,
+    "reinf": 0
+   }
+  ]
+ },
+ "downed": {
+  "wm": [
+   {
+    "t": 4.873,
+    "from": null,
+    "to": "none",
+    "ph": "regulatory_behemoth",
+    "act": "regulatory_behemoth",
+    "whp": null,
+    "boss": null,
+    "reinf": 0,
+    "meter": null
+   },
+   {
+    "t": 118.231,
+    "from": "none",
+    "to": "formation",
+    "ph": "talk",
+    "act": "regulatory_behemoth",
+    "whp": 12,
+    "boss": "regulatory_behemoth",
+    "reinf": 0,
+    "meter": 0
+   },
+   {
+    "t": 121.251,
+    "from": "formation",
+    "to": "down",
+    "ph": "earth_entry",
+    "act": "regulatory_behemoth",
+    "whp": null,
+    "boss": null,
+    "reinf": 24.98,
+    "meter": null
+   },
+   {
+    "t": 146.25,
+    "from": "down",
+    "to": "formation",
+    "ph": "cloud_descent",
+    "act": "regulatory_behemoth",
+    "whp": 12,
+    "boss": null,
+    "reinf": 0,
+    "meter": 0
+   }
+  ],
+  "killedAt": 121.242,
+  "descent": [
+   {
+    "t": 128.251,
+    "s": 0,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 17.98
+   },
+   {
+    "t": 129.267,
+    "s": 1,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 16.97
+   },
+   {
+    "t": 130.27,
+    "s": 2,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 15.97
+   },
+   {
+    "t": 131.267,
+    "s": 3,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 14.97
+   },
+   {
+    "t": 132.267,
+    "s": 4,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 13.97
+   },
+   {
+    "t": 133.267,
+    "s": 5,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 12.97
+   },
+   {
+    "t": 134.267,
+    "s": 6,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 11.97
+   },
+   {
+    "t": 135.266,
+    "s": 7,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 10.97
+   },
+   {
+    "t": 136.266,
+    "s": 8,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 9.97
+   },
+   {
+    "t": 137.266,
+    "s": 9,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 8.97
+   },
+   {
+    "t": 138.267,
+    "s": 10,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 7.97
+   },
+   {
+    "t": 139.266,
+    "s": 11,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 6.97
+   },
+   {
+    "t": 140.267,
+    "s": 12,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 5.97
+   },
+   {
+    "t": 141.267,
+    "s": 13,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 4.97
+   },
+   {
+    "t": 142.267,
+    "s": 14,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 3.97
+   },
+   {
+    "t": 143.266,
+    "s": 15,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 2.97
+   },
+   {
+    "t": 144.266,
+    "s": 16,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 1.97
+   },
+   {
+    "t": 145.266,
+    "s": 17,
+    "wm": "down",
+    "wx": null,
+    "wy": null,
+    "drawn": true,
+    "reinf": 0.97
+   },
+   {
+    "t": 146.266,
+    "s": 18,
+    "wm": "formation",
+    "wx": 560,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 147.266,
+    "s": 19,
+    "wm": "formation",
+    "wx": 502,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 148.266,
+    "s": 20,
+    "wm": "formation",
+    "wx": 502,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 149.266,
+    "s": 21,
+    "wm": "formation",
+    "wx": 582,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 150.266,
+    "s": 22,
+    "wm": "formation",
+    "wx": 582,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 151.266,
+    "s": 23,
+    "wm": "formation",
+    "wx": 502,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 152.266,
+    "s": 24,
+    "wm": "formation",
+    "wx": 502,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 153.266,
+    "s": 25,
+    "wm": "formation",
+    "wx": 502,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 154.266,
+    "s": 26,
+    "wm": "formation",
+    "wx": 502,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 155.266,
+    "s": 27,
+    "wm": "formation",
+    "wx": 502,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 156.265,
+    "s": 28,
+    "wm": "formation",
+    "wx": 502,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 157.266,
+    "s": 29,
+    "wm": "formation",
+    "wx": 567,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 158.265,
+    "s": 30,
+    "wm": "formation",
+    "wx": 505,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 159.266,
+    "s": 31,
+    "wm": "formation",
+    "wx": 600,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 160.265,
+    "s": 32,
+    "wm": "formation",
+    "wx": 600,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 161.265,
+    "s": 33,
+    "wm": "formation",
+    "wx": 600,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 162.266,
+    "s": 34,
+    "wm": "formation",
+    "wx": 600,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 163.265,
+    "s": 35,
+    "wm": "formation",
+    "wx": 600,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 164.266,
+    "s": 36,
+    "wm": "formation",
+    "wx": 600,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 165.265,
+    "s": 37,
+    "wm": "formation",
+    "wx": 583,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 166.265,
+    "s": 38,
+    "wm": "formation",
+    "wx": 582,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   },
+   {
+    "t": 167.265,
+    "s": 39,
+    "wm": "formation",
+    "wx": 599,
+    "wy": 680,
+    "drawn": true,
+    "reinf": 0
+   }
+  ],
+  "draws": {
+   "regulatory_behemoth": {
+    "frames": 2606,
+    "present": 1,
+    "drawn": 1,
+    "presentNotDrawn": 0,
+    "down": 0
+   },
+   "earth_entry": {
+    "frames": 4614,
+    "present": 0,
+    "drawn": 0,
+    "presentNotDrawn": 0,
+    "down": 420
+   },
+   "talk": {
+    "frames": 428,
+    "present": 428,
+    "drawn": 428,
+    "presentNotDrawn": 0,
+    "down": 0
+   },
+   "cloud_descent": {
+    "frames": 2401,
+    "present": 1321,
+    "drawn": 1321,
+    "presentNotDrawn": 0,
+    "down": 1080
+   }
+  },
+  "phaseLog": [
+   {
+    "t": 118.001,
+    "ph": "regulatory_behemoth",
+    "wm": "none",
+    "whp": null,
+    "reinf": 0
+   },
+   {
+    "t": 118.231,
+    "ph": "talk",
+    "wm": "formation",
+    "whp": 12,
+    "reinf": 0
+   },
+   {
+    "t": 121.251,
+    "ph": "earth_entry",
+    "wm": "down",
+    "whp": null,
+    "reinf": 24.98
+   },
+   {
+    "t": 128.251,
+    "ph": "cloud_descent",
+    "wm": "down",
+    "whp": null,
+    "reinf": 17.98
+   },
+   {
+    "t": 168.265,
+    "ph": "regulatory_behemoth",
+    "wm": "formation",
+    "whp": 12,
+    "reinf": 0
+   },
+   {
+    "t": 168.283,
+    "ph": "talk",
+    "wm": "formation",
+    "whp": 12,
+    "reinf": 0
+   }
+  ]
+ },
+ "blastShots": 0,
+ "console": []
+}

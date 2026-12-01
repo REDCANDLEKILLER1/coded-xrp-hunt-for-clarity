@@ -1,0 +1,33 @@
+scene lines 31
+margin 2.62s clip 5.15s backstop 7.77s boss voice/boss-929e272a19.mp3 | Gary Fog. I hold this lane for the ledger. Turn back.
+margin 3.09s clip 3.87s backstop 6.96s boss voice/boss-bce585c495.mp3 | Signal found. Signal condemned. Signal ends.
+margin 3.14s clip 6.79s backstop 9.93s boss voice/boss-8c6e8174e2.mp3 | They fly for clarity. Launch everything — let them see what waits at the top.
+margin 3.17s clip 4.60s backstop 7.77s boss voice/boss-0ccd9084e6.mp3 | I am the Destroyer of Clarity. Your signal ends here.
+margin 3.35s clip 2.98s backstop 6.33s xrpman voice/xrpman-ee986f4bb7.mp3 | My signal doesn't end. It broadcasts.
+margin 3.48s clip 1.59s backstop 5.07s xrpman voice/xrpman-395ba1446a.mp3 | Then we start counting.
+margin 3.59s clip 4.18s backstop 7.77s boss voice/boss-5f2b17ed8f.mp3 | Behemoth-class. Your little ship is a rounding error.
+margin 3.60s clip 4.08s backstop 7.68s boss voice/boss-da46bd11b5.mp3 | Warship on station. Every gun I own knows your name.
+margin 3.68s clip 2.56s backstop 6.24s xrpman voice/xrpman-105fc586c0.mp3 | Good. I was tired of the rehearsals.
+margin 3.69s clip 1.65s backstop 5.34s xrpman voice/xrpman-90bcd9bca5.mp3 | Then we take the flagship.
+margin 3.81s clip 2.43s backstop 6.24s xrpman voice/xrpman-c4e8ef2a24.mp3 | I'm not turning back. Open the lane.
+margin 3.85s clip 4.28s backstop 8.13s boss voice/boss-a0d9400962.mp3 | The lane is fog, and the fog is mine. You fly blind here.
+margin 3.89s clip 3.16s backstop 7.05s wingman voice/wingman-6202120ba5.mp3 | Fog on the lane. Instruments, not eyes, boss.
+margin 3.92s clip 3.58s backstop 7.50s xrpman voice/xrpman-b94dab4c00.mp3 | I have flown blind before. It never saved the fog.
+margin 4.00s clip 3.32s backstop 7.32s xrpman voice/xrpman-b8b29af7ab.mp3 | Then we go through Gary. Keep the channel clear.
+margin 4.01s clip 3.13s backstop 7.14s wingman voice/wingman-92d49bbe17.mp3 | That's him. Foghorn himself. I have your wing.
+margin 4.04s clip 4.00s backstop 8.04s boss voice/boss-d1748eec4e.mp3 | Regulatory Warship. You have flown into your own arrest.
+margin 4.05s clip 3.27s backstop 7.32s xrpman voice/xrpman-86388d9e17.mp3 | You talk like an ending. I fly like a beginning.
+margin 4.12s clip 2.66s backstop 6.78s xrpman voice/xrpman-1c02f275f9.mp3 | I did not come this far to file paperwork.
+margin 4.21s clip 2.30s backstop 6.51s wingman voice/wingman-d641dd2150.mp3 | All verdict, no aim. Stay moving, boss.
+margin 4.30s clip 5.54s backstop 9.84s boss voice/boss-29e6c90353.mp3 | Two contacts on my lane. Send out the squads. Then let them come and get me.
+margin 4.37s clip 5.20s backstop 9.57s boss voice/boss-36226644a6.mp3 | The little ships are coming. Wake the escorts. I will be waiting up here.
+margin 4.48s clip 2.93s backstop 7.41s xrpman voice/xrpman-146337958a.mp3 | Earth is right there, and the lane is still shut.
+margin 4.49s clip 2.56s backstop 7.05s wingman voice/wingman-8daaa74a25.mp3 | Careful — he hits like a verdict. Stay loose.
+margin 4.49s clip 3.37s backstop 7.86s wingman voice/wingman-6be2e905e5.mp3 | Big hull, slow heart. We take it apart piece by piece.
+margin 4.51s clip 6.32s backstop 10.83s boss voice/boss-68d94347e4.mp3 | All systems, battle order. The lane-breakers are here. Come and take this lane from me.
+margin 4.73s clip 3.40s backstop 8.13s wingman voice/wingman-8678cc8226.mp3 | That's the flagship. Everything he's got is on that hull.
+margin 4.79s clip 2.98s backstop 7.77s wingman voice/wingman-ae7ebb0821.mp3 | Flagship, full spread. This is the whole fight, boss.
+margin 4.81s clip 6.19s backstop 11.00s wingman voice/wingman-2b7f454d85.mp3 | Did not think so. Guns are live, I am on your wing — and the fog has a keeper. Name of Gary.
+margin 5.01s clip 3.21s backstop 8.22s wingman voice/wingman-79f65100f2.mp3 | Copy that. First contact any second now. Stay loose, boss.
+margin 5.16s clip 5.22s backstop 10.38s wingman voice/wingman-983be6f291.mp3 | Regulators closed it after the last run. Permits, manifests, fog — the whole wall.
+missing 0
