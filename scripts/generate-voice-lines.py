@@ -88,6 +88,19 @@ def treat(speaker, raw, dest):
             "-ar", "44100", "-ac", "1", "-b:a", "64k", dest],
             check=True, capture_output=True)
 
+def normalize(path):
+    """Loudness-normalize a finished clip in place (round 15
+    addendum 2: the raw treated clips measured -22..-31 dB mean —
+    too quiet against SFX and music. One loudnorm target for
+    every clip keeps old and new lines at a single level; see
+    scripts/normalize-voice-clips.py for the library pass.)"""
+    tmp = path + ".norm.mp3"
+    subprocess.run([
+        "ffmpeg", "-y", "-i", path, "-af", "loudnorm=I=-15:TP=-1.5:LRA=11",
+        "-ar", "44100", "-ac", "1", "-b:a", "64k", tmp],
+        check=True, capture_output=True)
+    os.replace(tmp, path)
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     manifest = {}
@@ -103,6 +116,7 @@ def main():
         raw = f"/tmp/voice-raw-{key}.mp3"
         tts(voice_id, settings, text, raw)
         treat(speaker, raw, dest)
+        normalize(dest)
         print(f"made {key} ({os.path.getsize(dest)} bytes) :: {text[:50]}")
     with open(MANIFEST, "w") as f:
         json.dump({"version": 1, "lines": manifest}, f, indent=1)

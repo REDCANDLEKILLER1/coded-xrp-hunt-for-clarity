@@ -1004,3 +1004,25 @@ RCK should get a chance to change a line or make it better.
   proposes upgraded replacements — the script measurably
   improves the more it's played, by edit, not by magic.
 - Voice-only rule unchanged: no captions came back.
+
+## Entry 27 — Round 15 addendum 2: the voices, a little louder (2026-11-30)
+
+Michael loves the voices; they were buried in the mix. Measured
+first: the clips themselves were quiet — mean volume −22..−31 dB,
+peaks 3–10 dB under full scale, the boss (Callum) clips quietest —
+and the player element already ran at volume 1, so no mix knob
+could fix it. The fix lives in the files plus one bus:
+
+- All 158 clips loudness-normalized in place (loudnorm
+  I=-15 / TP=-1.5 / LRA=11; scripts/normalize-voice-clips.py).
+  Means now −16..−19 dB across all three speakers; peaks uniform
+  ≈ −1.5 dB. The generator applies the same loudnorm to every
+  new clip, so the level holds as the script grows.
+- VoiceDirector routes playback through a WebAudio bus:
+  element → gain (VOICE_GAIN 1.2) → limiter → speakers. Where
+  WebAudio is unavailable the element plays plain, as before.
+  Music ducking (0.35 under speech) unchanged.
+- Verified by measurement and contract pins, not by ear: clip
+  stats before/after, VOICE_GAIN ≥ 1.15 + limiter + ducking
+  asserted in validate-audio. Michael's phone speaker is the
+  final judge, as always.

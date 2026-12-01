@@ -147,3 +147,16 @@ for (const [file,cue] of [['LandingScene','warship_disabled'],['BoardingScene','
  assert.ok(source.includes(`'${cue}'`) && source.includes('coded:music-cue'), `${file} must cue its active music`);
 }
 console.log('audio playback: gesture gate, repeat cue, map startup, boarding cues, and unmute scene intent passed');
+
+// Voice loudness (round 15 addendum 2): the voice bus must push
+// lines above unity gain through WebAudio, with the plain-element
+// fallback intact where WebAudio is unavailable, and the music
+// duck must stay in place under speech.
+{
+  const voice = readFileSync('src/game/audio/VoiceDirector.ts', 'utf8');
+  const gainMatch = voice.match(/export const VOICE_GAIN = ([0-9.]+)/);
+  assert.ok(gainMatch && Number(gainMatch[1]) >= 1.15, 'voice bus gain must sit above unity (VOICE_GAIN >= 1.15)');
+  assert.ok(voice.includes('createMediaElementSource') && voice.includes('createDynamicsCompressor'), 'voice bus must route through a gain stage with a limiter');
+  assert.ok(voice.includes('setMusicDucked(true)') && voice.includes('setMusicDucked(false)'), 'music ducking under voice lines must stay wired');
+  console.log('audio voice: bus gain above unity, limiter in chain, ducking wired');
+}

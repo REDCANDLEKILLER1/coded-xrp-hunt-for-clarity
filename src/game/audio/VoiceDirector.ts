@@ -2,6 +2,16 @@ import { debugLog } from '../core/DebugLog';
 
 const VOICE_MANIFEST_URL = '/assets/audio/voice-manifest.json';
 
+/** Voice bus gain (round 15 addendum 2, Michael: the voices are
+ *  right, they just need to be a little louder). The clips are
+ *  loudness-normalized at generation; this bus pushes them a
+ *  step further so lines sit clearly on top of SFX and the
+ *  (ducked) music. HTMLAudioElement volume caps at 1, so the
+ *  push runs through a WebAudio gain stage with a limiter —
+ *  where WebAudio is unavailable, playback falls back to the
+ *  plain element, exactly as before. */
+export const VOICE_GAIN = 1.2;
+
 /**
  * Banter voice playback (round 10, 2026-11-29, Michael's ask).
  *
@@ -27,6 +37,7 @@ export class VoiceDirector {
   private unlocked = false;
   private muted = false;
   private pending: { speaker: string; text: string } | null = null;
+  private voiceBus: { ctx: AudioContext; gain: GainNode } | null = null;
 
   constructor(private readonly setMusicDucked: (ducked: boolean) => void) {
     window.addEventListener('coded:voice-line', this.onLine as EventListener);
@@ -44,10 +55,37 @@ export class VoiceDirector {
   private readonly onGesture = (): void => {
     if (this.unlocked) return;
     this.unlocked = true;
+    if (this.voiceBus) void this.voiceBus.ctx.resume().catch(() => undefined);
     const pending = this.pending;
     this.pending = null;
     if (pending) this.play(pending.speaker, pending.text);
   };
+
+  /** The voice bus: element → gain → limiter → speakers. Built
+   *  lazily on first use; null where WebAudio does not exist, in
+   *  which case the caller leaves the element unrouted and it
+   *  plays plain, as it always has. */
+  private bus(): { ctx: AudioContext; gain: GainNode } | null {
+    if (this.voiceBus) return this.voiceBus;
+    try {
+      const Ctor = (globalThis as { AudioContext?: typeof AudioContext }).AudioContext;
+      if (!Ctor) return null;
+      const ctx = new Ctor();
+      const gain = ctx.createGain();
+      gain.gain.value = VOICE_GAIN;
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -3;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.12;
+      gain.connect(limiter);
+      limiter.connect(ctx.destination);
+      this.voiceBus = { ctx, gain };
+      return this.voiceBus;
+    } catch {
+      return null;
+    }
+  }
 
   private readonly onLine = (event: CustomEvent<{ speaker: string; text: string }>): void => {
     const { speaker, text } = event.detail ?? {};
@@ -77,6 +115,15 @@ export class VoiceDirector {
     const element = new Audio(`/assets/audio/${src}`);
     element.preload = 'auto';
     element.volume = 1;
+    const bus = this.bus();
+    if (bus) {
+      try {
+        if (bus.ctx.state === 'suspended') void bus.ctx.resume().catch(() => undefined);
+        bus.ctx.createMediaElementSource(element).connect(bus.gain);
+      } catch {
+        // Routing failed — the element still plays plain.
+      }
+    }
     this.element = element;
     const release = (): void => {
       if (this.element === element) this.element = null;
