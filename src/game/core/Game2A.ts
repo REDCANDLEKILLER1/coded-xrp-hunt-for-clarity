@@ -5744,6 +5744,24 @@ export class Game2A {
       this.ctx.fillText(fitText(this.ctx, objective, leftWidth), 14, barY + 23);
     }
 
+    // RCK's status, with the countdown Michael asked for
+    // (round 20): when he is down, the reinforcement clock is
+    // ON SCREEN, ticking — not a silent wait. When he has
+    // bailed to repair, his hull climbing back shows instead.
+    // A HUD readout, not a caption: it never covers the fight
+    // and it answers "when is he back" at a glance.
+    if (this.wingmanEnabled && this.mode === 'play') {
+      this.ctx.font = '800 8px ui-sans-serif, system-ui';
+      if (this.wingmanDown) {
+        this.ctx.fillStyle = 'rgba(255,107,61,0.9)';
+        this.ctx.fillText(`RCK DOWN — REINFORCEMENT IN ${Math.max(0, Math.ceil(this.wingmanReinforceClock))}s`, 14, barY + 33);
+      } else if (this.wingman && this.wingman.mode === 'evade') {
+        this.ctx.fillStyle = 'rgba(0,255,136,0.75)';
+        const pct = Math.round(100 * (this.wingman.body.hp ?? 0) / Math.max(1, this.wingman.maxHp));
+        this.ctx.fillText(`RCK REPAIRING — ${pct}%`, 14, barY + 33);
+      }
+    }
+
     // The x10 payoff flash (round 7): a brief wash over the
     // field when a chain tops out — under the HUD text that
     // follows, never strobing, gone in a third of a second.

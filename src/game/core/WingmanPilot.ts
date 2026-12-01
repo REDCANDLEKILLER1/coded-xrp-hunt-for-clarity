@@ -136,7 +136,13 @@ const EVADE_UNTIL = 0.7;
  *  retreats should be short, rare and dramatic (Grok's
  *  game-feel verdict), and the return grace below keeps them
  *  rare. */
-const REPAIR_RATE = 0.22;
+// Round 20 (Michael's playtest): at 0.22 the bail-and-repair
+// cycle took ~1.4s from the 40% bail line to the 70% return
+// line — from the player's seat RCK "died" and reappeared
+// within a second, no absence, no countdown. At 0.06 the
+// same repair takes ~5s off the wing: a real absence the
+// player feels, short enough not to strand them mid-fight.
+const REPAIR_RATE = 0.06;
 /** After a return he stays in the fight this long before he
  *  may fall back again (a near-death hull still bails).
  *  Lengthened 4 -> 6 s in the round-4 pass, the other half of

@@ -446,9 +446,12 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   check(Math.abs(chainFraction(c) - 0.04) < 0.001, `the decay bar misread the window (fraction ${chainFraction(c)} at 2.4 s of 2.5)`);
   check(chainTick(c, 0.2) === 3 && c.mult === 1 && c.count === 0, 'the chain survived a lull — the risk half of risk-for-reward is missing');
 }
-// The evade rework: fallbacks are SHORT (repairs at the new
-// rate), a return is protected by a grace, and only a
-// near-death hull may bail inside that grace.
+// The evade rework: fallbacks are a REAL ABSENCE (round 20 —
+// at the round-16 repair rate the whole cycle took ~1.4s and
+// Michael watched RCK "die" and reappear within a second;
+// repairs now take ~5s at game scale), a return is protected
+// by a grace, and only a near-death hull may bail inside that
+// grace.
 {
   const wm = createWingman({ x: 200, y: 600 }, { w: 26, h: 26 }, 10);
   const w = { player: { x: 200, y: 600, hp: 3 }, playerTarget: null, boss: null, foes: [], hostile: [], width: 393, laneTop: 60, laneBottom: 700 };
@@ -459,8 +462,8 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   stepWingman(wm, w, 1 / 60);
   check(wm.mode === 'evade', 'the wingman did not fall back below the round-16 bail line (40%) — round 16 reversed round 4 on Michael\'s word: he was suffering at death\'s door before bailing');
   let evadeSeconds = 0;
-  while (wm.mode === 'evade' && evadeSeconds < 6) { stepWingman(wm, w, 1 / 60); evadeSeconds += 1 / 60; }
-  check(wm.mode === 'formation' && evadeSeconds < 2.6, `a fallback lasted ${evadeSeconds.toFixed(1)}s — at the old repair rate it was ~4.3s; retreats should be short`);
+  while (wm.mode === 'evade' && evadeSeconds < 8) { stepWingman(wm, w, 1 / 60); evadeSeconds += 1 / 60; }
+  check(wm.mode === 'formation' && evadeSeconds > 3.5 && evadeSeconds < 7, `a fallback lasted ${evadeSeconds.toFixed(1)}s — round 20 wants a real absence (~5s at game scale), not the ~1.4s dip Michael flagged, and not a disappearance either`);
   check(wm.burst > 3 && wm.returnGrace > 5, `the return carried a short burst or grace (burst ${wm.burst.toFixed(1)}s, grace ${wm.returnGrace.toFixed(1)}s) — round 4 set 3.5 s and 6 s`);
   wm.body.hp = 2.3;
   stepWingman(wm, w, 1 / 60);
@@ -972,7 +975,11 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
     const step = stepWingman(wm, w, 1 / 60);
     if (wm.mode === 'strafe') { strafedAt = i / 60; strafeLine = step.say; break; }
   }
-  check(strafedAt > 0 && strafedAt <= 32, `the charged breakaway never fired at 33% hull (strafedAt ${strafedAt.toFixed(1)}s) — the round-15 regression is back`);
+  // The 40s bound is the passive-only worst case: a full
+  // repair at the round-20 rate (~6s) plus the 30s passive
+  // charge. Live combat fills the meter faster (player hits
+  // and his own kills feed it) — Grok measured ~25s gaps.
+  check(strafedAt > 0 && strafedAt <= 40, `the charged breakaway never fired at 33% hull (strafedAt ${strafedAt.toFixed(1)}s) — the round-15 regression is back`);
   check(typeof strafeLine === 'string' && strafeLine.length > 0, 'the breakaway fired silent — Michael wants the cool line with it');
   check(wm.strafeMeter === 0, 'the breakaway did not spend its charge');
   // And an empty sky charges nothing.

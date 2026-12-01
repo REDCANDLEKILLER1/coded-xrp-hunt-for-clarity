@@ -1236,3 +1236,44 @@ Verification: npm test exit 0 (79 PASS/OK), npm run build
 exit 0, landscape playtest clean (pilot died 139s / 5 hits /
 59 kills; wingman 3 breakaways, 0 deaths; journal 31/31
 unique). Boss-tempo and level1-length as above.
+
+## 32. 2026-12-01 — Round 20: RCK's return gets a real absence + a countdown
+
+Michael, playing round 19's build (and answering the
+kill-share question sideways — RCK plainly DOES die in a
+human's runs, whatever Grok's bot saw): "I like the idea of
+him dying and then reappearing... but there was no real
+countdown until he came back — he was just coming right back
+immediately. It was like within a second."
+
+Diagnosis: the true-death path was already honest (ejection
+-> 25s reinforcement clock -> one spawn site). What Michael
+saw was the EVADE cycle: bail at 40% hull, repair at
+REPAIR_RATE 0.22 (22% of max hull per second), return at 70%
+— the whole out-and-back took ~1.4s, which reads exactly
+like dying and instantly reappearing.
+
+FIX: (1) REPAIR_RATE 0.22 -> 0.06 — the same repair now
+takes ~5s off the wing, a real absence that does not strand
+the player mid-fight. (2) The countdown is ON SCREEN: the
+HUD's left stack gains an RCK status line — "RCK DOWN —
+REINFORCEMENT IN Ns" ticking live while he is down, and
+"RCK REPAIRING — N%" while he is bailed and patching. A HUD
+readout, not a caption: small, top-left with the other
+status lines, never over the fight.
+
+Validator contracts updated to the new deliberate tuning
+(not loosened to pass — rewritten with the reasoning in):
+the evade scenario now asserts a 3.5–7s fallback (measured
+5.2s in its fixture), and the 33%-hull breakaway scenario's
+bound moves 32s -> 40s as the passive-only worst case (full
+repair ~6s + 30s passive charge; live combat feeds the
+meter faster — Grok measured ~25s gaps).
+
+Still Michael's call, un-nerfed: RCK's ~50% kill share
+(Grok's count). His round-20 message leans toward RCK
+staying a real presence who can die and return; no damage
+change made.
+
+Verification: wingman validator exit 0, full npm test
+exit 0, build exit 0 (build run before the doc commit).
