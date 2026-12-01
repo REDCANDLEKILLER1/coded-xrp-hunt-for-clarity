@@ -74,8 +74,57 @@ export const BOSS_BANTER: Record<string, Partial<Record<BanterBeat, BanterLine[]
   },
 };
 
+/** Alternate takes (round 15 addendum, living lines): a second
+ *  performance of the same beat. bossBanter alternates takes
+ *  across encounters, so the same boss fight does not open with
+ *  the same words every run — the script breathes. */
+export const BOSS_BANTER_ALT: Record<string, Partial<Record<BanterBeat, BanterLine[]>>> = {
+  gary_fog: {
+    entrance: [
+      { speaker: 'boss', text: 'The lane is fog, and the fog is mine. You fly blind here.' },
+      { speaker: 'wingman', text: 'Fog on the lane. Instruments, not eyes, boss.' },
+      { speaker: 'xrpman', text: 'I have flown blind before. It never saved the fog.' },
+    ],
+    half: [
+      { speaker: 'boss', text: 'The fog does not thin for little ships.' },
+      { speaker: 'wingman', text: "It's thinning, boss. I can see his lights!" },
+      { speaker: 'xrpman', text: 'Then finish it. Clear sky ahead.' },
+    ],
+  },
+  regulatory_behemoth: {
+    half: [
+      { speaker: 'boss', text: 'Projections say you should be debris by now.' },
+      { speaker: 'wingman', text: 'His own math is arguing with him. Keep hitting!' },
+      { speaker: 'xrpman', text: 'Let the projections watch, then.' },
+    ],
+  },
+  clarity_destroyer: {
+    entrance: [
+      { speaker: 'boss', text: 'Signal found. Signal condemned. Signal ends.' },
+      { speaker: 'wingman', text: 'All verdict, no aim. Stay moving, boss.' },
+      { speaker: 'xrpman', text: 'You talk like an ending. I fly like a beginning.' },
+    ],
+  },
+  regulatory_warship: {
+    entrance: [
+      { speaker: 'boss', text: 'Warship on station. Every gun I own knows your name.' },
+      { speaker: 'wingman', text: 'Flagship, full spread. This is the whole fight, boss.' },
+      { speaker: 'xrpman', text: 'Good. I was tired of the rehearsals.' },
+    ],
+  },
+};
+
+const banterTakeCount = new Map<string, number>();
+
 export function bossBanter(bossKey: string, beat: BanterBeat): BanterLine[] | null {
-  return BOSS_BANTER[bossKey]?.[beat] ?? null;
+  const primary = BOSS_BANTER[bossKey]?.[beat] ?? null;
+  if (!primary) return null;
+  const alt = BOSS_BANTER_ALT[bossKey]?.[beat];
+  if (!alt) return primary;
+  const key = `${bossKey}|${beat}`;
+  const n = banterTakeCount.get(key) ?? 0;
+  banterTakeCount.set(key, n + 1);
+  return n % 2 === 1 ? alt : primary;
 }
 
 /** Mission chatter (round 12, Michael's ask): RCK and XRPMan talk
@@ -92,9 +141,25 @@ export const PLAYER_HURT_EXCHANGES: BanterLine[][] = [
     { speaker: 'wingman', text: 'Boss, you are taking fire. Break and I will cover.' },
     { speaker: 'xrpman', text: 'Breaking. You show up right on time, every time.' },
   ],
+  [
+    { speaker: 'wingman', text: 'That one got through. Talk to me, boss.' },
+    { speaker: 'xrpman', text: 'Still here. Still flying. Your turn to worry about them.' },
+  ],
+  [
+    { speaker: 'wingman', text: 'Hull hit. I felt that from over here.' },
+    { speaker: 'xrpman', text: 'Then you know I need you close. Stay on me.' },
+  ],
 ];
 
-export const WINGMAN_HURT_EXCHANGE: BanterLine[] = [
-  { speaker: 'xrpman', text: 'RCK, you are smoking. Talk to me.' },
-  { speaker: 'wingman', text: "I've got it. Eyes forward — the fleet is watching." },
+export const WINGMAN_HURT_EXCHANGES: BanterLine[][] = [
+  [
+    { speaker: 'xrpman', text: 'RCK, you are smoking. Talk to me.' },
+    { speaker: 'wingman', text: "I've got it. Eyes forward — the fleet is watching." },
+  ],
+  [
+    { speaker: 'xrpman', text: 'Wingman, that last one nearly took your tail off.' },
+    { speaker: 'wingman', text: 'Nearly is my favorite word up here. I am still flying cover.' },
+  ],
 ];
+
+export const WINGMAN_HURT_EXCHANGE: BanterLine[] = WINGMAN_HURT_EXCHANGES[0];

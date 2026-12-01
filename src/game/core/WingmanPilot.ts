@@ -78,6 +78,11 @@ export type WingmanState = {
    *  Game2A adds for player hull hits and wingman kills. At 1 he
    *  breaks away on the next step that has a target. */
   strafeMeter: number;
+  /** Living-lines memory (round 15 addendum): how often each of
+   *  his lines has ever been heard. Game2A owns the persisted
+   *  object and hands it in at creation, so a reinforcement hull
+   *  inherits the same memory — same character, same history. */
+  lineUse: Record<string, number>;
 };
 
 export type WingmanStep = {
@@ -185,25 +190,52 @@ export const STRAFE_METER_WINGMAN_KILL = 0.05;
 const TARGET_LEASH = 80;
 /** Minimum seconds between callouts. The watchman doesn't chatter. */
 const SAY_GAP = 6;
+/** Seconds of wingman silence in a live sky before a quiet
+ *  line is due (round 15 addendum). */
+const QUIET_AFTER = 26;
 
 const LINES = {
   launch: [
     'On your wing. I fly cover — and I command what comes at us. Both posts are mine.',
     'Wingman up. Watch your right; I have the left — and the fleet answers to me.',
+    'RCK on station. Your wing, your cover, and the bad news all come through me.',
+    'Up and flying. You point the nose; I mind the sky.',
+    'Here. Like always. Let\'s go to work.',
   ],
   cover: [
     'Covering — that one was mine.',
     'Blind side. Handled.',
     'You were clear and didn\'t know it. Carry on.',
+    'Got the one you didn\'t see. You\'re welcome.',
+    'Your six is clear. I keep it that way.',
+    'That one had your name on it. I answered for you.',
+    'Mine. Stay on your line.',
   ],
   lowHull: [
     'Hull is thin. Falling back to breathe — the wing is yours a moment.',
     'Taking damage I can\'t spend. Evading.',
+    'I\'m trailing smoke. Give me room to mend.',
+    'Bent, not broken. Falling back before I\'m a story.',
+    'That last one rang the whole frame. Evading to repair.',
   ],
-  recovered: ['Back on the wing.'],
+  recovered: [
+    'Back on the wing.',
+    'Mended and back. Miss me?',
+    'Repairs held. Resuming cover.',
+    'Good as I get out here. Back on station.',
+  ],
+  quiet: [
+    'Quiet sky. Enjoy it — it never lasts.',
+    'Still here. Still watching.',
+    'Smooth flying, pilot. Keep the rhythm.',
+    'Nothing on the scope but us. Good.',
+    'Holding station. The fleet is behaving. For now.',
+  ],
   eject: [
     'Ejecting. The fleet is still mine — finish it without me.',
     'I\'m out. What\'s left up there still takes my orders. Fly well.',
+    'Hull\'s gone, I\'m not. Ejecting — and I\'ll be back.',
+    'Punching out. Hold the sky till my next hull lands.',
   ],
   strafe: [
     'Breaking off — watch this.',
@@ -228,16 +260,26 @@ const LINES = {
     'Column is clear. Resuming wing.',
     'That is how it is done. Back on station.',
     'Road is open. I am back.',
+    'And that is the demonstration. Back on your wing.',
+    'Sky\'s lighter now. Resuming cover.',
   ],
   boss: [
     'That flagship is my other body. No mercy either side — come and take it.',
     'You\'ve reached my flagship. I won\'t fly it gentle just because I flew your wing.',
+    'There she is. I know every bolt on her — I ordered them all.',
+    'Flagship ahead. Whatever happens next, one of me is proud of you.',
   ],
-  bossDown: ['Flagship down. …Well flown. Both of me mean that.'],
+  bossDown: [
+    'Flagship down. …Well flown. Both of me mean that.',
+    'She\'s gone. The wingman in me is glad. The commander in me is taking notes.',
+    'Down she goes. You just beat the best fleet I ever sent. Well flown.',
+  ],
   saved: [
     'You watch my back too. Noted — and returned.',
     'That one was on me. Thanks, pilot. My turn.',
     'Saved by my own wingman. The fleet will hear of this.',
+    'Owed you one already. The list is getting long, pilot.',
+    'Clean save. I fly better knowing you shoot like that.',
   ],
 } as const;
 
@@ -249,9 +291,31 @@ export const WINGMAN_REINFORCE_ARRIVE_LINE = 'New hull, same me. Back on your wi
 export const WINGMAN_STRAFE_LINE = 'Breaking off — watch this.';
 export const WINGMAN_STRAFE_RETURN_LINE = 'Forming back up.';
 
-function pickLine(pool: readonly string[], state: WingmanState): string {
+/** Living lines (round 15 addendum, Michael's ask): every
+ * playthrough, he gets a chance to change a line or make it
+ * better. The picker is weighted by how often each line has
+ * EVER been heard — counts live in state.lineUse, which Game2A
+ * persists across sessions — so a line heard twenty times weighs
+ * a twentieth of a line never heard. Fresh variants surface the
+ * more you play; nothing is ever fully retired, because a line
+ * that landed flat is data for the next round's rewrite, not a
+ * deletion. The last line spoken is still never repeated. */
+export function pickLine(pool: readonly string[], state: WingmanState): string {
   const fresh = pool.filter((line) => line !== state.lastLine);
-  const line = fresh[Math.floor(Math.random() * fresh.length)] ?? pool[0];
+  const candidates = fresh.length > 0 ? fresh : [...pool];
+  let total = 0;
+  const weights = candidates.map((line) => {
+    const w = 1 / (1 + (state.lineUse[line] ?? 0));
+    total += w;
+    return w;
+  });
+  let roll = Math.random() * total;
+  let line = candidates[candidates.length - 1];
+  for (let i = 0; i < candidates.length; i += 1) {
+    roll -= weights[i];
+    if (roll <= 0) { line = candidates[i]; break; }
+  }
+  state.lineUse[line] = (state.lineUse[line] ?? 0) + 1;
   state.lastLine = line;
   state.sayClock = 0;
   return line;
@@ -261,6 +325,7 @@ export function createWingman(
   player: { x: number; y: number },
   hitbox: { w: number; h: number },
   hp: number,
+  lineUse: Record<string, number> = {},
 ): WingmanState {
   return {
     body: {
@@ -272,6 +337,7 @@ export function createWingman(
     strafeClock: 0,
     strafeCooldown: 16,
     strafeMeter: 0,
+    lineUse,
     fireClock: 0.4,
     sayClock: SAY_GAP,
     lastLine: null,
@@ -400,6 +466,16 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
     state.strafeMeter = 0;
     out.say = pickLine(LINES.strafe, state);
     out.sayBeat = true;
+  }
+
+  // --- Quiet stretches --------------------------------------------------
+  // A long silence in a live sky gets a word (round 15 addendum:
+  // "if a situation exists, he should have lines for it" — a
+  // quiet stretch is a situation). Only in formation/cover, only
+  // with foes up, and never over another line this step.
+  if (!out.say && (state.mode === 'formation' || state.mode === 'cover')
+    && target && state.sayClock >= QUIET_AFTER) {
+    out.say = pickLine(LINES.quiet, state);
   }
 
   // --- Movement --------------------------------------------------------

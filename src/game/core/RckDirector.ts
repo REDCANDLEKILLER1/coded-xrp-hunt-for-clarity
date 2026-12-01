@@ -140,6 +140,10 @@ export type DirectorState = {
    *  twelve-minute run (round 6) — a beat became the song. */
   feintRun: number;
   feintCooldown: number;
+  /** Living-lines memory (round 15 addendum): how often each of
+   *  his director lines has ever been heard; Game2A persists and
+   *  seeds it, same as the wingman's. */
+  lineUse: Record<string, number>;
 };
 
 export type DirectorWorld = {
@@ -173,8 +177,28 @@ export type DirectorDecision = {
   count: number;
 };
 
-export function createDirector(): DirectorState {
-  return { strategy: 'probe', decisions: 0, announced: null, lastKey: null, sameKeyStreak: 0, heavySentAt: 0, openedWave: -1, bossLines: 0, lastSentAt: {}, waits: 0, pressSince: -1, feintRun: 0, feintCooldown: 0 };
+export function createDirector(lineUse: Record<string, number> = {}): DirectorState {
+  return { strategy: 'probe', decisions: 0, announced: null, lastKey: null, sameKeyStreak: 0, heavySentAt: 0, openedWave: -1, bossLines: 0, lastSentAt: {}, waits: 0, pressSince: -1, feintRun: 0, feintCooldown: 0, lineUse };
+}
+
+/** Living-lines pick (round 15 addendum): weighted by lifetime
+ *  hearings, so fresh variants surface the more the game is
+ *  played and no line rides the rotation on rails. */
+function pickLiving(pool: readonly string[], state: DirectorState): string {
+  let total = 0;
+  const weights = pool.map((line) => {
+    const w = 1 / (1 + (state.lineUse[line] ?? 0));
+    total += w;
+    return w;
+  });
+  let roll = Math.random() * total;
+  let line = pool[pool.length - 1];
+  for (let i = 0; i < pool.length; i += 1) {
+    roll -= weights[i];
+    if (roll <= 0) { line = pool[i]; break; }
+  }
+  state.lineUse[line] = (state.lineUse[line] ?? 0) + 1;
+  return line;
 }
 
 /** His voice from the flagship during boss fights — the director
@@ -184,26 +208,30 @@ const BOSS_FIGHT_LINES: readonly string[] = [
   'You face my flagship now. Everything before was the rehearsal.',
   'The fleet steps back. This one is mine to fly.',
   'Come up, then. Let\'s see what the wing taught you.',
+  'I built this flagship to be beaten by exactly one pilot. Prove it\'s you.',
+  'No fleet, no tricks. Just the flagship and the pilot who found her.',
 ];
 const BOSS_FIGHT_HALF_LINES: readonly string[] = [
   'Half my flagship gone and you\'re still standing. Noted — and answered.',
   'You fly better angry. So do I.',
+  'Halfway through my flagship. The other half has opinions.',
+  'Damage reports coming in like weather. Keep flying, pilot.',
 ];
 
 export function directorBossLine(state: DirectorState, half: boolean): string {
   const pool = half ? BOSS_FIGHT_HALF_LINES : BOSS_FIGHT_LINES;
-  const line = pool[state.bossLines % pool.length];
+  const line = pickLiving(pool, state);
   state.bossLines += 1;
   return line;
 }
 
 const TAUNTS: Record<DirectorStrategy, readonly string[]> = {
-  probe: ['Let\'s see how you fly. Sending something light.', 'First contact. I\'m watching your lines.'],
-  press: ['My wingman is down. The fleet presses — that was personal.', 'Pressure now. No more cover coming.'],
-  hunt: ['You\'re cruising. That ends — hunters out.', 'Too comfortable. I\'m sending the ones that dive.'],
-  swarm: ['Numbers, then. Hold the sky if you can.', 'A swarm for a steady hand.'],
-  feint: ['One heavy thing, coming down the middle. Deal with it.', 'Feint? No — that one is real.'],
-  mercy: ['You\'re flying hurt. I\'ll lighten it — I want a fight, not an execution.', 'Easy, fleet. Let him breathe. The next one won\'t be so kind.'],
+  probe: ['Let\'s see how you fly. Sending something light.', 'First contact. I\'m watching your lines.', 'A gentle question first. Answer it.'],
+  press: ['My wingman is down. The fleet presses — that was personal.', 'Pressure now. No more cover coming.', 'You hurt my wingman. The fleet takes that personally.'],
+  hunt: ['You\'re cruising. That ends — hunters out.', 'Too comfortable. I\'m sending the ones that dive.', 'Steady hands get hunters. House rule.'],
+  swarm: ['Numbers, then. Hold the sky if you can.', 'A swarm for a steady hand.', 'Let\'s see you count fast. Swarm out.'],
+  feint: ['One heavy thing, coming down the middle. Deal with it.', 'Feint? No — one heavy thing, and it is real.', 'Something heavy just left the dock. Middle lane. Good luck.'],
+  mercy: ['You\'re flying hurt. I\'ll lighten it — I want a fight, not an execution.', 'Easy, fleet. Let him breathe. The next one won\'t be so kind.', 'Pull back a step, fleet. A beaten pilot teaches me nothing.'],
 };
 
 /** The mercy line. Hulls are DISCRETE: on the 3-hp starter ship
@@ -306,7 +334,7 @@ export function directorDecide(
   let say: string | null = null;
   if (strategy !== state.announced) {
     const pool = TAUNTS[strategy];
-    say = pool[state.decisions % pool.length];
+    say = pickLiving(pool, state);
     state.announced = strategy;
   }
   // The feint line is a PROMISE — "One heavy thing, coming down

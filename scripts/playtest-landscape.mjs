@@ -94,6 +94,13 @@ console.log(`player died at: ${playerDiedAt >= 0 ? playerDiedAt.toFixed(0) + 's'
 console.log(`peak concurrent drones: ${peakDrones}  max shieldMax: ${maxShieldMax}`);
 console.log(`wingman breakaways: ${strafes}  wingman deaths: ${wingmanDeaths}  wingmanLost: ${g.actStats.wingmanLost}`);
 console.log(`wingman tier now: ${g.wingmanTier()}  seekers alive: ${g.seekers.length}`);
+{
+  const journal = g.lineJournal ?? [];
+  const counts = {};
+  for (const e of journal) counts[e.text] = (counts[e.text] ?? 0) + 1;
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  console.log(`lines voiced: ${journal.length}  unique: ${Object.keys(counts).length}  most repeated: ${top.map(([t, n]) => `${n}x "${t.slice(0, 34)}"`).join(' · ') || 'none'}`);
+}
 if (maxShieldMax > 3) failures.push(`shieldMax reached ${maxShieldMax} > 3`);
 if (failures.length) { console.error('playtest flags:', failures); process.exit(1); }
 console.log('landscape playtest: DONE');

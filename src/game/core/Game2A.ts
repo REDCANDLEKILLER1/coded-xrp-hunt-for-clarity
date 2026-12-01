@@ -24,7 +24,7 @@ import {groundDefense,tickGround,groundVisible,groundAttacking,groundBeam,ground
 import { awardGaryFogVictory, GARY_FOG_GUARDIAN_PLAN, guardianPlanFor, hasFogBreaker } from '../content/EarthBossFlow';
 import type { GuardianEncounterPlan } from '../content/EarthBossFlow';
 import { EARTH_LAUNCH_REVEAL, GARY_FOG_REVEAL, revealTotalDuration } from '../content/Level1Cinematics';
-import { bossBanter, PLAYER_HURT_EXCHANGES, WINGMAN_HURT_EXCHANGE, type BanterLine } from '../content/BossBanter';
+import { bossBanter, PLAYER_HURT_EXCHANGES, WINGMAN_HURT_EXCHANGES, type BanterLine } from '../content/BossBanter';
 import { REGULATORY_WARSHIP, RegulatoryWarshipDirector } from '../content/RegulatoryWarship';
 import type { WarshipSystemState } from '../content/RegulatoryWarship';
 import { MissionDirector } from '../content/MissionDirector';
@@ -752,7 +752,29 @@ export class Game2A {
   // RCK the director: his ship book (taught from the live registry)
   // and his running battle plan for the enemy fleet.
   private readonly shipBook = buildShipBook(ENEMIES);
-  private rckDirector: DirectorState = createDirector();
+  /** Living-lines memory (round 15 addendum): lifetime hearing
+   *  counts for RCK's lines, persisted across sessions and shared
+   *  BY REFERENCE with the wingman and the director — both of his
+   *  posts remember what this player has already heard, so fresh
+   *  variants keep surfacing the more the game is played. */
+  private lineUse: Record<string, number> = Game2A.loadLineUse();
+  /** Every line actually voiced this run, in order. The Remy/Grok
+   *  playtest loop reads it (window.__codedLineJournal) to find
+   *  the lines that land flat and propose better ones. */
+  readonly lineJournal: { speaker: string; text: string }[] = [];
+  private rckDirector: DirectorState = createDirector(this.lineUse);
+
+  private static loadLineUse(): Record<string, number> {
+    try {
+      const raw = localStorage.getItem('coded-line-use-v1');
+      const parsed: unknown = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed as Record<string, number> : {};
+    } catch { return {}; }
+  }
+
+  private persistLineUse(): void {
+    try { localStorage.setItem('coded-line-use-v1', JSON.stringify(this.lineUse)); } catch { /* private mode etc. */ }
+  }
   /** The kill chain — the scoring loop (see Chain.ts). */
   private chain: ChainState = createChain();
   /** Kill earnings BEFORE the chain multiplier. The wave clock
@@ -2237,7 +2259,7 @@ export class Game2A {
     if (!this.wingmanEnabled || this.mode !== 'play' || this.wingmanDown) return;
     if (!this.wingman) {
       const ship = this.playerDef();
-      this.wingman = createWingman(this.player, ship.hitbox, WINGMAN_HULL);
+      this.wingman = createWingman(this.player, ship.hitbox, WINGMAN_HULL, this.lineUse);
       if (this.wingmanReinforceArrived) {
         this.wingmanReinforceArrived = false;
         this.sayWingman(WINGMAN_REINFORCE_ARRIVE_LINE, 1);
@@ -3712,7 +3734,7 @@ export class Game2A {
       if (wb.hp > 0 && wb.hp < wingmanHpBefore && this.wingmanHurtSayClock <= 0) {
         // XRPMan checks on him when he takes real hits (round 12).
         this.wingmanHurtSayClock = 35;
-        this.stageBanterExchange(WINGMAN_HURT_EXCHANGE);
+        this.stageBanterExchange(WINGMAN_HURT_EXCHANGES[Math.floor(Math.random() * WINGMAN_HURT_EXCHANGES.length)]);
       }
       if (wb.hp <= 0) {
         this.actStats.wingmanLost = true;
@@ -5938,6 +5960,13 @@ export class Game2A {
   /** A dialogue line took the stage: the VoiceDirector plays its
    * pre-generated clip when one exists (the banter set). */
   private emitVoice(speaker: 'wingman' | 'boss' | 'xrpman', text: string): void {
+    // Living-lines bookkeeping (round 15 addendum): journal every
+    // line actually voiced, and persist the pickers' hearing
+    // counts, so the next session's weights start from reality.
+    this.lineJournal.push({ speaker, text });
+    if (this.lineJournal.length > 300) this.lineJournal.shift();
+    (globalThis as { __codedLineJournal?: unknown }).__codedLineJournal = this.lineJournal;
+    this.persistLineUse();
     window.dispatchEvent(new CustomEvent('coded:voice-line', { detail: { speaker, text } }));
   }
 
@@ -6396,7 +6425,7 @@ export class Game2A {
     this.dialogue = [];
     this.dialogueQueue = { wingman: [], boss: [], xrpman: [] };
     this.banterQueue = [];
-    this.rckDirector = createDirector();
+    this.rckDirector = createDirector(this.lineUse);
     this.chain = createChain();
     this.baseScore = 0;
     this.chainFlash = 0;

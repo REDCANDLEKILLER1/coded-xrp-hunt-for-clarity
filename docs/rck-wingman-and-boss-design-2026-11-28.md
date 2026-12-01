@@ -968,3 +968,39 @@ with 51 kills — hits carry threat again; wingman 0 deaths,
 3 breakaways. Suite green (62 checks), build clean. Grok re-play
 ticket for round 15 + the landscape pass goes to Michael next;
 his feel verdict is the gate, as always.
+
+## Entry 26 — Round 15 addendum: a ton more dialogue, and living lines (2026-11-30)
+
+Michael's addendum to the round-15 brief: dialogue is a headline
+item. "They need a ton more dialogue" — and every playthrough,
+RCK should get a chance to change a line or make it better.
+
+- **Volume.** Stageable lines 97 → 156, all voiced (Hades/CB for
+  the wingman, Callum for the boss, Harry for XRPMan). Wingman
+  pools: launch 2→5, cover 3→7, lowHull 2→5, recovered 1→4,
+  eject 2→4, strafeReturn 6→8, boss 2→4, bossDown 1→3, saved
+  3→5, plus a NEW quiet pool (5) — a long silence in a live sky
+  now gets a word (26 s of quiet with foes up, formation/cover
+  only). Director taunts 2→3 per strategy; boss-fight lines
+  3→5, half lines 2→4. Banter: alternate takes for Gary
+  (entrance/half), the Behemoth (half), the Destroyer
+  (entrance) and the Warship (entrance) — bossBanter alternates
+  takes across encounters; PLAYER_HURT_EXCHANGES 2→4;
+  WINGMAN_HURT_EXCHANGES is now a 2-variant pool, rotated.
+- **Living lines.** Both pickers (WingmanPilot.pickLine,
+  RckDirector.pickLiving) weight by lifetime hearing counts:
+  weight 1/(1+count), last-spoken excluded on the wingman side.
+  A line heard 50 times all but retires itself; fresh variants
+  surface the more the game is played. The counts object is
+  owned by Game2A, persisted to localStorage
+  (coded-line-use-v1), and shared BY REFERENCE with the wingman
+  and the director — a reinforcement hull inherits the memory,
+  and both of RCK's posts draw on the same history.
+- **The flat-line loop.** Every line actually voiced is
+  journaled (Game2A.lineJournal, exposed as
+  window.__codedLineJournal, capped 300). The playtest harness
+  prints lines voiced / unique / most-repeated; the Remy/Grok
+  loop reads it each round, flags the lines that land flat, and
+  proposes upgraded replacements — the script measurably
+  improves the more it's played, by edit, not by magic.
+- Voice-only rule unchanged: no captions came back.

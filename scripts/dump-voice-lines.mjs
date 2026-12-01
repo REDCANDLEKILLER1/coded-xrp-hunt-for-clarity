@@ -20,7 +20,13 @@ for (const exchange of Object.values(banter.BOSS_BANTER ?? {})) {
     if (Array.isArray(stage)) for (const line of stage) add(line.speaker, line.text);
   }
 }
+for (const exchange of Object.values(banter.BOSS_BANTER_ALT ?? {})) {
+  for (const stage of Object.values(exchange)) {
+    if (Array.isArray(stage)) for (const line of stage) add(line.speaker, line.text);
+  }
+}
 for (const exchange of banter.PLAYER_HURT_EXCHANGES ?? []) for (const line of exchange) add(line.speaker, line.text);
+for (const exchange of banter.WINGMAN_HURT_EXCHANGES ?? []) for (const line of exchange) add(line.speaker, line.text);
 if (banter.WINGMAN_HURT_EXCHANGE) for (const line of banter.WINGMAN_HURT_EXCHANGE) add(line.speaker, line.text);
 
 for (const pool of Object.values(pilot.WINGMAN_LINES ?? {})) {

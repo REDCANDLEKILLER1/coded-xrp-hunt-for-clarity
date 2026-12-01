@@ -82,6 +82,7 @@ globalThis.window = { addEventListener() {}, removeEventListener() {}, dispatchE
 globalThis.location = { search: '', pathname: '/' };
 
 const { Game2A } = await load('src/game/core/Game2A.ts');
+const { WINGMAN_LINES } = await load('src/game/core/WingmanPilot.ts');
 const { BOSSES } = await load('src/game/content/registry.ts');
 
 const g = new Game2A(stubCanvas());
@@ -135,7 +136,7 @@ try {
         if (d.enemyKey === 'whale_scout') whaleInStretch = true;
       }
       for (const e of g.dialogue) {
-        if (e.speaker === 'wingman' && /On your wing|Wingman up/.test(e.text)) launchLineSeen = true;
+        if (e.speaker === 'wingman' && WINGMAN_LINES.launch.includes(e.text)) launchLineSeen = true;
         if (e.speaker === 'boss') bossLineSeen = true;
       }
     }
@@ -155,8 +156,8 @@ check(whaleInStretch, 'the heavy (whale_scout) never flew in the wave 3-4 stretc
 // ---- Unit pass: Grok's playtest findings, proven at the root ----
 // The director and the pilot are pure modules; their defects were
 // arithmetic and priority bugs, so they get arithmetic proofs.
-const { buildShipBook, createDirector, directorDecide } = await load('src/game/core/RckDirector.ts');
-const { createWingman, stepWingman } = await load('src/game/core/WingmanPilot.ts');
+const { buildShipBook, createDirector, directorDecide, directorBossLine } = await load('src/game/core/RckDirector.ts');
+const { createWingman, stepWingman, pickLine } = await load('src/game/core/WingmanPilot.ts');
 const { ENEMIES } = await load('src/game/content/registry.ts');
 const { availableEnemyKeys } = await load('src/game/content/WaveDirector.ts');
 const book = buildShipBook(ENEMIES);
@@ -244,11 +245,11 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   let backLine = false;
   for (let i = 0; i < 60 * 14; i += 1) {
     const step = stepWingman(wm, w, 1 / 60);
-    if (step.say === 'Back on the wing.') backLine = true;
+    if (step.say && WINGMAN_LINES.recovered.includes(step.say)) backLine = true;
     if (wm.mode === 'formation' && wm.body.hp >= 5.4) { returned = true; break; }
   }
   check(returned, `the wingman never returned from evade (mode ${wm.mode}, hp ${wm.body.hp.toFixed(1)}) — evade was a one-way door`);
-  check(backLine, 'the "Back on the wing" line never played on his return');
+  check(backLine, 'no recovered-pool line played on his return to the wing');
 }
 // The wingman steps toward his target's column and fires —
 // on HIS side of the sky.
@@ -839,6 +840,50 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
     'on encounter completion the director did not recall his filler — the act gate would be held open');
 }
 
+// --- Round 15 addendum: a ton more dialogue, living lines -------
+// Michael: "They need a ton more dialogue" — and every
+// playthrough, RCK gets a chance to change a line or make it
+// better. Pools carry several variants per situation now, the
+// picker weights by lifetime hearings (persisted across
+// sessions), and every voiced line lands in a journal the
+// playtest loop reads to find the lines that land flat.
+{
+  for (const [pool, lines] of Object.entries(WINGMAN_LINES)) {
+    if (!Array.isArray(lines) || lines.length < 3) failures.push(`addendum: wingman pool ${pool} has ${Array.isArray(lines) ? lines.length : '?'} lines (< 3)`);
+  }
+  if (!Array.isArray(WINGMAN_LINES.quiet) || WINGMAN_LINES.quiet.length < 4) failures.push('addendum: quiet-stretch pool missing or thin');
+  const pool = ['line A', 'line B', 'line C'];
+  const st = { lastLine: null, sayClock: 0, lineUse: { 'line A': 50 } };
+  const tally = { 'line A': 0, 'line B': 0, 'line C': 0 };
+  const firstTally = { 'line A': 0, 'line B': 0, 'line C': 0 };
+  let prev = null; let repeated = false;
+  for (let i = 0; i < 300; i += 1) {
+    const line = pickLine(pool, st);
+    if (line === prev) repeated = true;
+    prev = line;
+    tally[line] += 1;
+    if (i < 40) firstTally[line] += 1;
+  }
+  // Early, the fresh variants must lead: the over-heard line
+  // weighs 1/51 against their 1/1 (uniform would give it ~13 of
+  // 40). Over a long run the counts LEVEL (that is the design —
+  // he rotates through everything, favoring whatever has been
+  // heard least), so the full-run assertion is reach, not
+  // dominance. Thresholds carry wide margins — this proves a
+  // weighted picker, not a distribution.
+  if (firstTally['line A'] > 8) failures.push(`addendum: over-heard line led early (${firstTally['line A']}/40)`);
+  if (firstTally['line B'] < 10 || firstTally['line C'] < 10) failures.push(`addendum: fresh variants did not surface early (${JSON.stringify(firstTally)})`);
+  if (tally['line A'] < 60 || tally['line B'] < 60 || tally['line C'] < 60) failures.push(`addendum: rotation never reached every line (${JSON.stringify(tally)})`);
+  if (repeated) failures.push('addendum: picker repeated the line just spoken');
+  const counted = Object.values(st.lineUse).reduce((a, b) => a + b, 0);
+  if (counted !== 350) failures.push(`addendum: lineUse counted ${counted}, expected 350 (50 seed + 300 picks)`);
+  const d = createDirector({});
+  const said = directorBossLine(d, false);
+  if (!said || (d.lineUse[said] ?? 0) !== 1) failures.push('addendum: director boss line did not register in lineUse');
+  if (!Array.isArray(g.lineJournal) || g.lineJournal.length === 0) failures.push('addendum: line journal empty after a speaking run');
+  else if (!g.lineJournal.every((e) => typeof e.text === 'string' && typeof e.speaker === 'string')) failures.push('addendum: journal entries malformed');
+}
+
 // Round 15 (Michael's playtest: "hard and easy at the same time" —
 // the player soaked ~20 hits, RCK died constantly and never broke
 // away). The fixes, pinned as contracts so they cannot silently
@@ -881,13 +926,25 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   check(Boolean(g21.wingman), 'the wingman never launched for the round-15 proofs');
   if (g21.wingman) {
     check(g21.wingman.maxHp === 12, `the wingman hull is ${g21.wingman.maxHp} — round 15 set 12 (at 6, one heavy shot one-shot him)`);
-    // One heavy hit (7) lands as 3, never a one-shot.
+    // One heavy hit (7) lands as 3, never a one-shot. The shot
+    // is re-placed on him each frame until one connects: the
+    // collisions pass checks shots against the PLAYER's box
+    // before his, and a shot placed on a wingman hovering at
+    // his formation anchor is sometimes eaten by the player's
+    // box first (the flake this fixes — ~1 run in 6 read the
+    // cost as 0). Arena fire is cleared per frame so the only
+    // shot that can land is the test shot.
     g21.wingmanHitClock = 0;
-    g21.playerHitClock = 1;
     const hpBefore = g21.wingman.body.hp;
-    g21.hostileShots.push({ x: g21.wingman.body.x, y: g21.wingman.body.y, w: 6, h: 6, vx: 0, vy: 0, damage: 7, projectileKey: 'enemy_missile', life: 999 });
-    g21.update(1 / 60);
-    check(g21.wingman && hpBefore - g21.wingman.body.hp === 3, `a 7-damage hit cost the wingman ${g21.wingman ? hpBefore - g21.wingman.body.hp : 'his life'} — the per-hit cap is 3`);
+    let capCost = 0;
+    for (let i = 0; i < 30 && capCost === 0 && g21.wingman; i += 1) {
+      g21.hostileShots.length = 0;
+      g21.hostileShots.push({ x: g21.wingman.body.x, y: g21.wingman.body.y, w: 6, h: 6, vx: 0, vy: 0, damage: 7, projectileKey: 'enemy_missile', life: 999 });
+      g21.playerHitClock = 1;
+      g21.update(1 / 60);
+      if (g21.wingman) capCost = hpBefore - g21.wingman.body.hp;
+    }
+    check(g21.wingman && capCost === 3, `a 7-damage hit cost the wingman ${g21.wingman ? capCost : 'his life'} — the per-hit cap is 3`);
     // Tier parity, ladder side: xp 3 -> his tier 2 (bolts at 2),
     // xp 5 -> his tier 3 (his own seeker, 280).
     g21.spawnFormation('regulator_drone', false);
