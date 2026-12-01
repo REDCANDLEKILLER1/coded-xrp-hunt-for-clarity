@@ -250,6 +250,20 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   }
   check(returned, `the wingman never returned from evade (mode ${wm.mode}, hp ${wm.body.hp.toFixed(1)}) — evade was a one-way door`);
   check(backLine, 'no recovered-pool line played on his return to the wing');
+  // Round 19: the strafe RETURN line completes the breakaway
+  // beat even when he spoke a moment ago. SAY_GAP is 6s and
+  // the strafe lasts 4.5s, so a gap-gated return almost never
+  // fired — Grok counted 0 return lines in 125 breakaways.
+  {
+    const rm = createWingman({ x: 200, y: 600 }, { w: 26, h: 26 }, 12);
+    rm.mode = 'strafe';
+    rm.strafeClock = 0.001;
+    rm.sayClock = 0; // he JUST spoke — the old gate's failing case
+    const rw = { player: { x: 200, y: 600, hp: 3 }, playerTarget: null, boss: null, foes: [{ x: 200, y: 200, hp: 5 }], hostile: [], width: 393, laneTop: 60, laneBottom: 700 };
+    const rStep = stepWingman(rm, rw, 1 / 60);
+    check(rm.mode === 'formation' && typeof rStep.say === 'string' && WINGMAN_LINES.strafeReturn.includes(rStep.say),
+      `the breakaway ended silent (say: ${rStep.say ?? 'none'}) — the return line must complete the beat regardless of the say gap`);
+  }
 }
 // The wingman steps toward his target's column and fires —
 // on HIS side of the sky.
@@ -918,6 +932,19 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
       if (!voiced(line.speaker, line.text)) failures.push(`round 18: ${key} aside line has no voice clip: "${line.text.slice(0, 40)}"`);
     }
   }
+  // Round 19: the chain callouts and the chain-break gloat are
+  // living pools now (they were the journal's most-repeated
+  // single lines), every member voiced; the wingman-hurt
+  // exchanges grew past the two takes Grok heard wear thin.
+  const { CHAIN_CALLOUTS, CHAIN_BREAK_GLOATS, WINGMAN_HURT_EXCHANGES } = await load('src/game/content/BossBanter.ts');
+  for (const tier of ['x3', 'x5', 'x8', 'x10']) {
+    const pool = CHAIN_CALLOUTS?.[tier];
+    if (!Array.isArray(pool) || pool.length < 5) { failures.push(`round 19: chain pool ${tier} has ${pool?.length ?? 0} lines — the flat-line fix needs at least 5`); continue; }
+    for (const line of pool) if (!voiced(line.speaker, line.text)) failures.push(`round 19: chain ${tier} line has no voice clip: "${line.text.slice(0, 40)}"`);
+  }
+  if (!Array.isArray(CHAIN_BREAK_GLOATS) || CHAIN_BREAK_GLOATS.length < 5) failures.push('round 19: the chain-break gloat pool is missing or thin');
+  for (const line of CHAIN_BREAK_GLOATS ?? []) if (!voiced(line.speaker, line.text)) failures.push(`round 19: gloat line has no voice clip: "${line.text.slice(0, 40)}"`);
+  if (!Array.isArray(WINGMAN_HURT_EXCHANGES) || WINGMAN_HURT_EXCHANGES.length < 4) failures.push('round 19: wingman-hurt exchanges should carry at least 4 variants');
   console.log('round 17 talk content: opening conversation voiced, every entrance line voiced');
 }
 
@@ -1009,6 +1036,15 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
     const r1 = g21.rings.length;
     g21.registerKill(plain);
     check(strafeRings > g21.rings.length - r1, `a breakaway kill burst with ${strafeRings} rings vs a normal kill's ${g21.rings.length - r1} — his explosion is not his own`);
+    // Round 19: rings alone read as "a bigger green spark"
+    // (Grok) — a strafe kill also raises his signature
+    // star-flare, which no ordinary kill ever draws.
+    check(g21.strafeFlashes.length > 0, 'a breakaway kill raised no signature strafe flare — his kills still do not read as his');
+    const flashesAfterHis = g21.strafeFlashes.length;
+    g21.spawnFormation('regulator_drone', false);
+    const plain2 = g21.drones[g21.drones.length - 1];
+    g21.registerKill(plain2);
+    check(g21.strafeFlashes.length === flashesAfterHis, 'an ordinary kill raised the strafe flare — the signature must be his alone');
   }
 }
 {

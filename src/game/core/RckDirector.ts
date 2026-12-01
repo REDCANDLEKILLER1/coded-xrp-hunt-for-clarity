@@ -229,7 +229,7 @@ const TAUNTS: Record<DirectorStrategy, readonly string[]> = {
   probe: ['Let\'s see how you fly. Sending something light.', 'First contact. I\'m watching your lines.', 'A gentle question first. Answer it.'],
   press: ['My wingman is down. The fleet presses — that was personal.', 'Pressure now. No more cover coming.', 'You hurt my wingman. The fleet takes that personally.'],
   hunt: ['You\'re cruising. That ends — hunters out.', 'Too comfortable. I\'m sending the ones that dive.', 'Steady hands get hunters. House rule.'],
-  swarm: ['Numbers, then. Hold the sky if you can.', 'A swarm for a steady hand.', 'Let\'s see you count fast. Swarm out.'],
+  swarm: ['Numbers, then. Hold the sky if you can.', 'A swarm for a steady hand.', 'Let\'s see you count fast. Swarm out.', 'Swarm protocol. Drown the lane.', 'Every hull I have. All at once.'],
   feint: ['One heavy thing, coming down the middle. Deal with it.', 'Feint? No — one heavy thing, and it is real.', 'Something heavy just left the dock. Middle lane. Good luck.'],
   mercy: ['You\'re flying hurt. I\'ll lighten it — I want a fight, not an execution.', 'Easy, fleet. Let him breathe. The next one won\'t be so kind.', 'Pull back a step, fleet. A beaten pilot teaches me nothing.'],
 };

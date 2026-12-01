@@ -24,7 +24,7 @@ import {groundDefense,tickGround,groundVisible,groundAttacking,groundBeam,ground
 import { awardGaryFogVictory, GARY_FOG_GUARDIAN_PLAN, guardianPlanFor, hasFogBreaker } from '../content/EarthBossFlow';
 import type { GuardianEncounterPlan } from '../content/EarthBossFlow';
 import { EARTH_LAUNCH_REVEAL, GARY_FOG_REVEAL, revealTotalDuration } from '../content/Level1Cinematics';
-import { bossBanter, BOSS_ASIDES, OPENING_EXCHANGE, PLAYER_HURT_EXCHANGES, WINGMAN_HURT_EXCHANGES, type BanterLine } from '../content/BossBanter';
+import { bossBanter, BOSS_ASIDES, CHAIN_BREAK_GLOATS, CHAIN_CALLOUTS, OPENING_EXCHANGE, PLAYER_HURT_EXCHANGES, WINGMAN_HURT_EXCHANGES, type BanterLine } from '../content/BossBanter';
 import { REGULATORY_WARSHIP, RegulatoryWarshipDirector } from '../content/RegulatoryWarship';
 import type { WarshipSystemState } from '../content/RegulatoryWarship';
 import { MissionDirector } from '../content/MissionDirector';
@@ -304,6 +304,12 @@ const ENEMY_FIRE_ARC = 0.62;      // how closely aimed at the player, 0..1
 const ENEMY_FIRE_JITTER = 0.6;    // seconds of spread so volleys are not synced
 
 const BURST_LIFE = 0.45;
+/** Life of RCK's signature strafe-kill flare (round 19): the
+ *  green star-burst only HIS breakaway kills draw, so a kill
+ *  on his pass reads as his at a glance — Grok's re-play said
+ *  the old blast (the standard burst sprite, bigger) read as
+ *  "a bigger green spark," not as RCK's work. */
+const STRAFE_FLASH_LIFE = 0.5;
 const BURST_MAX_RADIUS = 72;
 const BURST_MIN_RADIUS = 6;
 const DEBRIS_MIN = 10;
@@ -730,7 +736,15 @@ export class Game2A {
    *  update()), lines advance when the voice ends, on a tap,
    *  or on a reading-time backstop. */
   private talkScene: { lines: BanterLine[]; index: number; clock: number; bossKey: string | null } | null = null;
-  private talkVoiceEnded = false;
+  /** The line whose voice clip most recently ended for real
+   *  (VoiceDirector's coded:voice-ended names the line).
+   *  Round 19: ends are OWNED — a scene advances only on its
+   *  own clip's end. Before this, any interrupted line's
+   *  release (RCK's launch line, cut by the boss's first scene
+   *  line on a checkpoint resume) read as the scene's own
+   *  line finishing and skipped the aside ~1.1s in — three
+   *  resumes out of three in Grok's re-play. */
+  private talkEndedFor: { speaker: string; text: string } | null = null;
   private openingTalkDone = false;
   private talkAvatars: Record<string, HTMLImageElement> = {};
   private wingman: WingmanState | null = null;
@@ -846,6 +860,9 @@ export class Game2A {
   private bolts: ProjectileActor[] = [];
   private pickups: PickupActor[] = [];
   private rings: Actor[] = [];
+  /** RCK's strafe-kill signature flares (round 19, see
+   *  STRAFE_FLASH_LIFE). */
+  private strafeFlashes: { x: number; y: number; life: number }[] = [];
   private debris: Particle[] = [];
   private score = 0;
   private wave = 1;
@@ -972,7 +989,12 @@ export class Game2A {
     // to stretch the canvas and squish the HUD into the visible strip.
     window.visualViewport?.addEventListener('resize', () => this.resize());
     // Talk scenes pace off the real end of each voice line.
-    window.addEventListener('coded:voice-ended', () => { this.talkVoiceEnded = true; });
+    window.addEventListener('coded:voice-ended', (event) => {
+      const detail = (event as CustomEvent<{ speaker?: string; text?: string }>).detail;
+      if (detail && typeof detail.speaker === 'string' && typeof detail.text === 'string') {
+        this.talkEndedFor = { speaker: detail.speaker, text: detail.text };
+      }
+    });
     // The faces for the talk scenes: XRPMan wears Michael's own
     // Telegram picture, RCK wears his — the same circular
     // bubbles Michael asked for. Bosses use their own ship art
@@ -1177,6 +1199,7 @@ export class Game2A {
       if(cloudTap&&inCircle(this.zone.pause,cloudTap.x,cloudTap.y))this.setPaused(!this.paused);
       if(!this.paused&&this.mode==='play'){
         this.clock+=dt;
+        this.tickBeaconCooldown(dt);
         if(cloudTap){
           if(inCircle(this.zone.bomb,cloudTap.x,cloudTap.y))this.useBomb();
           else if(inCircle(this.zone.special,cloudTap.x,cloudTap.y))this.useSpecial();
@@ -1230,6 +1253,7 @@ export class Game2A {
       return;
     }
     if(!this.campaignArmory?.active)this.clock += dt;
+    if (this.mode === 'play' && !this.paused) this.tickBeaconCooldown(dt);
     if(this.mode==='play'&&this.campaignArmory&&this.clock>=this.fighterSyncClock&&(!this.fighterReady||this.campaignArmory.state.rank<Math.min(20,this.xpLevel)))this.syncFighterMastery();
     const storyAct=this.mode==='play'&&this.activePlanetKey==='ledger_prime'&&!this.paused&&!this.campaignArmory?.active?this.missionDirector.currentAct?.key??null:null;
     const restorationSafe=this.groundRestorationPending&&this.drones.length===0&&this.hazards.every(friendlyGround)&&this.hostileShots.length===0;
@@ -1368,7 +1392,9 @@ export class Game2A {
     if (this.chain.mult > this.actStats.bestMult) this.actStats.bestMult = this.chain.mult;
     const lostMult = chainTick(this.chain, dt);
     if (lostMult >= 5 && this.wingmanEnabled) {
-      this.sayBoss('There it goes. Momentum is a loan, pilot.', 2);
+      // Pooled (round 19): the single gloat fired ~34 times a
+      // run in Grok's re-play and grated. Same beat, five takes.
+      this.sayChainLine('chainBreak', CHAIN_BREAK_GLOATS, 2);
     }
     // The guns-live warning is keyed to the CLOCK only and
     // lands GRACE_WARNING_LEAD seconds early — a warning the
@@ -2110,6 +2136,42 @@ export class Game2A {
     this.setDialogue('wingman', line, priority);
   }
 
+  /** The last chain-pool line spoken, per pool (round 19):
+   *  the living-lines picker never repeats it back to back. */
+  private lastChainLine: Record<string, string> = {};
+
+  /** Draw one line from a chain pool with the living-lines
+   *  weighting (round 19): lines heard less weigh more, the
+   *  just-spoken line sits out, and every pick is counted in
+   *  the shared hearing record the wingman and director use,
+   *  so the pools stay fresh across runs, not just in one. */
+  private pickChainLine(poolKey: string, pool: BanterLine[]): BanterLine {
+    const last = this.lastChainLine[poolKey];
+    let total = 0;
+    const weights = pool.map((line) => {
+      const weight = line.text === last ? 0 : 1 / (1 + (this.lineUse[line.text] ?? 0));
+      total += weight;
+      return weight;
+    });
+    let roll = Math.random() * (total > 0 ? total : 1);
+    let picked = pool[0];
+    for (let i = 0; i < pool.length; i += 1) {
+      roll -= weights[i];
+      if (roll <= 0) { picked = pool[i]; break; }
+    }
+    if (total === 0) picked = pool[Math.floor(Math.random() * pool.length)];
+    this.lastChainLine[poolKey] = picked.text;
+    this.lineUse[picked.text] = (this.lineUse[picked.text] ?? 0) + 1;
+    return picked;
+  }
+
+  /** Stage one pooled chain line through its own speaker. */
+  private sayChainLine(poolKey: string, pool: BanterLine[], priority: number): void {
+    const line = this.pickChainLine(poolKey, pool);
+    if (line.speaker === 'boss') this.sayBoss(line.text, priority);
+    else this.sayWingman(line.text, priority);
+  }
+
   private sayBoss(line: string, priority = 0): void {
     this.setDialogue('boss', line, priority);
   }
@@ -2156,9 +2218,12 @@ export class Game2A {
   private openTalkScene(lines: BanterLine[], bossKey: string | null = null): void {
     if (!lines || lines.length === 0) return;
     this.talkScene = { lines: [...lines], index: 0, clock: 0, bossKey };
-    this.talkVoiceEnded = false;
+    this.talkEndedFor = null;
     const line = this.talkScene.lines[0];
-    this.emitVoice(line.speaker, line.text);
+    // Scene lines cut deliberately: whatever was mid-sentence
+    // when the scene opened yields the stage at once instead
+    // of queueing behind (round 19).
+    this.emitVoice(line.speaker, line.text, true);
   }
 
   private advanceTalkScene(): void {
@@ -2166,10 +2231,10 @@ export class Game2A {
     if (!scene) return;
     scene.index += 1;
     scene.clock = 0;
-    this.talkVoiceEnded = false;
+    this.talkEndedFor = null;
     if (scene.index >= scene.lines.length) { this.talkScene = null; return; }
     const line = scene.lines[scene.index];
-    this.emitVoice(line.speaker, line.text);
+    this.emitVoice(line.speaker, line.text, true);
   }
 
   /** Tick the scene: a line yields when its voice actually
@@ -2188,7 +2253,12 @@ export class Game2A {
     scene.clock += dt;
     const line = scene.lines[scene.index];
     const readTime = Math.min(11, 3.0 + line.text.length * 0.09);
-    if ((this.talkVoiceEnded && scene.clock > 1.2) || scene.clock >= readTime) this.advanceTalkScene();
+    // Round 19: the end must be this line's OWN (see
+    // talkEndedFor) — another line's end no longer advances.
+    const ownEnd = this.talkEndedFor !== null
+      && this.talkEndedFor.speaker === line.speaker
+      && this.talkEndedFor.text === line.text;
+    if ((ownEnd && scene.clock > 1.2) || scene.clock >= readTime) this.advanceTalkScene();
   }
 
   /**
@@ -2295,10 +2365,14 @@ export class Game2A {
       // Chain callouts are beats — in round 4 an x3 callout was
       // eaten by a "Back on the wing" arriving 1.7 s later; the
       // queue ranks these above taunts so the climb is heard.
-      if (milestone === 3) this.sayWingman('x3 — keep it rolling!', 1);
-      else if (milestone === 5) this.sayWingman("x5 — now you're flying!", 1);
-      else if (milestone === 8) this.sayBoss("He's getting cocky. End it.", 1);
-      else if (milestone === 10) this.sayBoss('x10. Nobody holds that. Nobody.', 1);
+      // Pooled (round 19): these were four fixed lines and the
+      // journal's most-repeated lines in the game — the x3
+      // callout alone fired ~70 times a run. Each milestone
+      // now draws a living pool (see CHAIN_CALLOUTS).
+      if (milestone === 3) this.sayChainLine('x3', CHAIN_CALLOUTS.x3, 1);
+      else if (milestone === 5) this.sayChainLine('x5', CHAIN_CALLOUTS.x5, 1);
+      else if (milestone === 8) this.sayChainLine('x8', CHAIN_CALLOUTS.x8, 1);
+      else if (milestone === 10) this.sayChainLine('x10', CHAIN_CALLOUTS.x10, 1);
     }
     return base * mult;
   }
@@ -3009,8 +3083,22 @@ export class Game2A {
     return top + Math.random() * Math.max(1, this.h * ENEMY_STATION_BOTTOM - top);
   }
 
-  private updateHazards(dt: number): void {
+  /** The repair-beacon ration clock (round 19): ticked from
+   *  frame() on every combat path — the main update and the
+   *  cloud descent — so the 90s ration actually runs down in
+   *  the campaign, where updateHazards is not always reached. */
+  private tickBeaconCooldown(dt: number): void {
     if (this.beaconCooldown > 0) this.beaconCooldown = Math.max(0, this.beaconCooldown - dt);
+  }
+
+  private updateHazards(dt: number): void {
+    // The beacon cooldown used to tick here (round 12), but
+    // updateHazards only runs on one branch of update() — the
+    // campaign's descent branch never calls it at all, so a
+    // beacon raised in the descent froze the ration for the
+    // rest of the run (Grok's re-play, carried over twice).
+    // The tick lives in frame() now, once per play frame on
+    // every combat path. See tickBeaconCooldown.
     if (this.wave < DEFAULT_HAZARD.minWave) return;
 
     this.hazardClock -= dt;
@@ -3947,6 +4035,8 @@ export class Game2A {
   private updateRings(dt: number): void {
     for (const item of this.rings) item.life = (item.life ?? 0) - dt;
     this.rings = this.rings.filter((item) => (item.life ?? 0) > 0);
+    for (const flash of this.strafeFlashes) flash.life -= dt;
+    this.strafeFlashes = this.strafeFlashes.filter((flash) => flash.life > 0);
     if (this.ringClock > 0) {
       this.ringClock -= dt;
       this.drones = this.drones.filter((drone) => {
@@ -4198,7 +4288,14 @@ export class Game2A {
     const pose=earthEntryPose(entry.elapsed,entry.fromX,entry.fromY);
     this.ctx.save();this.ctx.globalAlpha=pose.shipAlpha;
     this.ctx.translate(this.player.x,this.player.y);this.ctx.scale(pose.shipScale,pose.shipScale);this.ctx.translate(-this.player.x,-this.player.y);
-    this.drawPlayer();this.ctx.restore();this.drawDebris();
+    this.drawPlayer();
+    // RCK flies the entry too (round 19): round 16 made his
+    // UPDATE run through the entry, but this cinematic never
+    // DREW him — Grok counted 0 of 411 entry frames with the
+    // wingman on screen. He rides the same posed transform,
+    // on the player's wing, where his spring holds him.
+    this.drawWingman();
+    this.ctx.restore();this.drawDebris();
     this.ctx.fillStyle='#00ff00';this.ctx.textAlign='center';this.ctx.font='800 12px ui-sans-serif,system-ui';
     this.ctx.fillText('SPACE SECTION CLEARED',this.w/2,this.h*.88);
     this.ctx.fillText('ENTERING EARTH',this.w/2,this.h*.92);
@@ -4344,7 +4441,7 @@ export class Game2A {
       for (const seeker of this.seekers) this.drawSeeker(seeker);
       for (const shot of this.hostileShots) this.drawHostileShot(shot);
       for (const pickup of this.pickups) this.drawPickup(pickup);
-      this.drawPlayer();this.drawWingman();for(const item of this.rings)this.drawRing(item);this.drawDebris();
+      this.drawPlayer();this.drawWingman();for(const item of this.rings)this.drawRing(item);this.drawStrafeFlashes();this.drawDebris();
       if (this.ringClock > 0) this.drawPulse();
       if (this.bombClock > 0) this.drawBombWave();
       this.hud();
@@ -4375,6 +4472,7 @@ export class Game2A {
     for (const shot of this.hostileShots) this.drawHostileShot(shot);
     for (const pickup of this.pickups) this.drawPickup(pickup);
     for (const item of this.rings) this.drawRing(item);
+    this.drawStrafeFlashes();
     this.drawDebris();
     if (this.ringClock > 0) this.drawPulse();
     if (this.bombClock > 0) this.drawBombWave();
@@ -6177,7 +6275,7 @@ export class Game2A {
 
   /** A dialogue line took the stage: the VoiceDirector plays its
    * pre-generated clip when one exists (the banter set). */
-  private emitVoice(speaker: 'wingman' | 'boss' | 'xrpman', text: string): void {
+  private emitVoice(speaker: 'wingman' | 'boss' | 'xrpman', text: string, cut = false): void {
     // Living-lines bookkeeping (round 15 addendum): journal every
     // line actually voiced, and persist the pickers' hearing
     // counts, so the next session's weights start from reality.
@@ -6185,7 +6283,10 @@ export class Game2A {
     if (this.lineJournal.length > 300) this.lineJournal.shift();
     (globalThis as { __codedLineJournal?: unknown }).__codedLineJournal = this.lineJournal;
     this.persistLineUse();
-    window.dispatchEvent(new CustomEvent('coded:voice-line', { detail: { speaker, text } }));
+    // cut (round 19): talk-scene lines take the stage at once;
+    // ordinary lines queue behind a speaking voice instead of
+    // cutting it off (see VoiceDirector).
+    window.dispatchEvent(new CustomEvent('coded:voice-line', { detail: { speaker, text, cut } }));
   }
 
   private ring(x: number, y: number): void {
@@ -6201,7 +6302,40 @@ export class Game2A {
     this.rings.push({ x, y, w: 1, h: 1, vx: 0, vy: 0, life: BURST_LIFE * 1.6 });
     this.spawnDebris(x, y);
     this.spawnDebris(x, y);
+    // His signature (round 19): a green star-flare no other
+    // kill draws, so the breakaway's work is unmistakably his.
+    this.strafeFlashes.push({ x, y, life: STRAFE_FLASH_LIFE });
     sfx.play('explode', 0.8);
+  }
+
+  private drawStrafeFlashes(): void {
+    for (const flash of this.strafeFlashes) {
+      const t = 1 - Math.max(0, flash.life) / STRAFE_FLASH_LIFE;
+      const radius = 16 + t * 52;
+      const alpha = 1 - t;
+      this.ctx.save();
+      this.ctx.globalAlpha = alpha;
+      this.ctx.strokeStyle = '#00ff00';
+      this.ctx.lineWidth = 3;
+      this.ctx.lineCap = 'round';
+      for (let spoke = 0; spoke < 8; spoke += 1) {
+        const angle = (spoke / 8) * Math.PI * 2 + 0.39;
+        this.ctx.beginPath();
+        this.ctx.moveTo(flash.x + Math.cos(angle) * radius * 0.35, flash.y + Math.sin(angle) * radius * 0.35);
+        this.ctx.lineTo(flash.x + Math.cos(angle) * radius, flash.y + Math.sin(angle) * radius);
+        this.ctx.stroke();
+      }
+      this.ctx.strokeStyle = '#d8ffe8';
+      this.ctx.lineWidth = 2;
+      this.ctx.beginPath();
+      this.ctx.arc(flash.x, flash.y, radius * 0.35, 0, Math.PI * 2);
+      this.ctx.stroke();
+      this.ctx.fillStyle = '#ffffff';
+      this.ctx.beginPath();
+      this.ctx.arc(flash.x, flash.y, 4 * (1 - t * 0.5), 0, Math.PI * 2);
+      this.ctx.fill();
+      this.ctx.restore();
+    }
   }
 
   /** The nearest live, non-fleeing drone to a point — the
@@ -6626,6 +6760,7 @@ export class Game2A {
     this.bossFacing = Math.PI / 2;
     this.pickups = [];
     this.rings = [];
+    this.strafeFlashes = [];
     this.debris = [];
     this.special = 100;
     this.boltClock = 0;

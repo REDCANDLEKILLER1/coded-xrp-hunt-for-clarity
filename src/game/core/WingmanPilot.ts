@@ -397,7 +397,13 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
     if (state.strafeClock <= 0) {
       state.mode = 'formation';
       state.returnGrace = Math.max(state.returnGrace, 2);
-      if (state.sayClock >= SAY_GAP) out.say = pickLine(LINES.strafeReturn, state);
+      // The return line is the second half of the breakaway
+      // beat, so it does NOT wait on SAY_GAP (round 19): the
+      // gap is 6s, the strafe lasts 4.5s, and the strafe's own
+      // opening line resets the clock — so the gate failed on
+      // essentially every return and Grok counted 0 return
+      // lines in 125 breakaways. The beat completes, always.
+      out.say = pickLine(LINES.strafeReturn, state);
     }
   }
   const hull = b.hp / Math.max(1, state.maxHp);

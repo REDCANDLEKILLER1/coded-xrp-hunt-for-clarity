@@ -1151,3 +1151,88 @@ PROOF: descent validator — the entrance scene now carries
 >= 4 lines (aside + exchange), world still holds, scene closes
 on the (longer) backstop; wingman validator — every boss has a
 voiced, boss-spoken aside. Full suite green, build clean.
+
+## 31. 2026-12-01 — Round 19: Grok's re-play verdict, answered
+
+Grok played rounds 16–18 (a1d9245) and returned a per-item
+verdict (his findings file: grok/playtest-findings-2026-11-28
+@ 9266992). PASSES kept: mortality (4–6 hits from full),
+breakaway cadence (~25s gaps vs the wider bail band), the
+aside as a villain beat, Gary's feel (50s at his aim), scenes'
+faces/names/colors, the strafe threshold. The rest, fixed:
+
+(1) HEADLINE BUG — the boss's aside cut ~1.1s in on every
+boss retry / checkpoint resume (3 of 3). Mechanism, confirmed
+in code: RCK's launch line starts just before the scene opens;
+the scene's first clip cuts it; the cut element's release fired
+the GLOBAL coded:voice-ended; the scene took it as its own
+line finishing and skipped. FIX — ends are owned: the event
+now names the line that ended ({speaker, text}), a cut line's
+release reports nothing (VoiceDirector cutElements), and
+Game2A's scene advances only when the end matches its current
+line. Proven behaviorally in validate-cloud-descent (foreign
+end ignored across 2.5s, own end advances) — which first
+required repairing the fixture itself: its window stub
+swallowed listener registrations, so the game's listener had
+never existed in that rig (CustomEvent now extends Event and
+window is a real EventTarget there).
+(2) VOICE CONTENTION — only 328 of 641 in-fight plays heard in
+full: every staged line used to cut the speaking one.
+VoiceDirector now holds a 1-deep queue (latest wins, 4s
+freshness) for ordinary lines; deliberate cuts (talk-scene
+lines, via emitVoice's cut flag) still take the stage at once.
+(3) PRESENCE, LAST GAP — RCK was updated through the Earth
+entry (round 16) but never DRAWN there: 0 of 411 entry frames.
+drawEarthEntryFlight now draws him inside the posed transform.
+(4) SILENT RETURNS — 0 of 125 breakaway returns got a line:
+SAY_GAP is 6s, the strafe lasts 4.5s, and the strafe's own
+opening line resets the say clock, so the return gate failed
+essentially always. The return line no longer waits on the
+gap — it completes the beat. Proven in the wingman validator
+with sayClock = 0.
+(5) HIS EXPLOSION — read as "a bigger green spark": strafe
+kills now also raise a signature green star-flare
+(strafeFlashes) no other kill draws. Validator-pinned both
+ways (his kill raises it, an ordinary kill does not).
+(6) CLARITY DESTROYER — shipped with NO authored attacks
+(pattern fire only) and melted in 6–19s. Now scripted
+(aimed_volley/radial, then charge, escort_screen opening its
+final phase like every guardian) and HP 97 -> 112. Boss-tempo
+harness: 39s, peak escorts 3 — in family with Gary's 42s.
+(7) BEACON RATION — the cooldown ticked only inside
+updateHazards, which the campaign's descent branch never
+reaches; a descent beacon froze the ration for the run. The
+tick now lives in frame() on every combat path
+(tickBeaconCooldown), proven during descent frames.
+(8) FLAT LINES — the chain callouts were four single fixed
+lines ("x3 — keep it rolling!" ~70x a run) and the chain-break
+gloat one line (~34x a run): both are living pools now
+(CHAIN_CALLOUTS x3/x5 = 6 each, x8/x10 = 5 each,
+CHAIN_BREAK_GLOATS = 5), drawn through a hearing-weighted
+picker on the shared lineUse record. Wingman-hurt exchanges
+2 -> 4 variants; swarm taunts 3 -> 5. 28 new clips; manifest
+166 -> 194 lines, all stageable lines voiced. Landscape
+playtest journal after: 31 lines voiced, 31 unique.
+(9) LENGTH — time-to-boarding ~30 min (Grok's stopwatch)
+against Michael's ~20 min target; Ledger City and Defense
+Grid were the long acts. 27 mid-act groups cut from the
+authored encounters (129 -> 102): repeat variations only —
+every first-contact lesson, the beacon lesson, and each act's
+closing ramp survive. The length model: ~31 -> ~24 min of
+perfect play (Ledger City 6.6 -> 4.5, Defense Grid 7.8 ->
+5.1); first boss at ~6.9 modelled min. Honest note: still
+above 20 on the model — deeper cuts would eat authored
+lessons and finales, so this is the trim that keeps the spine.
+
+LEFT FOR MICHAEL'S CALL (not auto-changed): Grok counts RCK
+at ~half of all kills (was 13–27% in round 14) and never
+dying, against the doctrine that RCK helps and never beats
+the game for the player. The wingman got stronger across
+rounds 15–16 on Michael's own orders (he was dying
+constantly); whether to trim his damage now is Michael's
+decision, presented with this round's report.
+
+Verification: npm test exit 0 (79 PASS/OK), npm run build
+exit 0, landscape playtest clean (pilot died 139s / 5 hits /
+59 kills; wingman 3 breakaways, 0 deaths; journal 31/31
+unique). Boss-tempo and level1-length as above.

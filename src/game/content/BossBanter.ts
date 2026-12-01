@@ -160,6 +160,67 @@ export const WINGMAN_HURT_EXCHANGES: BanterLine[][] = [
     { speaker: 'xrpman', text: 'Wingman, that last one nearly took your tail off.' },
     { speaker: 'wingman', text: 'Nearly is my favorite word up here. I am still flying cover.' },
   ],
+  // Round 19: Grok's flat-line report — these fired 15–26 times
+  // a run from a 2-variant pool and wore thin. Two more takes.
+  [
+    { speaker: 'wingman', text: 'Took a knock on the wing — still true, still yours.' },
+    { speaker: 'xrpman', text: 'Copy. Shake it off — we have sky to hold.' },
+  ],
+  [
+    { speaker: 'wingman', text: 'They clipped me. It only made me rude.' },
+    { speaker: 'xrpman', text: 'Then be rude back. I am right here.' },
+  ],
+];
+
+/** Chain callouts as living pools (round 19). These were four
+ *  single fixed lines staged inline from Game2A, and the line
+ *  journal + Grok's flat-line report agree they were the most
+ *  repeated lines in the game ("x3 — keep it rolling!" ~70
+ *  times a run, every ~37s). Each milestone now draws from a
+ *  pool through the same hearing-weighted picker as the other
+ *  living lines, so fresh takes surface as a run goes on. The
+ *  original lines stay as each pool's first member. */
+export const CHAIN_CALLOUTS: Record<'x3' | 'x5' | 'x8' | 'x10', BanterLine[]> = {
+  x3: [
+    { speaker: 'wingman', text: 'x3 — keep it rolling!' },
+    { speaker: 'wingman', text: 'Three running. Keep the thread.' },
+    { speaker: 'wingman', text: 'Chain is live — three and climbing.' },
+    { speaker: 'wingman', text: 'That is three. Do not blink now.' },
+    { speaker: 'wingman', text: 'Rolling, boss. Three deep.' },
+    { speaker: 'wingman', text: 'Streak\'s awake. Feed it.' },
+  ],
+  x5: [
+    { speaker: 'wingman', text: 'x5 — now you\'re flying!' },
+    { speaker: 'wingman', text: 'Five! The sky is yours right now.' },
+    { speaker: 'wingman', text: 'Five in a row — beautiful work.' },
+    { speaker: 'wingman', text: 'Halfway to legend. Keep going.' },
+    { speaker: 'wingman', text: 'Five down clean. Stay hungry.' },
+    { speaker: 'wingman', text: 'That is five. They felt that one.' },
+  ],
+  x8: [
+    { speaker: 'boss', text: 'He\'s getting cocky. End it.' },
+    { speaker: 'boss', text: 'Eight. Somebody stop him. Now.' },
+    { speaker: 'boss', text: 'He is making us look slow. Fix it.' },
+    { speaker: 'boss', text: 'Eight kills, no answer? Answer him.' },
+    { speaker: 'boss', text: 'End the streak before it ends us.' },
+  ],
+  x10: [
+    { speaker: 'boss', text: 'x10. Nobody holds that. Nobody.' },
+    { speaker: 'boss', text: 'Ten. TEN. Who let this happen?' },
+    { speaker: 'boss', text: 'A perfect ten. Unacceptable.' },
+    { speaker: 'boss', text: 'He holds ten and we hold nothing.' },
+    { speaker: 'boss', text: 'Break him. Whatever it costs.' },
+  ],
+};
+
+/** The boss's chain-break gloats, also pooled (round 19): the
+ *  single "Momentum is a loan" line fired ~34 times a run. */
+export const CHAIN_BREAK_GLOATS: BanterLine[] = [
+  { speaker: 'boss', text: 'There it goes. Momentum is a loan, pilot.' },
+  { speaker: 'boss', text: 'And the streak dies. Back to even, pilot.' },
+  { speaker: 'boss', text: 'All that momentum, spent. We collect.' },
+  { speaker: 'boss', text: 'The chain breaks. They always break.' },
+  { speaker: 'boss', text: 'Gone. You fly mortal again.' },
 ];
 
 export const WINGMAN_HURT_EXCHANGE: BanterLine[] = WINGMAN_HURT_EXCHANGES[0];

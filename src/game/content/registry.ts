@@ -650,13 +650,19 @@ export const BOSSES: Record<string, BossDef> = scaleCombatants({
     sprite: { category: 'bosses', id: 'clarity_destroyer_phase3' },
     draw: { w: 114, h: 121 },
     hitbox: { w: 88, h: 84 },
-    hp: 97,
+    // Round 19 (Grok's re-play): the Destroyer shipped with NO
+    // authored attacks at all — pattern fire only — and melted
+    // in 6–19s under a built-up loadout while Gary runs 42–50s.
+    // It gets a real script now (volleys and rings early, the
+    // full kit late, escort screen opening its final phase like
+    // every other guardian) and the hull to hold the stage.
+    hp: 112,
     triggerWave: 13,
     score: 1200,
     phases: [
-      { hpThreshold: 1, moveSpeed: 70, fireRate: 0.78, projectileSpeed: 245, projectileCount: 4, spread: 0.2, pattern: 'sweep', accent: '#ff3030' },
-      { hpThreshold: 0.6, moveSpeed: 98, fireRate: 0.56, projectileSpeed: 275, projectileCount: 5, spread: 0.17, pattern: 'spread', accent: '#ff3030' },
-      { hpThreshold: 0.22, moveSpeed: 132, fireRate: 0.4, projectileSpeed: 305, projectileCount: 7, spread: 0.14, pattern: 'burst', accent: '#ff3030' },
+      { hpThreshold: 1, moveSpeed: 70, fireRate: 0.78, projectileSpeed: 245, projectileCount: 4, spread: 0.2, pattern: 'sweep', accent: '#ff3030', attacks: ['aimed_volley', 'radial'] },
+      { hpThreshold: 0.6, moveSpeed: 98, fireRate: 0.56, projectileSpeed: 275, projectileCount: 5, spread: 0.17, pattern: 'spread', accent: '#ff3030', attacks: ['aimed_volley', 'charge', 'radial'] },
+      { hpThreshold: 0.22, moveSpeed: 132, fireRate: 0.4, projectileSpeed: 305, projectileCount: 7, spread: 0.14, pattern: 'burst', accent: '#ff3030', attacks: ['escort_screen', 'radial', 'sweep_beam', 'charge'] },
     ],
   },
   final_clarity: {

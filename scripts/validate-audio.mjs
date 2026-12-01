@@ -156,6 +156,12 @@ console.log('audio playback: gesture gate, repeat cue, map startup, boarding cue
   const voice = readFileSync('src/game/audio/VoiceDirector.ts', 'utf8');
   const gainMatch = voice.match(/export const VOICE_GAIN = ([0-9.]+)/);
   assert.ok(gainMatch && Number(gainMatch[1]) >= 1.15, 'voice bus gain must sit above unity (VOICE_GAIN >= 1.15)');
+  // Round 19: voice ends are owned (the event names the line
+  // that ended; a cut line reports nothing) and ordinary lines
+  // queue behind a speaking voice instead of cutting it off.
+  assert.ok(voice.includes("new CustomEvent('coded:voice-ended', { detail: { speaker, text } })"), 'voice-ended must name the line that ended (round 19 ownership)');
+  assert.ok(voice.includes('cutElements'), 'cut lines must be marked so their release cannot report an end');
+  assert.ok(voice.includes('this.queued'), 'ordinary lines must queue behind a speaking voice instead of cutting it off');
   assert.ok(voice.includes('createMediaElementSource') && voice.includes('createDynamicsCompressor'), 'voice bus must route through a gain stage with a limiter');
   assert.ok(voice.includes('setMusicDucked(true)') && voice.includes('setMusicDucked(false)'), 'music ducking under voice lines must stay wired');
   console.log('audio voice: bus gain above unity, limiter in chain, ducking wired');

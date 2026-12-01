@@ -87,9 +87,9 @@ export class VoiceDirector {
     }
   }
 
-  private readonly onLine = (event: CustomEvent<{ speaker: string; text: string }>): void => {
-    const { speaker, text } = event.detail ?? {};
-    if (typeof speaker === 'string' && typeof text === 'string') this.play(speaker, text);
+  private readonly onLine = (event: CustomEvent<{ speaker: string; text: string; cut?: boolean }>): void => {
+    const { speaker, text, cut } = event.detail ?? {};
+    if (typeof speaker === 'string' && typeof text === 'string') this.play(speaker, text, cut === true);
   };
 
   private async loadManifest(): Promise<void> {
@@ -103,7 +103,25 @@ export class VoiceDirector {
     }
   }
 
-  private play(speaker: string, text: string): void {
+  /** Elements cut short by a newer line: their release must
+   *  NOT report a "voice ended" — the line did not end, it was
+   *  interrupted. Round 19 (Grok's re-play catch): a cut launch
+   *  line's release used to fire the global voice-ended event,
+   *  and a talk scene took it as its OWN line finishing and
+   *  skipped ahead ~1.1s into the boss's aside on every
+   *  checkpoint resume. Ends are owned now: the event carries
+   *  the line that ended, and cut lines report nothing. */
+  private readonly cutElements = new WeakSet<HTMLAudioElement>();
+  /** One line deep, latest wins (round 19): in a fight, staged
+   *  lines used to cut each other off wholesale — Grok counted
+   *  only 328 of 641 plays heard in full. A line that arrives
+   *  while another is speaking now waits its turn (briefly —
+   *  stale chatter is dropped, not queued forever). Deliberate
+   *  cuts (talk-scene advances, priority beats) pass cut=true
+   *  and still take the stage at once. */
+  private queued: { speaker: string; text: string; at: number } | null = null;
+
+  private play(speaker: string, text: string, cut = false): void {
     if (this.muted) return;
     const src = this.lines?.[`${speaker}|${text}`];
     if (!src) return; // text-only line — most of them, by design
@@ -111,6 +129,11 @@ export class VoiceDirector {
       this.pending = { speaker, text };
       return;
     }
+    if (this.element && !cut) {
+      this.queued = { speaker, text, at: performance.now() };
+      return;
+    }
+    if (cut) this.queued = null;
     this.stop();
     const element = new Audio(`/assets/audio/${src}`);
     element.preload = 'auto';
@@ -128,10 +151,17 @@ export class VoiceDirector {
     const release = (): void => {
       if (this.element === element) this.element = null;
       this.setMusicDucked(false);
+      if (this.cutElements.has(element)) return; // interrupted, not ended
       // Talk scenes (round 17) pace themselves off the real
       // end of the line: Game2A listens for this and advances
       // the conversation when the voice actually finishes.
-      window.dispatchEvent(new CustomEvent('coded:voice-ended'));
+      // The event names the line that ended (round 19) — a
+      // scene accepts only its own clip's end.
+      window.dispatchEvent(new CustomEvent('coded:voice-ended', { detail: { speaker, text } }));
+      // The queued line gets its turn if it is still fresh.
+      const queued = this.queued;
+      this.queued = null;
+      if (queued && performance.now() - queued.at <= 4000) this.play(queued.speaker, queued.text);
     };
     element.addEventListener('ended', release);
     element.addEventListener('error', release);
@@ -143,6 +173,7 @@ export class VoiceDirector {
     if (!this.element) return;
     const element = this.element;
     this.element = null;
+    this.cutElements.add(element);
     try {
       element.pause();
       element.removeAttribute('src');

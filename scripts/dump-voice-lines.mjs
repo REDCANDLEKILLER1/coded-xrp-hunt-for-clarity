@@ -26,6 +26,8 @@ for (const exchange of Object.values(banter.BOSS_BANTER_ALT ?? {})) {
   }
 }
 for (const aside of Object.values(banter.BOSS_ASIDES ?? {})) for (const line of aside) add(line.speaker, line.text);
+for (const pool of Object.values(banter.CHAIN_CALLOUTS ?? {})) for (const line of pool) add(line.speaker, line.text);
+for (const line of banter.CHAIN_BREAK_GLOATS ?? []) add(line.speaker, line.text);
 for (const line of banter.OPENING_EXCHANGE ?? []) add(line.speaker, line.text);
 for (const exchange of banter.PLAYER_HURT_EXCHANGES ?? []) for (const line of exchange) add(line.speaker, line.text);
 for (const exchange of banter.WINGMAN_HURT_EXCHANGES ?? []) for (const line of exchange) add(line.speaker, line.text);

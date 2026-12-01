@@ -29,7 +29,9 @@ const noopCtx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'measureTe
   set: (t, k, v) => { t[k] = v; return true; } });
 const stubCanvas = () => ({ width: 0, height: 0, style: {}, getContext: () => noopCtx, addEventListener() {}, removeEventListener() {},
   getBoundingClientRect: () => ({ left: 0, top: 0, width: 393, height: 793 }), setPointerCapture() {}, releasePointerCapture() {} });
-globalThis.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init?.detail; } };
+// Extends the real Event so a real EventTarget window accepts
+// dispatched events (round 19 fixture fix — see windowStub).
+globalThis.CustomEvent = class extends Event { constructor(type, init) { super(type); this.detail = init?.detail; } };
 globalThis.Image = class {};
 globalThis.requestAnimationFrame = () => 0;
 globalThis.cancelAnimationFrame = () => {};
@@ -40,9 +42,16 @@ globalThis.devicePixelRatio = 1;
 globalThis.document = { addEventListener() {}, removeEventListener() {}, querySelector: () => null, createElement: stubCanvas, body: { appendChild() {} } };
 globalThis.innerWidth = 393;
 globalThis.innerHeight = 793;
-globalThis.window = { addEventListener() {}, removeEventListener() {}, dispatchEvent: () => true,
+// A real EventTarget (round 19): the old plain-object stub
+// swallowed every window listener registration, so the game's
+// coded:voice-ended listener never existed in this fixture and
+// talk-scene pacing could only ever be proven via the backstop.
+// The ownership proof below needs the real event path.
+const windowStub = new EventTarget();
+Object.assign(windowStub, {
   setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (h) => clearTimeout(h),
-  localStorage: globalThis.localStorage, devicePixelRatio: 1, innerWidth: 393, innerHeight: 793 };
+  localStorage: globalThis.localStorage, devicePixelRatio: 1, innerWidth: 393, innerHeight: 793 });
+globalThis.window = windowStub;
 globalThis.location = { search: '', pathname: '/' };
 
 const load = async (entry) => {
@@ -131,5 +140,35 @@ innerWidth=393;innerHeight=793;
   frames(g5, 60 * 45);
   check(!g5.talkScene, 'the talk scene never closed on its reading-time backstop');
   console.log('talk scenes: boss speaks first, the world holds, the scene closes on its backstop');
+}
+// Round 19 (Grok's headline catch): on a boss retry or a
+// checkpoint resume, the boss's aside was cut ~1.1s in, 3 of 3 —
+// an interrupted line's end (RCK's launch line, cut as the
+// scene opened) was accepted as the scene's own line ending.
+// Ends are owned now: only the current line's own end advances.
+{
+  const g6 = descent();
+  g6.cloudDescent = null;
+  g6.stageBossEntrance('gary_fog');
+  check(!!g6.talkScene && g6.talkScene.index === 0, 'round 19 setup: the entrance scene did not open at line 0');
+  window.dispatchEvent(new CustomEvent('coded:voice-ended', { detail: { speaker: 'wingman', text: 'Forming back up.' } }));
+  frames(g6, 150); // 2.5s — well past the 1.2s voice-end gate
+  check(!!g6.talkScene && g6.talkScene.index === 0, 'a FOREIGN line ending advanced the talk scene — the aside cut is back');
+  const own = g6.talkScene.lines[0];
+  window.dispatchEvent(new CustomEvent('coded:voice-ended', { detail: { speaker: own.speaker, text: own.text } }));
+  frames(g6, 150);
+  check(!!g6.talkScene && g6.talkScene.index === 1, 'the scene did not advance on its OWN line ending');
+  console.log('talk scenes: line ends are owned — foreign ends ignored, own end advances');
+}
+// Round 19: the repair-beacon ration ticks on the descent
+// path too (it used to tick only inside updateHazards, which
+// the descent branch never reaches — the cooldown froze for
+// the whole campaign after a descent beacon).
+{
+  const g7 = descent();
+  g7.beaconCooldown = 30;
+  frames(g7, 120); // 2s of descent frames
+  check(g7.beaconCooldown < 29, `the beacon cooldown did not tick during the descent (still ${g7.beaconCooldown})`);
+  console.log('beacon ration: the cooldown ticks during the descent');
 }
 if(failures.length){for(const f of failures)console.error('FAIL: '+f);process.exit(1);}console.log('cloud-descent: PASS — real frames, authored spawn, movement, weapon damage, timers, pause, survivor handoff and death');
