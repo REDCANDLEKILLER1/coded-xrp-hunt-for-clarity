@@ -839,6 +839,100 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
     'on encounter completion the director did not recall his filler — the act gate would be held open');
 }
 
+// Round 15 (Michael's playtest: "hard and easy at the same time" —
+// the player soaked ~20 hits, RCK died constantly and never broke
+// away). The fixes, pinned as contracts so they cannot silently
+// regress: the breakaway is CHARGED by combat, not gated on a
+// healthy hull; his hull is 12 with any one hit capped at 3; his
+// weapon mirrors the player's upgrades (tier 2 hotter bolts,
+// tier 3 his own seeker at 280 — faster than enemy ordnance at
+// 235, slower than the player's 400); breakaway kills burst with
+// his own bigger blast; and a full player shield + hull is worth
+// exactly 6 light hits, not 20.
+{
+  // The charge fills in combat even at a third of his hull —
+  // the old 55% gate is exactly what Michael never saw fire.
+  const wm = createWingman({ x: 200, y: 600 }, { w: 26, h: 26 }, 12);
+  wm.body.hp = 4; // 33%: below the old gate, above the evade line
+  wm.strafeCooldown = 0;
+  const foe = { x: 90, y: 300, w: 26, h: 26, hp: 3 };
+  const w = { player: { x: 200, y: 600, hp: 3 }, playerTarget: null, boss: null, foes: [foe], hostile: [], width: 393, laneTop: 60, laneBottom: 700 };
+  let strafedAt = -1;
+  let strafeLine = null;
+  for (let i = 0; i < 60 * 40; i += 1) {
+    const step = stepWingman(wm, w, 1 / 60);
+    if (wm.mode === 'strafe') { strafedAt = i / 60; strafeLine = step.say; break; }
+  }
+  check(strafedAt > 0 && strafedAt <= 32, `the charged breakaway never fired at 33% hull (strafedAt ${strafedAt.toFixed(1)}s) — the round-15 regression is back`);
+  check(typeof strafeLine === 'string' && strafeLine.length > 0, 'the breakaway fired silent — Michael wants the cool line with it');
+  check(wm.strafeMeter === 0, 'the breakaway did not spend its charge');
+  // And an empty sky charges nothing.
+  const idle = createWingman({ x: 200, y: 600 }, { w: 26, h: 26 }, 12);
+  idle.strafeCooldown = 0;
+  const empty = { ...w, foes: [] };
+  for (let i = 0; i < 60 * 35; i += 1) stepWingman(idle, empty, 1 / 60);
+  check(idle.strafeMeter === 0 && idle.mode !== 'strafe', 'the breakaway charged on an empty sky — idling earns the special');
+}
+{
+  const g21 = new Game2A(stubCanvas());
+  g21.deployTestMode();
+  g21.reset();
+  for (let i = 0; i < 60 * 10 && !g21.wingman; i += 1) { g21.playerHitClock = 1; g21.update(1 / 60); }
+  check(Boolean(g21.wingman), 'the wingman never launched for the round-15 proofs');
+  if (g21.wingman) {
+    check(g21.wingman.maxHp === 12, `the wingman hull is ${g21.wingman.maxHp} — round 15 set 12 (at 6, one heavy shot one-shot him)`);
+    // One heavy hit (7) lands as 3, never a one-shot.
+    g21.wingmanHitClock = 0;
+    g21.playerHitClock = 1;
+    const hpBefore = g21.wingman.body.hp;
+    g21.hostileShots.push({ x: g21.wingman.body.x, y: g21.wingman.body.y, w: 6, h: 6, vx: 0, vy: 0, damage: 7, projectileKey: 'enemy_missile', life: 999 });
+    g21.update(1 / 60);
+    check(g21.wingman && hpBefore - g21.wingman.body.hp === 3, `a 7-damage hit cost the wingman ${g21.wingman ? hpBefore - g21.wingman.body.hp : 'his life'} — the per-hit cap is 3`);
+    // Tier parity, ladder side: xp 3 -> his tier 2 (bolts at 2),
+    // xp 5 -> his tier 3 (his own seeker, 280).
+    g21.spawnFormation('regulator_drone', false);
+    g21.xpLevel = 3;
+    check(g21.wingmanTier() === 2, `xp level 3 should put the wingman at tier 2 (got ${g21.wingmanTier()})`);
+    let bolt = null;
+    for (let i = 0; i < 60 * 12 && !bolt; i += 1) { g21.playerHitClock = 1; g21.update(1 / 60); bolt = g21.bolts.find((b) => b.fromWingman && !b.fromStrafe) ?? null; }
+    check(Boolean(bolt) && bolt.damage === 2, `the tier-2 wingman bolt should hit for 2 (got ${bolt ? bolt.damage : 'no bolt'})`);
+    g21.xpLevel = 5;
+    check(g21.wingmanTier() === 3, `xp level 5 should put the wingman at tier 3 (got ${g21.wingmanTier()})`);
+    g21.wingmanRocketClock = 0;
+    let rocket = null;
+    for (let i = 0; i < 60 * 5 && !rocket; i += 1) { g21.playerHitClock = 1; g21.update(1 / 60); rocket = g21.seekers.find((s) => s.fromWingman) ?? null; }
+    check(Boolean(rocket), 'the tier-3 wingman never launched his heat-seeker');
+    if (rocket) check(rocket.speed === 280 && rocket.speed > 235 && rocket.speed < 400, `his rocket flies ${rocket.speed} — Michael's spec: faster than enemy rockets (235), slower than the player's seeker (400)`);
+    // His explosion is bigger than the standard one.
+    g21.spawnFormation('regulator_drone', false);
+    const his = g21.drones[g21.drones.length - 1];
+    his.lastHitByStrafe = true;
+    const r0 = g21.rings.length;
+    g21.registerKill(his);
+    const strafeRings = g21.rings.length - r0;
+    g21.spawnFormation('regulator_drone', false);
+    const plain = g21.drones[g21.drones.length - 1];
+    const r1 = g21.rings.length;
+    g21.registerKill(plain);
+    check(strafeRings > g21.rings.length - r1, `a breakaway kill burst with ${strafeRings} rings vs a normal kill's ${g21.rings.length - r1} — his explosion is not his own`);
+  }
+}
+{
+  // The doctrine number: full shield (3) + hull (3) = 6 light
+  // hits to die. Michael counted ~20 before round 15.
+  const g22 = new Game2A(stubCanvas());
+  g22.deployTestMode();
+  g22.reset();
+  g22.shieldMax = 3;
+  g22.shield = 3;
+  let hits = 0;
+  while ((g22.player.hp ?? 0) > 0 && hits < 30) { g22.playerHitClock = 0; g22.damagePlayer(1, g22.player.x, g22.player.y); hits += 1; }
+  check(hits === 6, `a full player soaked ${hits} light hits — round 15 doctrine is 6 (3 shield + 3 hull)`);
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/game/core/Game2A.ts', import.meta.url), 'utf8');
+  check(src.includes('const SHIELD_CAP = 3'), 'the shield cap drifted from 3 — the tankiness fix is a number, pin it');
+}
+
 if (failures.length) {
   console.error('rck-wingman-director: FAIL');
   for (const failure of failures) console.error(`  - ${failure}`);

@@ -39,6 +39,10 @@ export type WingmanWorld = {
   boss?: WingmanFoe | null;
   foes: readonly WingmanFoe[];
   hostile: readonly WingmanThreat[];
+  /** His weapon tier, mirroring the player's upgrades (round 15):
+   *  tier 2 runs his gun a step hotter. Tier 3's rocket is Game2A's
+   *  to launch; the pilot only needs the rate change. */
+  tier?: number;
   width: number;
   laneTop: number;
   laneBottom: number;
@@ -70,6 +74,10 @@ export type WingmanState = {
   strafeClock: number;
   /** Seconds until he may decouple again. */
   strafeCooldown: number;
+  /** Breakaway charge, 0..1 (round 15): fills with combat time;
+   *  Game2A adds for player hull hits and wingman kills. At 1 he
+   *  breaks away on the next step that has a target. */
+  strafeMeter: number;
 };
 
 export type WingmanStep = {
@@ -150,13 +158,26 @@ const BURST_SECONDS = 3.5;
  * hot gun, and forms back up. Long cooldown — a special, not a
  * habit — and never while his hull is thin. */
 const STRAFE_SECONDS = 4.5;
-const STRAFE_COOLDOWN = 42;
+const STRAFE_COOLDOWN = 24;
 /** The overdrive shot (round 14, Michael's ask): while he is
  * decoupled his bolts hit three times as hard and punch through
  * the column — several kills a break is the point of the move. */
 export const STRAFE_BOLT_DAMAGE = 3;
 export const STRAFE_BOLT_PIERCE = 8;
-const STRAFE_MIN_HULL = 0.55;
+/** Round 15 (Michael's playtest: "RCK isn't doing the breakaway
+ * anymore"): the old gate — hull above 55% — almost never opened
+ * in real play, because his 6-point hull lived below it and heavy
+ * ordnance one-shot him outright. The breakaway is now CHARGED,
+ * not gated: a meter fills over seconds of active combat, faster
+ * when the player takes a hull hit and when he scores kills
+ * (Game2A feeds both), and at full charge he goes — at almost any
+ * hull, because a wingman who only performs while safe is not the
+ * character. STRAFE_MIN_HULL survives only as the floor under the
+ * charge: a hull that is nearly gone evades instead of performing. */
+const STRAFE_MIN_HULL = 0.08;
+export const STRAFE_METER_SECONDS = 30;
+export const STRAFE_METER_PLAYER_HIT = 0.12;
+export const STRAFE_METER_WINGMAN_KILL = 0.05;
 /** How far off his formation anchor he may slide toward his
  *  target's column. He used to hold the anchor and fire only
  *  when an enemy crossed it — a gunner who never steps to his
@@ -197,6 +218,8 @@ const LINES = {
     'Going hunting. Back before you miss me.',
     'Full burn. Watch the sky change.',
     'Their mistake was lining up. Breaking off.',
+    'Watch this.',
+    'I got this, boss.',
   ],
   strafeReturn: [
     'Forming back up.',
@@ -248,6 +271,7 @@ export function createWingman(
     mode: 'formation',
     strafeClock: 0,
     strafeCooldown: 16,
+    strafeMeter: 0,
     fireClock: 0.4,
     sayClock: SAY_GAP,
     lastLine: null,
@@ -363,11 +387,17 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
   }
 
   // --- The decoupled special -------------------------------------------
+  // The charge builds only in a real fight: on the wing, with a
+  // target in the sky. Idling on an empty screen earns nothing.
+  if ((state.mode === 'formation' || state.mode === 'cover') && target) {
+    state.strafeMeter = Math.min(1, state.strafeMeter + dt / STRAFE_METER_SECONDS);
+  }
   if ((state.mode === 'formation' || state.mode === 'cover') && target
-    && state.strafeCooldown <= 0 && hull > STRAFE_MIN_HULL) {
+    && state.strafeCooldown <= 0 && state.strafeMeter >= 1 && hull > STRAFE_MIN_HULL) {
     state.mode = 'strafe';
     state.strafeClock = STRAFE_SECONDS;
     state.strafeCooldown = STRAFE_COOLDOWN;
+    state.strafeMeter = 0;
     out.say = pickLine(LINES.strafe, state);
     out.sayBeat = true;
   }
@@ -430,7 +460,7 @@ export function stepWingman(state: WingmanState, world: WingmanWorld, dt: number
       // line promises. 1.5x rate since round 4 (double rate at
       // a 2.5 s span made the burst a duty cycle, not a moment);
       // Game2A fires the burst as a twin spread so it reads.
-      state.fireClock = WINGMAN_FIRE_RATE * (state.mode === 'strafe' ? 0.22 : state.burst > 0 ? 2 / 3 : 1);
+      state.fireClock = WINGMAN_FIRE_RATE * (state.mode === 'strafe' ? 0.22 : state.burst > 0 ? 2 / 3 : 1) * ((world.tier ?? 1) >= 2 ? 0.85 : 1);
     } else {
       state.fireClock = Math.min(state.fireClock, 0.05);
     }

@@ -3,7 +3,7 @@ import { AssetLoader } from './AssetLoader';
 import { Input } from './Input';
 import { Loop } from './Loop';
 import { SpriteRenderer } from './Sprite';
-import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, wingmanBossDownLine, wingmanSavedLine, wingmanSaveBurst, WINGMAN_BOLT_DAMAGE, STRAFE_BOLT_DAMAGE, STRAFE_BOLT_PIERCE, WINGMAN_REINFORCE_LINE, WINGMAN_REINFORCE_ARRIVE_LINE, type WingmanState } from './WingmanPilot';
+import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, wingmanBossDownLine, wingmanSavedLine, wingmanSaveBurst, WINGMAN_BOLT_DAMAGE, STRAFE_BOLT_DAMAGE, STRAFE_BOLT_PIERCE, STRAFE_METER_PLAYER_HIT, STRAFE_METER_WINGMAN_KILL, WINGMAN_REINFORCE_LINE, WINGMAN_REINFORCE_ARRIVE_LINE, type WingmanState } from './WingmanPilot';
 import { buildShipBook, createDirector, directorDecide, directorBossLine, type DirectorDecision, type DirectorState } from './RckDirector';
 import { createChain, chainKill, chainTick, chainFraction, type ChainState } from './Chain';
 import { drawBrightEnemy, drawEnemyWeapon, type EnemyWeaponVisual } from './EnemyVisuals';
@@ -62,6 +62,9 @@ type EnemyActor = Actor & {
   /** Whose bolt touched this hull last — the save combo pays
    *  out only on a PLAYER kill of the wingman's threat. */
   lastHitByWingman?: boolean;
+  /** The killing touch came from the breakaway (round 15):
+   *  those kills burst with HIS explosion, not the standard one. */
+  lastHitByStrafe?: boolean;
 };
 type HazardActor = Actor & { hazardKey: string; fireClock: number; side: -1 | 1; ground?:GroundDefense };
 type HostileProjectile = Actor & {
@@ -110,10 +113,10 @@ type WarshipActor = Actor & {
   age: number;
   fireClock: number;
 };
-type ProjectileActor = Actor & { damage: number; projectileKey: string; pierce: number; weapon?: WeaponDef; hitTargets?: Set<Actor>; clearsShots?: boolean; /** True for bolts the wingman fired — the save combo must know whose kill it was. */ fromWingman?: boolean };
+type ProjectileActor = Actor & { damage: number; projectileKey: string; pierce: number; weapon?: WeaponDef; hitTargets?: Set<Actor>; clearsShots?: boolean; /** True for bolts the wingman fired — the save combo must know whose kill it was. */ fromWingman?: boolean; /** Fired during the breakaway — its kills burst green (round 15). */ fromStrafe?: boolean };
 type WeaponEffect={x:number;y:number;endX?:number;endY?:number;radius:number;life:number};
 /** A player missile that steers. `target` is re-acquired if its quarry dies. */
-type SeekerActor = Actor & { damage: number; angle: number; age: number };
+type SeekerActor = Actor & { damage: number; angle: number; age: number; /** Per-missile speed: the player's runs SEEKER_SPEED; the wingman's tier-3 rocket is slower than that but faster than enemy ordnance (round 15). */ speed?: number; fromWingman?: boolean; fromStrafe?: boolean };
 /**
  * Weapon is deliberately absent: a new gun is what levelling GIVES you, not
  * something you trade a shield for. The cards are the choice you still make.
@@ -237,8 +240,12 @@ const WAVE_CLEAR_BONUS = 150;        // for destroying every enemy on screen
 // Enemies now linger for 9-16s instead of crossing in about one second, so the
 // arcade spawner has to be capped or the screen fills. The cap grows slowly
 // with the wave to keep pressure rising without becoming unreadable on a phone.
-const ARENA_MAX_ENEMIES_BASE = 5;
-const ARENA_MAX_ENEMIES_CAP = 10;
+/** Round 15 (Michael: hard and easy at the same time — the fix is
+ * fewer bodies, heavier stakes): the concurrent caps drop by one
+ * and two, and the filler interval stretches (WaveDirector), so
+ * the screen breathes while each hit costs more. */
+const ARENA_MAX_ENEMIES_BASE = 4;
+const ARENA_MAX_ENEMIES_CAP = 8;
 /** How soon to re-check when nothing that fits can be spawned. */
 const ARENA_FULL_RETRY = 0.35;
 /** Seconds a dialogue line holds the stage before the same
@@ -378,6 +385,20 @@ const UPGRADE_ARM_SECONDS = 0.36;
 const SEEKER_UNLOCK_LEVEL = WEAPON_TIER_LEVELS[2];
 const SEEKER_INTERVAL = 4.5;
 const SEEKER_SPEED = 400;
+/** The wingman's tier-3 rocket (round 15, Michael's spec): a
+ * heat-seeker of his own, a little FASTER than enemy ordnance
+ * (enemy_missile flies 235) and deliberately slower than the
+ * player's own seeker (400) — his gear mirrors yours, it does
+ * not outrun it. */
+const WINGMAN_ROCKET_SPEED = 280;
+const WINGMAN_ROCKET_DAMAGE = 3;
+const WINGMAN_ROCKET_INTERVAL = 2.6;
+/** His hull (round 15): at 6, a single heavy enemy shot (up to 7)
+ * one-shot him — "RCK's dying like crazy." Twelve, with any one
+ * hit capped at WINGMAN_HIT_CAP, makes him durable without
+ * making him a wall. */
+const WINGMAN_HULL = 12;
+const WINGMAN_HIT_CAP = 3;
 /** How hard the missile can bend toward its target, in radians per second. */
 const SEEKER_TURN = 3.4;
 const SEEKER_DAMAGE = 3;
@@ -387,7 +408,12 @@ const XP_WAVE_CLEAR = 40;
 /** XP a kill is worth, per point of the enemy's score value. */
 const XP_PER_SCORE = 0.11;
 const UPGRADE_CHOICES = 3;
-const SHIELD_CAP = 6;
+/** Round 15 (Michael's playtest: "I can take 20 hits, I feel
+ * invincible"): the shield pool was half the tankiness problem —
+ * six segments, fast regen, repair drops on top of a 3-point hull
+ * soaked ~20 light hits. Three segments now, and they come back
+ * slowly (below). A hit has to MEAN something again. */
+const SHIELD_CAP = 3;
 /**
  * Ceilings for the tracks that had none.
  *
@@ -486,9 +512,9 @@ const BOSS_UPGRADE_REWARD = 1;
 /** How long the Fog Breaker takes to cut through, on its own. */
 const FOG_AUTO_CUT_SECONDS = 2.4;
 /** Seconds without a hit before shields start coming back. */
-const SHIELD_REGEN_DELAY = 7;
+const SHIELD_REGEN_DELAY = 10;
 /** Seconds per shield segment once regeneration starts. */
-const SHIELD_REGEN_STEP = 4.5;
+const SHIELD_REGEN_STEP = 8;
 /** The nudge holds off until the launch settles, then reads for 9 seconds. */
 const BOMB_HINT_DELAY = 2.5;
 const BOMB_HINT_LIFE = 9;
@@ -706,6 +732,8 @@ export class Game2A {
   private playerHurtVariant = 0;
   private wingmanReinforceArrived = false;
   private wingmanHitClock = 0;
+  /** His tier-3 rocket clock (round 15). */
+  private wingmanRocketClock = WINGMAN_ROCKET_INTERVAL;
   // The dialogue box (Michael, 2026-11-28): one line per speaker at
   // a time, his wingman voice and his boss voice, below the HUD
   // where it can be read without covering the fight. A line holds
@@ -1953,8 +1981,8 @@ export class Game2A {
         while (delta < -Math.PI) delta += Math.PI * 2;
         seeker.angle += clamp(delta, -SEEKER_TURN * dt, SEEKER_TURN * dt);
       }
-      seeker.vx = Math.cos(seeker.angle) * SEEKER_SPEED;
-      seeker.vy = Math.sin(seeker.angle) * SEEKER_SPEED;
+      seeker.vx = Math.cos(seeker.angle) * (seeker.speed ?? SEEKER_SPEED);
+      seeker.vy = Math.sin(seeker.angle) * (seeker.speed ?? SEEKER_SPEED);
       seeker.x += seeker.vx * dt;
       seeker.y += seeker.vy * dt;
     }
@@ -2209,7 +2237,7 @@ export class Game2A {
     if (!this.wingmanEnabled || this.mode !== 'play' || this.wingmanDown) return;
     if (!this.wingman) {
       const ship = this.playerDef();
-      this.wingman = createWingman(this.player, ship.hitbox, Math.max(6, Math.round(ship.hp * 0.7)));
+      this.wingman = createWingman(this.player, ship.hitbox, WINGMAN_HULL);
       if (this.wingmanReinforceArrived) {
         this.wingmanReinforceArrived = false;
         this.sayWingman(WINGMAN_REINFORCE_ARRIVE_LINE, 1);
@@ -2226,6 +2254,7 @@ export class Game2A {
       boss: this.boss && this.boss.state === 'fight' ? this.boss : null,
       foes: this.drones,
       hostile: this.hostileShots,
+      tier: this.wingmanTier(),
       width: this.w,
       laneTop: lane.top,
       laneBottom: lane.bottom,
@@ -2269,12 +2298,32 @@ export class Game2A {
           vy: -Math.cos(angle) * projectile.speed,
           // The break-away runs hot (round 14): triple damage and
           // piercing, so a decoupled pass kills down the column.
-          damage: strafing ? STRAFE_BOLT_DAMAGE : WINGMAN_BOLT_DAMAGE,
+          // Round 15 parity: at tier 2 his standard bolt doubles —
+          // when your weapon upgrades, his upgrades too.
+          damage: strafing ? STRAFE_BOLT_DAMAGE : this.wingmanTier() >= 2 ? 2 : WINGMAN_BOLT_DAMAGE,
           fromWingman: true,
+          fromStrafe: strafing,
           projectileKey: weapon.projectileKey,
           pierce: strafing ? STRAFE_BOLT_PIERCE : 0,
           hitTargets: new Set(),
         });
+      }
+    }
+    // His tier-3 rocket (round 15): on his own clock, off his own
+    // hull, chasing the nearest thing in the sky. It rides the
+    // player's seeker machinery at his own slower speed.
+    if (this.wingmanTier() >= 3 && wm.mode !== 'ejected') {
+      this.wingmanRocketClock -= dt;
+      if (this.wingmanRocketClock <= 0 && this.seekerTargets().length > 0) {
+        this.wingmanRocketClock = WINGMAN_ROCKET_INTERVAL;
+        const angle = -Math.PI / 2;
+        this.seekers.push({
+          x: wm.body.x, y: wm.body.y - 16, w: 8, h: 25,
+          vx: Math.cos(angle) * WINGMAN_ROCKET_SPEED, vy: Math.sin(angle) * WINGMAN_ROCKET_SPEED,
+          damage: WINGMAN_ROCKET_DAMAGE, angle, age: 0,
+          speed: WINGMAN_ROCKET_SPEED, fromWingman: true, fromStrafe: wm.mode === 'strafe',
+        });
+        sfx.play('shoot');
       }
     }
   }
@@ -2310,6 +2359,7 @@ export class Game2A {
       if ((drone.hp ?? 0) <= 0) continue;
       consider(drone.x, drone.y, drone.w * 0.34, () => {
         drone.lastHitByWingman = false;
+        drone.lastHitByStrafe = false;
         drone.hp = (drone.hp ?? 1) - MELT_DPS * dt;
         if ((drone.hp ?? 0) <= 0) this.registerKill(drone);
       });
@@ -3066,7 +3116,26 @@ export class Game2A {
       return;
     }
 
-    boss.phaseIndex = bossPhaseIndex(def, boss.hp ?? boss.maxHp, boss.maxHp);
+    const nextPhaseIndex = bossPhaseIndex(def, boss.hp ?? boss.maxHp, boss.maxHp);
+    if (nextPhaseIndex !== boss.phaseIndex) {
+      // A new phase opens with its AUTHORED first attack (round 15).
+      // The script is a fixed rotation and the index used to carry
+      // across phases, so a phase's opener fired only if the carry
+      // happened to land on it — Gary's escort screen "opens the
+      // last phase" by design, yet a fast kill (a stronger wingman
+      // after the round-15 parity pass) burned the phase before the
+      // rotation ever reached index 0, and the screen never
+      // launched at all. Resetting on the phase boundary makes the
+      // authored opener a promise, not a coincidence.
+      boss.phaseIndex = nextPhaseIndex;
+      boss.attackIndex = 0;
+      const opener = (def.phases[nextPhaseIndex].attacks ?? [])[0];
+      if (opener) {
+        boss.attackState = 'telegraph';
+        boss.attackClock = BOSS_ATTACKS[opener].telegraph;
+        this.aimBossAttack(boss, opener);
+      }
+    }
     const phase = def.phases[boss.phaseIndex];
     if (Math.abs(boss.targetX - boss.x) < 12) boss.targetX = 52 + Math.random() * Math.max(1, this.w - 104);
     // A duel needs the boss to be somewhere other than a fixed altitude --
@@ -3495,6 +3564,7 @@ export class Game2A {
           (bolt.hitTargets??=new Set()).add(drone);
           const spent = spend(bolt);
           drone.lastHitByWingman = bolt.fromWingman === true;
+          if (bolt.fromStrafe) drone.lastHitByStrafe = true;
           drone.hp = (drone.hp ?? 1) - bolt.damage;
           if ((drone.hp ?? 0) <= 0) this.registerKill(drone);
           this.secondaryImpact(bolt,drone);
@@ -3536,6 +3606,8 @@ export class Game2A {
       for (const drone of this.drones) {
         if ((drone.hp ?? 0) <= 0 || !overlap(box(seeker, 0.8), box(drone, 0.8))) continue;
         drone.hp = (drone.hp ?? 1) - seeker.damage;
+        drone.lastHitByWingman = seeker.fromWingman === true;
+        if (seeker.fromStrafe) drone.lastHitByStrafe = true;
         if ((drone.hp ?? 0) <= 0) this.registerKill(drone);
         spent = true;
         break;
@@ -3613,7 +3685,9 @@ export class Game2A {
           if (shot.life === 0) continue;
           if (overlap(box(shot, 0.8), box(wb, 0.55))) {
             shot.life = 0;
-            wb.hp -= shot.damage;
+            // Capped per hit (round 15): heavy ordnance hurts him,
+            // it does not one-shot him through the grace clock.
+            wb.hp -= Math.min(shot.damage, WINGMAN_HIT_CAP);
             this.wingmanHitClock = 0.5;
             // Whatever is closest to him is what's on him —
             // the save combo's threat tag (round 7).
@@ -5799,6 +5873,11 @@ export class Game2A {
       if (damage <= 0) return;
     }
     this.player.hp = (this.player.hp ?? this.playerDef().hp) - damage;
+    // A hit on your hull charges his breakaway (round 15): he
+    // answers pressure on you by going loud himself.
+    if (this.wingman && this.wingman.mode !== 'ejected') {
+      this.wingman.strafeMeter = Math.min(1, this.wingman.strafeMeter + STRAFE_METER_PLAYER_HIT);
+    }
     // Mission chatter: a hit that reaches the hull gets an answer
     // on the net — the wingman reacts, XRPMan answers back.
     if (this.wingman && this.wingman.mode !== 'ejected' && this.playerHurtSayClock <= 0 && (this.player.hp ?? 0) > 0) {
@@ -5867,6 +5946,17 @@ export class Game2A {
     this.spawnDebris(x, y);
   }
 
+  /** RCK's own explosion (round 15): the standard ring, a second
+   *  longer-lived ring over it, and triple debris — visibly a
+   *  bigger event than a normal kill, in his green. */
+  private rckBlast(x: number, y: number): void {
+    this.ring(x, y);
+    this.rings.push({ x, y, w: 1, h: 1, vx: 0, vy: 0, life: BURST_LIFE * 1.6 });
+    this.spawnDebris(x, y);
+    this.spawnDebris(x, y);
+    sfx.play('explode', 0.8);
+  }
+
   /** The nearest live, non-fleeing drone to a point — the
    *  save combo's read on "what is chasing him". */
   private nearestDroneTo(x: number, y: number, exclude: EnemyActor | null): EnemyActor | null {
@@ -5882,6 +5972,10 @@ export class Game2A {
 
   private registerKill(drone: EnemyActor): void {
     this.actStats.kills += 1;
+    // His kills charge his next breakaway (round 15).
+    if (drone.lastHitByWingman && this.wingman && this.wingman.mode !== 'ejected') {
+      this.wingman.strafeMeter = Math.min(1, this.wingman.strafeMeter + STRAFE_METER_WINGMAN_KILL);
+    }
     // The save combo (round 7): the player — not the wingman —
     // killed the hull that was on him. Thanks, and a burst.
     if (this.wingmanThreat === drone) {
@@ -5907,8 +6001,13 @@ export class Game2A {
     this.kills += 1;
     this.campaignArmory?.awardWeaponPoints(1);
     this.awardXp(def.score * XP_PER_SCORE);
-    this.ring(drone.x, drone.y);
-    sfx.play('explode');
+    // Breakaway kills burst with HIS explosion (round 15): a
+    // bigger, longer green blast — the pass should read as his.
+    if (drone.lastHitByStrafe) this.rckBlast(drone.x, drone.y);
+    else {
+      this.ring(drone.x, drone.y);
+      sfx.play('explode');
+    }
 
     if (this.kills % SHIELD_PICKUP_EVERY_KILLS === 0) this.dropPickup(PICKUPS.shield_cell, drone.x, drone.y);
 
@@ -6473,6 +6572,20 @@ export class Game2A {
     let tier = this.baseWeaponTier;
     for (const at of WEAPON_TIER_LEVELS) if (this.xpLevel >= at) tier += 1;
     return clamp(tier, 1, WEAPON_LADDER.length);
+  }
+
+  /** The wingman's weapon tier (round 15, Michael's parity rule):
+   *  when the player's weapon upgrades, RCK's upgrades too. His
+   *  ladder is three rungs — bolt, hotter bolt, and at tier 3 his
+   *  own heat-seeking rocket. In campaign it reads the armory
+   *  weapon's refinement stage (Earth's stages 0-1 / 2-3 / 4 map
+   *  to his 1 / 2 / 3, so the rocket lands with Earth's final
+   *  refinement); in the ladder modes it mirrors weaponTier(). */
+  private wingmanTier(): number {
+    if (this.fighterReady && this.campaignArmory) {
+      return 1 + Math.min(2, Math.floor(this.campaignArmory.weapon.stage / 2));
+    }
+    return Math.min(3, this.weaponTier());
   }
 
   private currentWeapon(): WeaponDef {

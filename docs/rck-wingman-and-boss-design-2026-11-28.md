@@ -915,3 +915,56 @@ better. Recorded as the standing shape:
   impossible walls; press toward the edge, never past fairness. This
   doctrine outranks difficulty-by-HP wherever they conflict, and it is
   the standard Grok's re-play feel checks should be read against.
+
+## Entry 25 — 2026-11-30 (round 15: hard and easy at the same time)
+
+Michael's verdict on the live build: "hard and easy at the same
+time." Four complaints, one paradox, resolved his way — fewer
+bodies, heavier stakes:
+
+- **Player tankiness was a system, not a number.** Hull is 3, but
+  a regenerating shield pool of 6 sat on top of it, plus repair
+  drops: ~20 light hits to die in practice. Shield cap 6 → 3,
+  regen delay 7s → 10s, regen step 4.5s → 8s. Full shield + hull
+  is now exactly **6 light hits** (validator-pinned). Heavy enemy
+  shots (3/4/7) threaten immediately, per the balance doctrine:
+  barely making it through.
+- **Fewer enemies.** Arena concurrency base 5 → 4, cap 10 → 8;
+  filler spawn interval ~18% slower. Authored groups untouched
+  (the story spine and round 9's length stand). Robot playtest
+  peak concurrency in act 1: 7.
+- **RCK died like crazy — two causes.** His hull was 6 while enemy
+  ordnance runs to 7: heavy shots one-shot him through his grace
+  clock. Hull 6 → 12 and any single hit against him is capped
+  at 3.
+- **The breakaway regression, root-caused.** Round 14's strafe
+  required hull > 55% — with a 6-point hull that lived below the
+  gate, he was almost never eligible. The gate is gone: the
+  breakaway is now a CHARGE. The meter fills over ~30 s of active
+  combat, +0.12 when a hit reaches the player's hull, +0.05 per
+  wingman kill; at full charge he goes, at nearly any hull.
+  Robot playtest: 3 breakaways in 85 s of combat. Two new voiced
+  lines in Michael's own words — "Watch this." and "I got this,
+  boss." (manifest 95 → 97). Breakaway kills now burst with HIS
+  explosion: double green ring, triple debris, deeper report —
+  tracked via the bolt/seeker `fromStrafe` flag into registerKill.
+- **Weapon parity (Michael's spec).** His tier mirrors yours:
+  campaign reads the armory stage (Earth stages 0-1 / 2-3 / 4 →
+  his 1 / 2 / 3), ladder modes mirror weaponTier(). Tier 2: bolt
+  damage 2, fire rate ×0.85. Tier 3: his own heat-seeking rocket
+  every 2.6 s — speed 280, faster than enemy missiles (235),
+  slower than the player's seeker (400), damage 3, riding the
+  player's seeker machinery with per-missile speed.
+- **Collateral fix the suite caught:** Gary Fog died at 35 s
+  (was 50) before his phase-3 escort screen ever launched — the
+  attack rotation carried its index across phases, so a phase's
+  authored opener fired only by coincidence of the carry. Phase
+  changes now reset the rotation: every phase opens with its
+  authored first attack. Gary: 34 s, escorts launch, shielded 6%.
+
+Playtest (Remy, in-engine, forced-landscape 844×390, gate off,
+frame-driven): baseline robot pilot died at 85 s after 7 hits
+with 51 kills — hits carry threat again; wingman 0 deaths,
+3 breakaways. Suite green (62 checks), build clean. Grok re-play
+ticket for round 15 + the landscape pass goes to Michael next;
+his feel verdict is the gate, as always.
