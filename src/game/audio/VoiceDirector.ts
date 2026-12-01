@@ -128,6 +128,10 @@ export class VoiceDirector {
     const release = (): void => {
       if (this.element === element) this.element = null;
       this.setMusicDucked(false);
+      // Talk scenes (round 17) pace themselves off the real
+      // end of the line: Game2A listens for this and advances
+      // the conversation when the voice actually finishes.
+      window.dispatchEvent(new CustomEvent('coded:voice-ended'));
     };
     element.addEventListener('ended', release);
     element.addEventListener('error', release);

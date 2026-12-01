@@ -884,6 +884,31 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
   else if (!g.lineJournal.every((e) => typeof e.text === 'string' && typeof e.speaker === 'string')) failures.push('addendum: journal entries malformed');
 }
 
+// Round 17 talk scenes: the opening conversation exists, is a
+// real back-and-forth between RCK and XRPMan only (the boss
+// gets his own scenes), and every line it can speak — plus
+// every boss entrance line — has a voice clip in the manifest.
+// A talk scene with a silent line is the round-13 failure in a
+// new coat, so the manifest check is part of the contract.
+{
+  const { OPENING_EXCHANGE, BOSS_BANTER, BOSS_BANTER_ALT } = await load('src/game/content/BossBanter.ts');
+  const { readFileSync: readJson } = await import('node:fs');
+  const manifest = JSON.parse(readJson('public/assets/audio/voice-manifest.json', 'utf8'));
+  const voiced = (speaker, text) => typeof manifest.lines?.[`${speaker}|${text}`] === 'string';
+  if (!Array.isArray(OPENING_EXCHANGE) || OPENING_EXCHANGE.length < 5) failures.push('round 17: the opening conversation is missing or too short to be a conversation');
+  else {
+    const speakers = new Set(OPENING_EXCHANGE.map((l) => l.speaker));
+    if (!speakers.has('wingman') || !speakers.has('xrpman') || speakers.has('boss')) failures.push('round 17: the opening must be RCK and XRPMan talking to each other, nobody else');
+    for (const line of OPENING_EXCHANGE) if (!voiced(line.speaker, line.text)) failures.push(`round 17: opening line has no voice clip: "${line.text.slice(0, 40)}"`);
+  }
+  for (const book of [BOSS_BANTER, BOSS_BANTER_ALT]) {
+    for (const [key, beats] of Object.entries(book ?? {})) {
+      for (const line of beats?.entrance ?? []) if (!voiced(line.speaker, line.text)) failures.push(`round 17: ${key} entrance line has no voice clip: "${line.text.slice(0, 40)}"`);
+    }
+  }
+  console.log('round 17 talk content: opening conversation voiced, every entrance line voiced');
+}
+
 // Round 15 (Michael's playtest: "hard and easy at the same time" —
 // the player soaked ~20 hits, RCK died constantly and never broke
 // away). The fixes, pinned as contracts so they cannot silently

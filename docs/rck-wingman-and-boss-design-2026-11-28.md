@@ -1061,3 +1061,63 @@ All three were real, and the third was structural:
   kill-streak repair was: +1 hull every 10 kills, up to ~18
   free hull in a target-rich run. Now every 25 kills. Shield
   regen step 8→10 s. Boss-kill +1 and rationed beacons stay.
+
+## 29. 2026-12-01 — Round 17: talk scenes (faces on the voices) + first boss buff
+
+Michael's verdict on round 16: "really getting awesome." Two asks.
+(1) The first boss fight isn't hard enough. (2) The voices blur:
+"you can't tell the difference between the voices... nobody knows
+that's the enemy talking in the beginning." His prescription, in
+his words: let the enemy say something in the beginning; let RCK
+and XRPMan talk to each other at the very beginning before the
+battle starts; let them READ what used to cross the screen as
+text; and put a little PFP by the name when they're talking in
+the non-fighting scenes — his real Telegram picture for XRPMan,
+RCK's for RCK, a boss picture for the boss — advancing as it
+reads, tap to go next.
+
+BUILT:
+- Talk scenes (Game2A): a stopped conversation layer for the
+  beginnings of things. While a scene is up, frame() routes
+  around the game clock itself (the branch sits ahead of the
+  clock line) — the fight literally waits. Each line renders
+  with the speaker's circular picture, name in their color
+  (RCK green, XRPMan gold, boss red), and the line text, over a
+  dimmed held world. Lines advance when the voice actually ends
+  (VoiceDirector now dispatches coded:voice-ended), on a tap,
+  or on a reading-time backstop (1.7s + 55ms/char, cap 6.5s) —
+  the backstop is also what closes scenes in test rigs, where
+  no voice pipeline exists. In-fight chatter is untouched:
+  voice-only, no faces, per Michael's own split.
+- Faces: public/assets/avatars/xrpman.jpg is Michael's own
+  Telegram PFP (the Redcandlekiller ring portrait, center-cropped
+  to 256); rck.png is RCK's face from his avatar set (the
+  watchman — white face, candle on the brow). Bosses wear their
+  own ship art from the asset library; the warship is special-
+  cased (it is not in the guardian registry — bossDef would have
+  fallen back to Gary's name and face).
+- The opening conversation (BossBanter.OPENING_EXCHANGE, 6
+  lines, RCK x XRPMan): fires once per Earth run when the launch
+  reveal settles, before the first battle — the mission briefing
+  carried by the two voices instead of scrolling text. All 6
+  lines voiced (manifest 156 -> 162).
+- Boss entrances rerouted: stageBossEntrance now opens the
+  entrance exchange as a talk scene (boss speaks first, heroes
+  answer, then the fight starts) instead of staging it bare
+  over the fight's opening seconds. If a scene is somehow
+  already up, it falls back to the old queue staging. Half/down
+  beats stay in-fight voice-only. The tempo harness drives
+  update() directly and never sees the freeze — fight timings
+  are measured on fight time, as they should be.
+- First boss buff: Gary Fog HP 104 -> 128, phase fire rates
+  1.05/0.82/0.58 -> 0.95/0.74/0.52. Harness: Gary now takes 42s
+  on the starter gun (was 34s), inside the 100s limit.
+
+PROOF: validate-cloud-descent carries the behavioral scene
+proof (boss speaks first, g.clock frozen across 60 frames
+mid-scene, scene closes on its backstop); validate-rck-wingman-
+director carries the content proof (opening is a >=5-line
+RCK/XRPMan back-and-forth; EVERY opening and entrance line —
+both banter takes — has a clip in the manifest). Full suite
+green, build clean, landscape playtest clean (12 breakaways,
+0 wingman deaths, 177 lines voiced).

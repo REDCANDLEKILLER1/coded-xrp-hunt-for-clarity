@@ -111,4 +111,25 @@ innerWidth=393;innerHeight=793;
   check((src.match(/this\.drawWingman\(\);/g) ?? []).length >= 2, 'the wingman must be drawn in the descent render branch as well as the main one');
   console.log('cloud-descent wingman: RCK flies the entry and the descent, and reinforcements land during the descent');
 }
+// Talk scenes (round 17, Michael: "you can't tell whose voice
+// is who"): a boss entrance opens a stopped conversation —
+// boss speaks first, faces and names on every line — and the
+// world holds still until the scene has been read. In-fight
+// chatter stays voice-only; this is the beginning-of-things
+// presentation only.
+{
+  const g5 = descent();
+  g5.cloudDescent = null; // normal play flow: frame() must route through the scene branch
+  g5.stageBossEntrance('gary_fog');
+  check(!!g5.talkScene, 'the boss entrance no longer opens a talk scene');
+  check(g5.talkScene?.lines[0]?.speaker === 'boss', 'the boss does not speak first in his own entrance scene');
+  check((g5.talkScene?.lines.length ?? 0) >= 3, 'the entrance scene should carry the full exchange, not one line');
+  const heldClock = g5.clock;
+  frames(g5, 60);
+  check(g5.clock === heldClock, 'the world moved while a talk scene was up — the fight must hold for the conversation');
+  check(!!g5.talkScene, 'the scene closed before its first line could be read');
+  frames(g5, 60 * 30);
+  check(!g5.talkScene, 'the talk scene never closed on its reading-time backstop');
+  console.log('talk scenes: boss speaks first, the world holds, the scene closes on its backstop');
+}
 if(failures.length){for(const f of failures)console.error('FAIL: '+f);process.exit(1);}console.log('cloud-descent: PASS — real frames, authored spawn, movement, weapon damage, timers, pause, survivor handoff and death');

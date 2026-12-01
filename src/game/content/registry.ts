@@ -594,23 +594,25 @@ export const BOSSES: Record<string, BossDef> = scaleCombatants({
     // Lengthened 2026-11-29 (Michael: the road to the warship was
     // too short) — guardian HP up ~35% across the campaign so the
     // fights run longer against the same loadout scaling.
-    hp: 104,
+    // Round 17 (Michael's playtest): the FIRST boss still was
+    // not hard enough — Gary alone goes up again, HP and pace.
+    hp: 128,
     triggerWave: 5,
     score: 600,
     phases: [
       {
-        hpThreshold: 1, moveSpeed: 72, fireRate: 1.05, projectileSpeed: 205, projectileCount: 3, spread: 0.2,
+        hpThreshold: 1, moveSpeed: 72, fireRate: 0.95, projectileSpeed: 205, projectileCount: 3, spread: 0.2,
         pattern: 'spread', accent: '#ff3030', attacks: ['aimed_volley', 'fog_wall'],
       },
       {
-        hpThreshold: 0.62, moveSpeed: 96, fireRate: 0.82, projectileSpeed: 225, projectileCount: 4, spread: 0.22,
+        hpThreshold: 0.62, moveSpeed: 96, fireRate: 0.74, projectileSpeed: 225, projectileCount: 4, spread: 0.22,
         pattern: 'spread', accent: '#ff3030', attacks: ['aimed_volley', 'fog_wall', 'charge'],
       },
       {
         // The screen opens the last phase: he hides behind his escorts before
         // he shows you anything else, so the phase starts as a fight you
         // cannot win by holding fire on him.
-        hpThreshold: 0.28, moveSpeed: 124, fireRate: 0.58, projectileSpeed: 250, projectileCount: 5, spread: 0.19,
+        hpThreshold: 0.28, moveSpeed: 124, fireRate: 0.52, projectileSpeed: 250, projectileCount: 5, spread: 0.19,
         pattern: 'burst', accent: '#ff3030',
         attacks: ['escort_screen', 'radial', 'charge', 'fog_wall', 'sweep_beam'],
       },

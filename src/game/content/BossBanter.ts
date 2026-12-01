@@ -163,3 +163,18 @@ export const WINGMAN_HURT_EXCHANGES: BanterLine[][] = [
 ];
 
 export const WINGMAN_HURT_EXCHANGE: BanterLine[] = WINGMAN_HURT_EXCHANGES[0];
+
+/** The opening conversation (round 17, Michael's direction):
+ *  when the launch settles and before the first battle starts,
+ *  RCK and XRPMan talk to each other — the mission briefing the
+ *  game used to scroll across the screen as text, carried by
+ *  the two voices instead. Played as a talk scene (faces +
+ *  names), once per Earth run, then the fight begins. */
+export const OPENING_EXCHANGE: BanterLine[] = [
+  { speaker: 'xrpman', text: 'Earth is right there, and the lane is still shut.' },
+  { speaker: 'wingman', text: 'Regulators closed it after the last run. Permits, manifests, fog — the whole wall.' },
+  { speaker: 'xrpman', text: 'I did not come this far to file paperwork.' },
+  { speaker: 'wingman', text: 'Did not think so. Guns are live, I am on your wing — and the fog has a keeper. Name of Gary.' },
+  { speaker: 'xrpman', text: 'Then we go through Gary. Keep the channel clear.' },
+  { speaker: 'wingman', text: 'Copy that. First contact any second now. Stay loose, boss.' },
+];

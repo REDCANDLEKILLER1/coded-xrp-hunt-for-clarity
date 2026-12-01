@@ -24,7 +24,7 @@ import {groundDefense,tickGround,groundVisible,groundAttacking,groundBeam,ground
 import { awardGaryFogVictory, GARY_FOG_GUARDIAN_PLAN, guardianPlanFor, hasFogBreaker } from '../content/EarthBossFlow';
 import type { GuardianEncounterPlan } from '../content/EarthBossFlow';
 import { EARTH_LAUNCH_REVEAL, GARY_FOG_REVEAL, revealTotalDuration } from '../content/Level1Cinematics';
-import { bossBanter, PLAYER_HURT_EXCHANGES, WINGMAN_HURT_EXCHANGES, type BanterLine } from '../content/BossBanter';
+import { bossBanter, OPENING_EXCHANGE, PLAYER_HURT_EXCHANGES, WINGMAN_HURT_EXCHANGES, type BanterLine } from '../content/BossBanter';
 import { REGULATORY_WARSHIP, RegulatoryWarshipDirector } from '../content/RegulatoryWarship';
 import type { WarshipSystemState } from '../content/RegulatoryWarship';
 import { MissionDirector } from '../content/MissionDirector';
@@ -719,6 +719,20 @@ export class Game2A {
   // screen toggles it (tap the line, or W). Solo play is untouched
   // when he is off — every wingman hook checks these fields first.
   private wingmanEnabled = true;
+  /** Talk scenes (round 17, Michael's direction): before a
+   *  battle starts, the conversation gets faces — a stopped
+   *  scene where each line is presented with the speaker's own
+   *  picture and name while their voice reads it. In-fight
+   *  chatter stays voice-only; this is only for the talks at
+   *  the beginning (the run's opening, and every boss entrance),
+   *  where three unlabelled voices blurred into one. The world
+   *  holds still while a scene plays (frame() routes around
+   *  update()), lines advance when the voice ends, on a tap,
+   *  or on a reading-time backstop. */
+  private talkScene: { lines: BanterLine[]; index: number; clock: number; bossKey: string | null } | null = null;
+  private talkVoiceEnded = false;
+  private openingTalkDone = false;
+  private talkAvatars: Record<string, HTMLImageElement> = {};
   private wingman: WingmanState | null = null;
   private wingmanDown = false;
   /** Seconds until the reinforcement hull arrives (round 11). */
@@ -957,6 +971,17 @@ export class Game2A {
     // innerHeight taller than what the player can actually see, which used
     // to stretch the canvas and squish the HUD into the visible strip.
     window.visualViewport?.addEventListener('resize', () => this.resize());
+    // Talk scenes pace off the real end of each voice line.
+    window.addEventListener('coded:voice-ended', () => { this.talkVoiceEnded = true; });
+    // The faces for the talk scenes: XRPMan wears Michael's own
+    // Telegram picture, RCK wears his — the same circular
+    // bubbles Michael asked for. Bosses use their own ship art
+    // from the asset library when their turn comes.
+    for (const [key, src] of Object.entries({ xrpman: '/assets/avatars/xrpman.jpg', wingman: '/assets/avatars/rck.png' })) {
+      const image = new Image();
+      image.src = src;
+      this.talkAvatars[key] = image;
+    }
   }
 
   async start(): Promise<void> {
@@ -1187,6 +1212,23 @@ export class Game2A {
       }
       this.render();return;
     }
+    // Talk scenes hold the world (round 17): while a
+    // conversation is up, the fight waits — the game clock
+    // itself stops here, before anything below can advance.
+    // A tap advances the line (the pause corner still
+    // pauses); the voice ending advances it too.
+    if (this.talkScene && this.mode === 'play') {
+      if (this.input.consumePause()) this.setPaused(!this.paused);
+      if (!this.paused) {
+        const talkTap = this.input.consumeTap();
+        if (talkTap && inCircle(this.zone.pause, talkTap.x, talkTap.y)) this.setPaused(!this.paused);
+        else if (talkTap) this.advanceTalkScene();
+        this.updateTalkScene(dt);
+      }
+      this.render();
+      this.drawTalkScene();
+      return;
+    }
     if(!this.campaignArmory?.active)this.clock += dt;
     if(this.mode==='play'&&this.campaignArmory&&this.clock>=this.fighterSyncClock&&(!this.fighterReady||this.campaignArmory.state.rank<Math.min(20,this.xpLevel)))this.syncFighterMastery();
     const storyAct=this.mode==='play'&&this.activePlanetKey==='ledger_prime'&&!this.paused&&!this.campaignArmory?.active?this.missionDirector.currentAct?.key??null:null;
@@ -1373,6 +1415,15 @@ export class Game2A {
 
   private updateLaunchReveal(dt: number): void {
     this.launchClock = Math.max(0, this.launchClock - dt);
+    // The launch has settled; before the battle starts, the
+    // two of them talk (round 17): the opening conversation
+    // replaces the briefing text that used to cross the screen.
+    // Earth campaign runs only, once per run.
+    if (this.launchClock <= 0 && !this.openingTalkDone && this.mode === 'play'
+      && this.activePlanetKey === 'ledger_prime' && this.wingmanEnabled) {
+      this.openingTalkDone = true;
+      this.openTalkScene(OPENING_EXCHANGE);
+    }
     const elapsed = this.launchTotal - this.launchClock;
     const entranceStart = EARTH_LAUNCH_REVEAL.musicLead + EARTH_LAUNCH_REVEAL.entranceDelay;
     const entranceEnd = entranceStart + EARTH_LAUNCH_REVEAL.entranceDuration;
@@ -2077,11 +2128,55 @@ export class Game2A {
   }
 
   /** Boss entrance voice: the scripted banter when this boss has
-   * one, else the director's own entrance line, as before. */
+   * one, else the director's own entrance line, as before.
+   * Round 17: a scripted entrance is a TALK SCENE now — the
+   * boss speaks first, with his picture and name on the line,
+   * the heroes answer with theirs, and only then does the
+   * fight start. Michael could not tell the three voices
+   * apart when the exchange played bare over the fight. */
   private stageBossEntrance(bossKey: string): void {
     if (!this.wingmanEnabled) return;
-    if (this.stageBanterExchange(bossBanter(bossKey, 'entrance'))) return;
+    const entrance = bossBanter(bossKey, 'entrance');
+    if (entrance) {
+      if (this.talkScene) { this.stageBanterExchange(entrance); return; }
+      this.openTalkScene(entrance, bossKey);
+      return;
+    }
     this.sayBoss(directorBossLine(this.rckDirector, false), 1);
+  }
+
+  /** Open a talk scene: the world holds still (frame() routes
+   * around update() while a scene is up) and the first line's
+   * voice starts at once. */
+  private openTalkScene(lines: BanterLine[], bossKey: string | null = null): void {
+    if (!lines || lines.length === 0) return;
+    this.talkScene = { lines: [...lines], index: 0, clock: 0, bossKey };
+    this.talkVoiceEnded = false;
+    const line = this.talkScene.lines[0];
+    this.emitVoice(line.speaker, line.text);
+  }
+
+  private advanceTalkScene(): void {
+    const scene = this.talkScene;
+    if (!scene) return;
+    scene.index += 1;
+    scene.clock = 0;
+    this.talkVoiceEnded = false;
+    if (scene.index >= scene.lines.length) { this.talkScene = null; return; }
+    const line = scene.lines[scene.index];
+    this.emitVoice(line.speaker, line.text);
+  }
+
+  /** Tick the scene: a line yields when its voice actually
+   * ends, or when its reading time runs out (the backstop for
+   * a line with no clip, and the only clock in test rigs). */
+  private updateTalkScene(dt: number): void {
+    const scene = this.talkScene;
+    if (!scene) return;
+    scene.clock += dt;
+    const line = scene.lines[scene.index];
+    const readTime = Math.min(6.5, 1.7 + line.text.length * 0.055);
+    if ((this.talkVoiceEnded && scene.clock > 0.8) || scene.clock >= readTime) this.advanceTalkScene();
   }
 
   /**
@@ -4481,6 +4576,112 @@ export class Game2A {
     // survives for any future subtitle toggle Michael asks for.
   }
 
+  /** The talk-scene presentation (round 17): the stopped
+   * conversation at the start of things — the run's opening and
+   * every boss entrance. A dim over the held world, the current
+   * speaker's own picture in a circle, their name in their
+   * color, and the line they are reading. Michael asked for
+   * the faces by name: XRPMan wears his Telegram picture, RCK
+   * wears his, and a boss wears his own ship art — so whose
+   * voice is whose is never a guessing game again. Drawn only
+   * from frame()'s scene branch, over the frozen render. */
+  private drawTalkScene(): void {
+    const scene = this.talkScene;
+    if (!scene) return;
+    const line = scene.lines[scene.index];
+    if (!line) return;
+    const ctx = this.ctx;
+    const colors: Record<string, string> = { wingman: '#00ff00', xrpman: '#ffd75e', boss: '#ff5252' };
+    const color = colors[line.speaker] ?? '#ffffff';
+    let name = 'RCK';
+    let image: HTMLImageElement | undefined = this.talkAvatars.wingman;
+    if (line.speaker === 'xrpman') { name = 'XRPMAN'; image = this.talkAvatars.xrpman; }
+    if (line.speaker === 'boss') {
+      if (scene.bossKey === 'regulatory_warship') {
+        // The warship is not in the guardian registry (bossDef
+        // would fall back to Gary) — it carries its own name
+        // and its own art.
+        name = 'REGULATORY WARSHIP';
+        image = this.assets.getImage('bosses', 'regulatory_warship');
+      } else {
+        const def = scene.bossKey ? this.bossDef(scene.bossKey) : null;
+        name = def?.label ?? 'THE ENEMY';
+        image = def ? this.assets.getImage(def.sprite.category, def.sprite.id) : undefined;
+      }
+    }
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(0, 0, this.w, this.h);
+    const panelH = Math.min(148, Math.max(104, this.h * 0.3));
+    const panelY = this.h - panelH - 14;
+    const panelX = 14;
+    const panelW = this.w - 28;
+    ctx.fillStyle = 'rgba(3,10,5,0.94)';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(panelX, panelY, panelW, panelH, 14);
+    ctx.fill();
+    ctx.stroke();
+    // The face: a circle clipped portrait with the speaker's ring.
+    const radius = Math.min(36, panelH / 2 - 14);
+    const cx = panelX + radius + 16;
+    const cy = panelY + panelH / 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fill();
+    if (image && image.complete && image.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.clip();
+      const side = Math.min(image.naturalWidth, image.naturalHeight);
+      const sx = (image.naturalWidth - side) / 2;
+      const sy = (image.naturalHeight - side) / 2;
+      ctx.drawImage(image, sx, sy, side, side, cx - radius, cy - radius, radius * 2, radius * 2);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = color;
+      ctx.font = `800 ${Math.round(radius)}px ui-sans-serif,system-ui`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(name.charAt(0), cx, cy + 1);
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    // Name and the line being read.
+    const textX = cx + radius + 14;
+    const textW = panelX + panelW - textX - 14;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = color;
+    ctx.font = '800 13px ui-sans-serif,system-ui';
+    ctx.fillText(name, textX, panelY + 24);
+    ctx.fillStyle = '#f2fff5';
+    ctx.font = '15px ui-sans-serif,system-ui';
+    const words = line.text.split(' ');
+    const wrapped: string[] = [];
+    let current = '';
+    for (const word of words) {
+      const trial = current ? `${current} ${word}` : word;
+      if (ctx.measureText(trial).width > textW && current) { wrapped.push(current); current = word; }
+      else current = trial;
+    }
+    if (current) wrapped.push(current);
+    wrapped.slice(0, 4).forEach((text, i) => ctx.fillText(text, textX, panelY + 48 + i * 20));
+    // The way forward: it reads itself, and a tap turns the page.
+    const pulse = 0.55 + 0.45 * Math.sin(scene.clock * 5);
+    ctx.fillStyle = `rgba(242,255,245,${pulse.toFixed(2)})`;
+    ctx.font = '800 11px ui-sans-serif,system-ui';
+    ctx.textAlign = 'right';
+    ctx.fillText('▼ TAP', panelX + panelW - 12, panelY + panelH - 10);
+    ctx.restore();
+  }
+
   private drawPlayer(): void {
     const def = this.playerDef();
     const size = Math.max(def.draw.w, def.draw.h);
@@ -6426,6 +6627,8 @@ export class Game2A {
     this.playerHitClock = 0;
     this.wingman = null;
     this.wingmanDown = false;
+    this.talkScene = null;
+    this.openingTalkDone = false;
     this.wingmanHitClock = 0;
     this.dialogue = [];
     this.dialogueQueue = { wingman: [], boss: [], xrpman: [] };
