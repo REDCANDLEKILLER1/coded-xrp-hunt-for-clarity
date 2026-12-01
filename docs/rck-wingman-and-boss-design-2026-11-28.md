@@ -1121,3 +1121,33 @@ RCK/XRPMan back-and-forth; EVERY opening and entrance line —
 both banter takes — has a clip in the manifest). Full suite
 green, build clean, landscape playtest clean (12 breakaways,
 0 wingman deaths, 177 lines voiced).
+
+## 30. 2026-12-01 — Round 18: no more interruptions + the boss talks to the player
+
+Michael's round-17 playtest: "it looked beautiful." Two fixes.
+(1) "They interrupt each other" — the talk-scene backstop timer
+was sized to READING speed (1.7s + 55ms/char, cap 6.5s) but the
+voices run slower than reading, so the timer fired mid-line and
+the next voice cut the current one off. FIX: the backstop is
+now a true backstop (3.0s + 90ms/char, cap 11s) — the voice's
+own end (coded:voice-ended) is the normal advance; the timer
+only rescues a line that truly has no voice. Voice-end advance
+gate raised 0.8s -> 1.2s.
+(2) The boss aside: Michael never registered the boss talking —
+his prescription: the boss should say something the heroes
+don't necessarily hear, for the PLAYER — "they're coming, let
+me send out some squads... come get me" — so the player knows
+he's up there. BUILT: BOSS_ASIDES, one villain beat per boss,
+voiced (Callum), played as the opening line of his entrance
+talk scene before the heroes' exchange: Gary sends out the
+squads and dares them in; the Behemoth wakes his escorts; the
+Destroyer launches everything; the Warship goes to battle
+order. Manifest 162 -> 166 lines.
+PFP note: Michael questioned the XRPMan picture (mine shows
+Michael himself; the Telegram one he was thinking of carries
+the XRPMan character) — his call: "It's fine though you can
+leave it." Left as is.
+PROOF: descent validator — the entrance scene now carries
+>= 4 lines (aside + exchange), world still holds, scene closes
+on the (longer) backstop; wingman validator — every boss has a
+voiced, boss-spoken aside. Full suite green, build clean.

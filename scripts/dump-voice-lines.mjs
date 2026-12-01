@@ -25,6 +25,7 @@ for (const exchange of Object.values(banter.BOSS_BANTER_ALT ?? {})) {
     if (Array.isArray(stage)) for (const line of stage) add(line.speaker, line.text);
   }
 }
+for (const aside of Object.values(banter.BOSS_ASIDES ?? {})) for (const line of aside) add(line.speaker, line.text);
 for (const line of banter.OPENING_EXCHANGE ?? []) add(line.speaker, line.text);
 for (const exchange of banter.PLAYER_HURT_EXCHANGES ?? []) for (const line of exchange) add(line.speaker, line.text);
 for (const exchange of banter.WINGMAN_HURT_EXCHANGES ?? []) for (const line of exchange) add(line.speaker, line.text);

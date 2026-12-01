@@ -123,12 +123,12 @@ innerWidth=393;innerHeight=793;
   g5.stageBossEntrance('gary_fog');
   check(!!g5.talkScene, 'the boss entrance no longer opens a talk scene');
   check(g5.talkScene?.lines[0]?.speaker === 'boss', 'the boss does not speak first in his own entrance scene');
-  check((g5.talkScene?.lines.length ?? 0) >= 3, 'the entrance scene should carry the full exchange, not one line');
+  check((g5.talkScene?.lines.length ?? 0) >= 4, 'the entrance scene should open with the boss aside to the player, then carry the full exchange');
   const heldClock = g5.clock;
   frames(g5, 60);
   check(g5.clock === heldClock, 'the world moved while a talk scene was up — the fight must hold for the conversation');
   check(!!g5.talkScene, 'the scene closed before its first line could be read');
-  frames(g5, 60 * 30);
+  frames(g5, 60 * 45);
   check(!g5.talkScene, 'the talk scene never closed on its reading-time backstop');
   console.log('talk scenes: boss speaks first, the world holds, the scene closes on its backstop');
 }

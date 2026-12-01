@@ -906,6 +906,18 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
       for (const line of beats?.entrance ?? []) if (!voiced(line.speaker, line.text)) failures.push(`round 17: ${key} entrance line has no voice clip: "${line.text.slice(0, 40)}"`);
     }
   }
+  // Round 18: every boss has an aside to the player (his
+  // send-out-the-squads / come-and-get-me beat), boss-voiced,
+  // and every aside line has a clip.
+  const { BOSS_ASIDES } = await load('src/game/content/BossBanter.ts');
+  for (const key of ['gary_fog', 'regulatory_behemoth', 'clarity_destroyer', 'regulatory_warship']) {
+    const aside = BOSS_ASIDES?.[key];
+    if (!Array.isArray(aside) || aside.length < 1) { failures.push(`round 18: ${key} has no aside to the player`); continue; }
+    for (const line of aside) {
+      if (line.speaker !== 'boss') failures.push(`round 18: ${key} aside is not the boss speaking`);
+      if (!voiced(line.speaker, line.text)) failures.push(`round 18: ${key} aside line has no voice clip: "${line.text.slice(0, 40)}"`);
+    }
+  }
   console.log('round 17 talk content: opening conversation voiced, every entrance line voiced');
 }
 

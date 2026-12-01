@@ -178,3 +178,25 @@ export const OPENING_EXCHANGE: BanterLine[] = [
   { speaker: 'xrpman', text: 'Then we go through Gary. Keep the channel clear.' },
   { speaker: 'wingman', text: 'Copy that. First contact any second now. Stay loose, boss.' },
 ];
+
+/** Boss asides (round 18, Michael's direction): before the
+ *  heroes' entrance exchange, the boss talks to the PLAYER —
+ *  a villain beat the heroes never hear. He is up there at the
+ *  top of the screen sending out his squads and daring them
+ *  in: "they're coming — let me send out some squads... come
+ *  get me." Played as the opening line(s) of his entrance talk
+ *  scene, in his own voice, under his own face. */
+export const BOSS_ASIDES: Record<string, BanterLine[]> = {
+  gary_fog: [
+    { speaker: 'boss', text: 'Two contacts on my lane. Send out the squads. Then let them come and get me.' },
+  ],
+  regulatory_behemoth: [
+    { speaker: 'boss', text: 'The little ships are coming. Wake the escorts. I will be waiting up here.' },
+  ],
+  clarity_destroyer: [
+    { speaker: 'boss', text: 'They fly for clarity. Launch everything — let them see what waits at the top.' },
+  ],
+  regulatory_warship: [
+    { speaker: 'boss', text: 'All systems, battle order. The lane-breakers are here. Come and take this lane from me.' },
+  ],
+};

@@ -24,7 +24,7 @@ import {groundDefense,tickGround,groundVisible,groundAttacking,groundBeam,ground
 import { awardGaryFogVictory, GARY_FOG_GUARDIAN_PLAN, guardianPlanFor, hasFogBreaker } from '../content/EarthBossFlow';
 import type { GuardianEncounterPlan } from '../content/EarthBossFlow';
 import { EARTH_LAUNCH_REVEAL, GARY_FOG_REVEAL, revealTotalDuration } from '../content/Level1Cinematics';
-import { bossBanter, OPENING_EXCHANGE, PLAYER_HURT_EXCHANGES, WINGMAN_HURT_EXCHANGES, type BanterLine } from '../content/BossBanter';
+import { bossBanter, BOSS_ASIDES, OPENING_EXCHANGE, PLAYER_HURT_EXCHANGES, WINGMAN_HURT_EXCHANGES, type BanterLine } from '../content/BossBanter';
 import { REGULATORY_WARSHIP, RegulatoryWarshipDirector } from '../content/RegulatoryWarship';
 import type { WarshipSystemState } from '../content/RegulatoryWarship';
 import { MissionDirector } from '../content/MissionDirector';
@@ -2138,8 +2138,13 @@ export class Game2A {
     if (!this.wingmanEnabled) return;
     const entrance = bossBanter(bossKey, 'entrance');
     if (entrance) {
-      if (this.talkScene) { this.stageBanterExchange(entrance); return; }
-      this.openTalkScene(entrance, bossKey);
+      // Round 18: the boss's aside to the player leads the
+      // scene — he sends out his squads and dares them in
+      // before the heroes' exchange begins, in words the
+      // heroes never hear.
+      const scene = [...(BOSS_ASIDES[bossKey] ?? []), ...entrance];
+      if (this.talkScene) { this.stageBanterExchange(scene); return; }
+      this.openTalkScene(scene, bossKey);
       return;
     }
     this.sayBoss(directorBossLine(this.rckDirector, false), 1);
@@ -2169,14 +2174,21 @@ export class Game2A {
 
   /** Tick the scene: a line yields when its voice actually
    * ends, or when its reading time runs out (the backstop for
-   * a line with no clip, and the only clock in test rigs). */
+   * a line with no clip, and the only clock in test rigs).
+   * Round 18: the first backstop was sized to reading speed,
+   * but the VOICES run slower than reading — the timer fired
+   * mid-line and the next voice cut the current one off
+   * (Michael: "they interrupt each other"). The backstop is
+   * now a true backstop, sized well past any clip: the
+   * voice's own end is the normal advance, the timer only
+   * rescues a line that truly has no voice. */
   private updateTalkScene(dt: number): void {
     const scene = this.talkScene;
     if (!scene) return;
     scene.clock += dt;
     const line = scene.lines[scene.index];
-    const readTime = Math.min(6.5, 1.7 + line.text.length * 0.055);
-    if ((this.talkVoiceEnded && scene.clock > 0.8) || scene.clock >= readTime) this.advanceTalkScene();
+    const readTime = Math.min(11, 3.0 + line.text.length * 0.09);
+    if ((this.talkVoiceEnded && scene.clock > 1.2) || scene.clock >= readTime) this.advanceTalkScene();
   }
 
   /**
