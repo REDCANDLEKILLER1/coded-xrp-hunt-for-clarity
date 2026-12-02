@@ -58,6 +58,15 @@ for (const token of ["orientation.lock('landscape')", 'requestFullscreen', 'goFu
 }
 // A refused or exited fullscreen has to be retryable.
 if (/lockAttempted/.test(landscape)) fail('fullscreen is latched to one attempt; it must be retryable');
+// Turning sideways must FORCE fullscreen (Michael, 2026-12-02: the browser
+// itself turned sideways, bar and all). The gate tap performs the turn --
+// fullscreen + landscape lock from the tap's activation -- and the first
+// tap anywhere on a phone not yet fullscreen does the same, so a player
+// who rotated first is taken fullscreen by their first touch.
+if (!/gate\.addEventListener\('click'/.test(landscape)) fail('the gate tap must force fullscreen; turning sideways windowed is the bug Michael reported');
+if (!/TAP FOR FULLSCREEN/.test(landscape)) fail('the gate must tell the player the tap goes fullscreen');
+if (!/addEventListener\('pointerdown', this\.tapToFullscreen\)/.test(landscape)) fail('the first tap anywhere must take a windowed phone fullscreen');
+if (!/\.landscape-gate-tap/.test(styles)) fail('the gate tap hint has no style in landscape.css');
 if (!/\.fullscreen-nudge\.is-visible/.test(styles)) fail('fullscreen offer has no visible state');
 
 // It is a DOM overlay above the canvas HUD, so where it sits matters. It used

@@ -25,21 +25,26 @@ type FullscreenDocument = Document & {
  * and renders without updating), so nothing can shoot the player while the
  * card is up. Rotate to landscape and the card lifts by itself.
  *
- * The card is instruction only -- no button. It used to carry a GO
- * FULLSCREEN button, but entering fullscreen makes Chrome ride its own
- * "to exit full screen, drag from the top..." bar across the bottom of
- * the game, which Michael called out the same day (2026-11-30). So the
- * gate just says turn the phone; fullscreen stays where it always was,
- * on the small corner chip, for a player who deliberately wants it --
- * and Chrome's bar then only ever follows a deliberate tap. A device
- * with rotation lock on stays gated until the player unlocks it; that
- * is the point of the gate.
+ * The card used to be instruction only -- no button -- because entering
+ * fullscreen makes Chrome ride its own "to exit full screen, drag from
+ * the top..." bar across the bottom of the game, which Michael called
+ * out the same day (2026-11-30). That call stood until 2026-12-02, when
+ * he played it sideways and got the browser itself turned sideways with
+ * it -- address bar, tabs and all eating the battlefield. His order:
+ * turning the phone sideways must FORCE fullscreen. So now the tap is
+ * the turn: a tap on the gate (or the first tap anywhere on a phone not
+ * yet fullscreen) requests fullscreen and locks orientation to
+ * landscape, which rotates the screen even before the hand finishes
+ * turning. The gate still lifts only in landscape and offers no way
+ * past itself; the tap does not skip the turn, it performs it. The
+ * corner chip stays as the manual retry.
  *
  * Desktop is untouched: no card, no chip behaviour change.
  */
 export class LandscapeMode {
   private readonly nudge: HTMLButtonElement;
   private readonly gate: HTMLDivElement;
+  private lastFullscreenTry = 0;
 
   constructor() {
     this.nudge = document.createElement('button');
@@ -62,9 +67,19 @@ export class LandscapeMode {
     title.textContent = 'TURN PHONE SIDEWAYS';
     const sub = document.createElement('div');
     sub.className = 'landscape-gate-sub';
-    sub.textContent = 'CODED: XRP is played in landscape.';
-    this.gate.append(phone, title, sub);
+    sub.textContent = 'CODED: XRP is played fullscreen, in landscape.';
+    const tap = document.createElement('div');
+    tap.className = 'landscape-gate-tap';
+    tap.textContent = 'TAP FOR FULLSCREEN';
+    this.gate.append(phone, title, sub, tap);
     document.body.appendChild(this.gate);
+    // The tap is the turn (Michael, 2026-12-02): fullscreen + landscape
+    // lock, straight from the tap's user activation. The gate itself
+    // still lifts only once the device is landscape.
+    this.gate.addEventListener('click', () => void this.goFullscreen());
+    // Already sideways but still windowed -- the browser bar Michael
+    // saw -- the first tap anywhere takes the game fullscreen.
+    document.addEventListener('pointerdown', this.tapToFullscreen);
 
     window.addEventListener('resize', this.refresh);
     window.addEventListener('orientationchange', this.refresh);
@@ -90,12 +105,23 @@ export class LandscapeMode {
     (window as unknown as { __codedLandscapeGate?: boolean }).__codedLandscapeGate = gated;
   };
 
+  private readonly tapToFullscreen = (): void => {
+    if (!isMobileLike() || isFullscreen()) return;
+    void this.goFullscreen();
+  };
+
   /**
-   * Called straight from a click so the transient user activation is still
+   * Called straight from a tap so the transient user activation is still
    * live. Deliberately not latched: a refused or exited fullscreen must leave
-   * the player able to try again.
+   * the player able to try again. The timestamp only spaces out retries --
+   * gameplay taps land many times a second, and a browser that just refused
+   * (or a phone with no fullscreen API at all) should not be asked again on
+   * every one of them.
    */
   private async goFullscreen(): Promise<void> {
+    const now = Date.now();
+    if (now - this.lastFullscreenTry < 1500) return;
+    this.lastFullscreenTry = now;
     try {
       if (!isFullscreen()) {
         const root = document.documentElement as FullscreenElement;

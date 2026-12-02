@@ -1277,3 +1277,42 @@ change made.
 
 Verification: wingman validator exit 0, full npm test
 exit 0, build exit 0 (build run before the doc commit).
+
+## 33. 2026-12-02 — Round 21: turning sideways forces fullscreen
+
+Michael played the live build on his phone: rotate to landscape
+and the BROWSER rotates with it — address bar, tabs and all,
+sideways across the top of the battlefield. His order: when you
+turn the phone (which the gate already demands), it needs to
+force fullscreen.
+
+Browser reality: fullscreen needs a user gesture; the rotation
+itself is not one, so no page can fullscreen on rotate alone.
+The tap is the turn instead:
+
+- The portrait gate now carries a pulsing TAP FOR FULLSCREEN
+  pill. A tap on the gate calls the existing goFullscreen():
+  requestFullscreen({navigationUI:'hide'}) then
+  screen.orientation.lock('landscape') — the lock rotates the
+  screen even before the hand finishes turning. The gate still
+  lifts only in landscape and offers no way past itself; the
+  tap does not skip the turn, it performs it.
+- Already sideways but still windowed (the exact state Michael
+  hit): a document-level pointerdown listener takes the game
+  fullscreen on the first tap anywhere, whenever a phone-like
+  device is not fullscreen. If fullscreen is later exited
+  mid-game, the next tap re-enters it.
+- Retries are spaced (1.5s) but never latched: gameplay taps
+  land many times a second, and a browser that just refused —
+  or a phone with no fullscreen API — should not be re-asked
+  on every one. The corner chip stays as the manual retry.
+
+This supersedes the 2026-11-30 instruction-only gate (entry
+26 era): that call avoided Chrome's exit-hint bar; Michael
+has now seen the windowed-sideways cost himself and ordered
+fullscreen forced anyway.
+
+Validator: validate-mobile-landscape now also pins the gate
+tap wiring, the TAP FOR FULLSCREEN wording, the pointerdown
+path, and the tap-hint style. Full npm test exit 0, build
+exit 0.
