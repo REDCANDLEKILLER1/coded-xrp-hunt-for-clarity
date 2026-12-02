@@ -152,3 +152,75 @@
   .deploy-button, .test-button { padding: 6px; font-size: 8px; }
   .test-button { margin-top: 4px; }
 }
+
+/* The portrait gate (Michael's order, 2026-11-30: force landscape, no
+   portrait). Covers everything on a phone/tablet held upright; LandscapeMode
+   toggles .is-visible and freezes the game behind it. The phone glyph tips
+   sideways on a loop so the instruction reads without a word. */
+.landscape-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 6000;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  background: rgba(2, 10, 4, 0.96);
+  color: #d8ffe2;
+  text-align: center;
+  touch-action: none;
+}
+
+.landscape-gate.is-visible {
+  display: flex;
+}
+
+.landscape-gate-phone {
+  width: 44px;
+  height: 76px;
+  border: 3px solid #00ff66;
+  border-radius: 8px;
+  box-shadow: 0 0 18px rgba(0, 255, 102, 0.45), inset 0 0 12px rgba(0, 255, 102, 0.25);
+  animation: landscape-gate-tip 2.2s ease-in-out infinite;
+}
+
+@keyframes landscape-gate-tip {
+  0%, 25% { transform: rotate(0deg); }
+  60%, 100% { transform: rotate(90deg); }
+}
+
+.landscape-gate-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: #00ff66;
+  text-shadow: 0 0 14px rgba(0, 255, 102, 0.6);
+}
+
+.landscape-gate-sub {
+  font-size: 15px;
+  letter-spacing: 1px;
+  opacity: 0.85;
+}
+
+.landscape-gate-tap {
+  margin-top: 10px;
+  padding: 14px 26px;
+  border: 2px solid #00ff66;
+  border-radius: 999px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #031007;
+  background: #00ff66;
+  box-shadow: 0 0 22px rgba(0, 255, 102, 0.55);
+  animation: landscape-gate-tap-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes landscape-gate-tap-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+

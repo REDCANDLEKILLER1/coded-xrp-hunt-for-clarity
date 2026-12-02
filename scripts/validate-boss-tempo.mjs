@@ -343,7 +343,10 @@ for (const boss of scripted) {
       for (const s of g.warshipDirector.targetableSystems) g.warshipDirector.hit(s.key, 99);
     }
     if (g.warshipDirector.phase !== 'hangar') throw Error('Warship fixture did not expose the hangar');
-    g.warshipDirector.hit('hangar_defense', 17);
+    // Fixture calibration: pre-hit leaves the hangar at exactly 1 hp
+    // so the exercised weapon lands the FINAL hit. Hangar HP rose
+    // 18 -> 24 in the 2026-11-29 lengthening, so the pre-hit is 23.
+    g.warshipDirector.hit('hangar_defense', 23);
     return g;
   };
   for (const weapon of ['bolt', 'seeker', 'bomb']) {
@@ -445,6 +448,10 @@ for (const boss of scripted) {
   for(const weapon of ['bolt','seeker','bomb']){
     const g=newGround();g.spawnMissionHazard('shield_relay',.5);g.spawnMissionHazard('basic_turret',.25);
     const [relay,gun]=g.hazards;relay.y=gun.y=200;const hp=gun.hp;
+    // Round 12 contract: a relay raises its repair beacon only when the
+    // player's hull is actually hurting (and at most once per 90 s) —
+    // at full hull the old every-relay heal made hull meaningless.
+    g.player.hp=1;
     const shot=target=>({x:target.x,y:target.y,w:10,h:10,vx:0,vy:0,damage:999,life:2,pierce:0});
     g.bolts=[shot(gun)];g.collisions();check(gun.hp===hp,'linked gun must actually reject damage before its relay falls');
     if(weapon==='bolt')g.bolts=[shot(relay)];if(weapon==='seeker')g.seekers=[shot(relay)];if(weapon==='bomb'){g.bombs=1;g.useBomb();}
@@ -495,7 +502,7 @@ console.log('boss-tempo: OK — every screened boss stays open, and no health ba
     g.orbitalTravel=100;g.drawStageBackdrop(g.currentStage());const first=JSON.stringify(calls);calls.length=0;g.orbitalTravel=110;g.drawStageBackdrop(g.currentStage());
     check(first!==JSON.stringify(calls),'space draw coordinates must change with flight travel');check(calls.every(args=>args[0].id.startsWith('space_path_')),'Earth cannot appear during opening combat');
     g.missionDirector.startAtAct(mission,'regulatory_behemoth');g.startGuardian(guardianPlanFor('regulatory_behemoth'));g.boss.state='fight';g.boss.hp=1;g.bossDamageScale=()=>1;
-    g.player.x=w*.2;g.player.y=h*.83;g.damageBoss(10);
+    g.player.x=w*.2;g.player.y=h*.83;g.damageBoss(10);g.dismissActGrade();
     check(!!g.earthEntry,'space boss final hit begins descent');check(g.missionDirector.currentAct.key==='ledger_city','next ground section is banked without ending the level');
     check(g.progress.missionCheckpoints.ledger_prime.resumeActKey==='ledger_city','descent checkpoint skips defeated section boss');
     const state=g.earthEntry;g.damageBoss(10);check(g.earthEntry===state,'final hit cannot duplicate transition');

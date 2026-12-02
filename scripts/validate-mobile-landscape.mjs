@@ -1,11 +1,12 @@
-// Portrait is playable, and fullscreen is an option.
+// Landscape is forced on phones; the canvas sizes to the visible rect.
 //
-// This file used to assert a portrait GATE: a full-screen card telling the
-// player to turn the phone sideways, with START behind it and an escape hatch
-// in case the browser refused to rotate. The gate is gone -- the game plays
-// portrait, the flight half is a vertical shooter and the warship interior
-// scrolls -- so the checks are inverted: nothing may block portrait, and the
-// fullscreen offer must stay out of the way.
+// History: this file once asserted a portrait gate, then asserted its
+// ABSENCE when portrait play was allowed. Field reports settled it -- on a
+// phone held upright the HUD crowded and squished (Ryan's iPhone,
+// 2026-11-30) -- and Michael ordered: force landscape, no portrait. The
+// checks are inverted again: the gate MUST exist and freeze the game behind
+// it, the fullscreen offer stays available, and the canvas must size from
+// visualViewport so landscape can never squish into a strip again.
 
 import fs from 'node:fs';
 
@@ -25,23 +26,31 @@ for (const banned of ['deviceorientation', 'TILT_FULL_SCALE', 'calibrateTilt', '
 }
 if (!/onPointerMove|onPointerDown/.test(input)) fail('pointer steering is missing');
 
-// ---- nothing may block portrait ----------------------------------------
-for (const banned of [
-  'landscape-gate',
-  'TURN PHONE SIDEWAYS',
-  'PRESS START',
-  'CONTINUE ANYWAY',
-  'requiresLandscape',
-]) {
-  if (landscape.includes(banned)) fail(`the portrait gate is back (${banned}); portrait must be playable`);
-  if (styles.includes(banned)) fail(`portrait gate styles are back (${banned})`);
+// ---- the portrait gate is REQUIRED (Michael, 2026-11-30) ---------------
+for (const required of ['landscape-gate', 'TURN PHONE SIDEWAYS', '__codedLandscapeGate']) {
+  if (!landscape.includes(required)) fail(`the portrait gate is missing (${required}); landscape is forced on phones`);
 }
-// A gate would have to hide behind a dismissal flag; there should be none.
-if (/dismissed/.test(landscape)) fail('a dismissable gate implies a gate; portrait needs no dismissing');
+if (!/\.landscape-gate\.is-visible/.test(styles)) fail('the gate has no visible state in landscape.css');
+if (!/\.landscape-gate\s*\{[^}]*position:\s*fixed/.test(styles)) fail('the gate must cover the screen (position: fixed)');
+// The gate has NO escape hatch: no dismiss flag, no continue-anyway path.
+// Rotating the phone is the only way past it.
+if (/dismissed/.test(landscape)) fail('the gate must not be dismissable; rotation is the only way past');
+if (/CONTINUE ANYWAY/.test(landscape)) fail('the gate must not offer a continue-anyway path');
+// It only ever gates phones/tablets: desktop and landscape stay ungated.
+if (!/mobile && portrait/.test(landscape)) fail('the gate must be scoped to mobile portrait only');
+// The game freezes behind the gate: Game2A reads the same flag in frame().
+if (!/__codedLandscapeGate/.test(game2a)) fail('Game2A does not honour the gate flag; the game must freeze behind the card');
+if (!/landscapeGateHeld\(\)\) \{ this\.render\(\); return; \}/.test(game2a)) fail('frame() must render-and-return while the gate is up');
 
 // Both orientations get a layout class, so the CSS can size for the one it has.
 if (!/mobile-landscape-active/.test(landscape)) fail('landscape layout class is missing');
 if (!/mobile-portrait-active/.test(landscape)) fail('portrait gets no layout class of its own');
+
+// ---- the canvas sizes to the VISIBLE rect, never the layout viewport ---
+// iPhone Safari's innerHeight counts the area under the toolbars; sizing
+// from it squished the whole scene into a strip on Ryan's phone.
+if (!/visualViewport/.test(game2a)) fail('Game2A does not size from visualViewport; the landscape squish can return');
+if (!/vv\?\.width \?\? innerWidth/.test(game2a)) fail('canvas width must come from visualViewport with an innerWidth fallback');
 
 // ---- fullscreen stays available, retryable, and out of the way ---------
 for (const token of ["orientation.lock('landscape')", 'requestFullscreen', 'goFullscreen', 'isFullscreen()', 'fullscreenchange', 'isMobileLike()']) {
@@ -49,6 +58,15 @@ for (const token of ["orientation.lock('landscape')", 'requestFullscreen', 'goFu
 }
 // A refused or exited fullscreen has to be retryable.
 if (/lockAttempted/.test(landscape)) fail('fullscreen is latched to one attempt; it must be retryable');
+// Turning sideways must FORCE fullscreen (Michael, 2026-12-02: the browser
+// itself turned sideways, bar and all). The gate tap performs the turn --
+// fullscreen + landscape lock from the tap's activation -- and the first
+// tap anywhere on a phone not yet fullscreen does the same, so a player
+// who rotated first is taken fullscreen by their first touch.
+if (!/gate\.addEventListener\('click'/.test(landscape)) fail('the gate tap must force fullscreen; turning sideways windowed is the bug Michael reported');
+if (!/TAP FOR FULLSCREEN/.test(landscape)) fail('the gate must tell the player the tap goes fullscreen');
+if (!/addEventListener\('pointerdown', this\.tapToFullscreen\)/.test(landscape)) fail('the first tap anywhere must take a windowed phone fullscreen');
+if (!/\.landscape-gate-tap/.test(styles)) fail('the gate tap hint has no style in landscape.css');
 if (!/\.fullscreen-nudge\.is-visible/.test(styles)) fail('fullscreen offer has no visible state');
 
 // It is a DOM overlay above the canvas HUD, so where it sits matters. It used
@@ -90,4 +108,4 @@ if (!/this\.reportAssets \|\|/.test(game2a)) fail('a real asset failure must sti
 if (!main.includes("import './landscape.css'")) fail('landscape styles are not loaded');
 if (!main.includes('new LandscapeMode()')) fail('fullscreen offer is not initialized');
 
-console.log('mobile-landscape: OK — portrait plays, fullscreen is a corner chip, diagnostics are debug-only.');
+console.log('mobile-landscape: OK — portrait is gated on phones, landscape is forced, canvas sizes to the visual viewport, diagnostics are debug-only.');

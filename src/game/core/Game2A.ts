@@ -3,6 +3,9 @@ import { AssetLoader } from './AssetLoader';
 import { Input } from './Input';
 import { Loop } from './Loop';
 import { SpriteRenderer } from './Sprite';
+import { createWingman, stepWingman, ejectWingman, wingmanLaunchLine, wingmanBossDownLine, wingmanSavedLine, wingmanSaveBurst, WINGMAN_BOLT_DAMAGE, STRAFE_BOLT_DAMAGE, STRAFE_BOLT_PIERCE, STRAFE_METER_PLAYER_HIT, STRAFE_METER_WINGMAN_KILL, WINGMAN_REINFORCE_LINE, WINGMAN_REINFORCE_ARRIVE_LINE, type WingmanState } from './WingmanPilot';
+import { buildShipBook, createDirector, directorDecide, directorBossLine, type DirectorDecision, type DirectorState } from './RckDirector';
+import { createChain, chainKill, chainTick, chainFraction, type ChainState } from './Chain';
 import { drawBrightEnemy, drawEnemyWeapon, type EnemyWeaponVisual } from './EnemyVisuals';
 import { debugLog } from './DebugLog';
 import { sfx } from '../audio/Sfx';
@@ -21,6 +24,7 @@ import {groundDefense,tickGround,groundVisible,groundAttacking,groundBeam,ground
 import { awardGaryFogVictory, GARY_FOG_GUARDIAN_PLAN, guardianPlanFor, hasFogBreaker } from '../content/EarthBossFlow';
 import type { GuardianEncounterPlan } from '../content/EarthBossFlow';
 import { EARTH_LAUNCH_REVEAL, GARY_FOG_REVEAL, revealTotalDuration } from '../content/Level1Cinematics';
+import { bossBanter, BOSS_ASIDES, CHAIN_BREAK_GLOATS, CHAIN_CALLOUTS, OPENING_EXCHANGE, PLAYER_HURT_EXCHANGES, WINGMAN_HURT_EXCHANGES, type BanterLine } from '../content/BossBanter';
 import { REGULATORY_WARSHIP, RegulatoryWarshipDirector } from '../content/RegulatoryWarship';
 import type { WarshipSystemState } from '../content/RegulatoryWarship';
 import { MissionDirector } from '../content/MissionDirector';
@@ -53,6 +57,14 @@ type EnemyActor = Actor & {
   atRest: boolean;
   /** Launched by a boss to screen it. The boss is immune while any survive. */
   escort: boolean;
+  /** Sent by RCK's director as campaign filler around the authored spine. */
+  filler?: boolean;
+  /** Whose bolt touched this hull last — the save combo pays
+   *  out only on a PLAYER kill of the wingman's threat. */
+  lastHitByWingman?: boolean;
+  /** The killing touch came from the breakaway (round 15):
+   *  those kills burst with HIS explosion, not the standard one. */
+  lastHitByStrafe?: boolean;
 };
 type HazardActor = Actor & { hazardKey: string; fireClock: number; side: -1 | 1; ground?:GroundDefense };
 type HostileProjectile = Actor & {
@@ -101,10 +113,10 @@ type WarshipActor = Actor & {
   age: number;
   fireClock: number;
 };
-type ProjectileActor = Actor & { damage: number; projectileKey: string; pierce: number; weapon?:WeaponDef; hitTargets?:Set<Actor>; clearsShots?:boolean };
+type ProjectileActor = Actor & { damage: number; projectileKey: string; pierce: number; weapon?: WeaponDef; hitTargets?: Set<Actor>; clearsShots?: boolean; /** True for bolts the wingman fired — the save combo must know whose kill it was. */ fromWingman?: boolean; /** Fired during the breakaway — its kills burst green (round 15). */ fromStrafe?: boolean };
 type WeaponEffect={x:number;y:number;endX?:number;endY?:number;radius:number;life:number};
 /** A player missile that steers. `target` is re-acquired if its quarry dies. */
-type SeekerActor = Actor & { damage: number; angle: number; age: number };
+type SeekerActor = Actor & { damage: number; angle: number; age: number; /** Per-missile speed: the player's runs SEEKER_SPEED; the wingman's tier-3 rocket is slower than that but faster than enemy ordnance (round 15). */ speed?: number; fromWingman?: boolean; fromStrafe?: boolean };
 /**
  * Weapon is deliberately absent: a new gun is what levelling GIVES you, not
  * something you trade a shield for. The cards are the choice you still make.
@@ -228,10 +240,62 @@ const WAVE_CLEAR_BONUS = 150;        // for destroying every enemy on screen
 // Enemies now linger for 9-16s instead of crossing in about one second, so the
 // arcade spawner has to be capped or the screen fills. The cap grows slowly
 // with the wave to keep pressure rising without becoming unreadable on a phone.
-const ARENA_MAX_ENEMIES_BASE = 5;
-const ARENA_MAX_ENEMIES_CAP = 10;
+/** Round 15 (Michael: hard and easy at the same time — the fix is
+ * fewer bodies, heavier stakes): the concurrent caps drop by one
+ * and two, and the filler interval stretches (WaveDirector), so
+ * the screen breathes while each hit costs more. */
+const ARENA_MAX_ENEMIES_BASE = 4;
+const ARENA_MAX_ENEMIES_CAP = 8;
 /** How soon to re-check when nothing that fits can be spawned. */
 const ARENA_FULL_RETRY = 0.35;
+/** Seconds a dialogue line holds the stage before the same
+ *  speaker may replace it. Long enough to read a taunt; short
+ *  enough that urgent lines (an eject, a boss sighting) are only
+ *  ever a beat behind. */
+const DIALOGUE_MIN_HOLD = 2.2;
+/** Minimum seconds between the boss voice's DECISION lines,
+ *  in any mode (round 8 — round 6 set it for boss fights;
+ *  Grok's round-7 re-play found the arcade voice on screen
+ *  69% of desktop and 92% of mobile runtime, so the ration
+ *  now travels). He spoke on every strategy flip — a line
+ *  every 3-4 s — and a voice that constant is furniture, not
+ *  a threat. Entrance and halfway beats do not pass through
+ *  the gated path and are never held by this. */
+const BOSS_SAY_GAP = 8;
+/** Seconds of grace a wingman gets the moment he breaks off
+ *  into evade: the break-off burn, nothing tracks him for a
+ *  breath. Round 6: he bailed at 0.3 hp in a boss fight and
+ *  was still shot dead in the doorway — a retreat that gets
+ *  him killed on the way out is not a retreat. */
+const WINGMAN_BREAK_OFF_BURN = 1.2;
+/** Seconds between a wingman's hull dying and his reinforcement
+ * hull reaching the player (round 11, Michael's ask). Long enough
+ * to feel the loss, short enough that no act is flown alone. */
+const WINGMAN_REINFORCE_SECONDS = 25;
+/** Seconds the campaign director goes quiet after an authored
+ *  group lands (round 7): your waves should feel like events,
+ *  and RCK like the pressure between them — so when a set-piece
+ *  arrives, he stops sending and lets it own the sky a moment. */
+const CAMPAIGN_QUIET_WINDOW = 2.5;
+/** A queued boss TAUNT (priority 0) that waits longer than
+ *  this is dropped unspoken (round 7): a stale taunt landing
+ *  late is worse than none. Beats (priority >= 1) never expire. */
+const TAUNT_QUEUE_EXPIRY = 4;
+/** The x10 chain payoff (round 7): seconds of visibly wider
+ *  spread when a chain first tops out, plus a short flash. */
+const CHAIN_PAYOFF_SECONDS = 5;
+/** Seconds the end-of-act grade screen holds before it
+ *  dismisses itself (a tap dismisses it sooner). */
+const GRADE_SHOW_SECONDS = 3.2;
+/** How many lines may wait in one speaker's dialogue queue.
+ *  The queue exists because the old single pending slot ATE
+ *  lines: a second line arriving inside a beat overwrote the
+ *  first, and 5-9% of everything RCK said in round-4 play —
+ *  chain callouts, the guns-live warning, "Back on the wing" —
+ *  never reached the screen (Grok's round 4, C1). Beats
+ *  (priority 1) rank ahead of taunts (priority 0); within a
+ *  rank the order is FIFO. */
+const DIALOGUE_QUEUE_MAX = 3;
 // Enemies were never able to shoot: EnemyDef had no firing fields and the only
 // hostile fire in the game came from bosses and ground turrets. Armed enemies
 // only fire while holding station or diving, never while entering or fleeing,
@@ -240,6 +304,12 @@ const ENEMY_FIRE_ARC = 0.62;      // how closely aimed at the player, 0..1
 const ENEMY_FIRE_JITTER = 0.6;    // seconds of spread so volleys are not synced
 
 const BURST_LIFE = 0.45;
+/** Life of RCK's signature strafe-kill flare (round 19): the
+ *  green star-burst only HIS breakaway kills draw, so a kill
+ *  on his pass reads as his at a glance — Grok's re-play said
+ *  the old blast (the standard burst sprite, bigger) read as
+ *  "a bigger green spark," not as RCK's work. */
+const STRAFE_FLASH_LIFE = 0.5;
 const BURST_MAX_RADIUS = 72;
 const BURST_MIN_RADIUS = 6;
 const DEBRIS_MIN = 10;
@@ -249,7 +319,7 @@ const DEBRIS_VARY = 6;
 // is on a much longer clock. Three barrels now take ~72 kills.
 const UPGRADE_EVERY_KILLS = 24;
 const BOMB_EVERY_KILLS = 12;
-const REPAIR_EVERY_KILLS = 10;
+const REPAIR_EVERY_KILLS = 25;
 const MAX_BOMBS = 3;
 const BOMB_LIFE = 0.55;
 
@@ -321,6 +391,20 @@ const UPGRADE_ARM_SECONDS = 0.36;
 const SEEKER_UNLOCK_LEVEL = WEAPON_TIER_LEVELS[2];
 const SEEKER_INTERVAL = 4.5;
 const SEEKER_SPEED = 400;
+/** The wingman's tier-3 rocket (round 15, Michael's spec): a
+ * heat-seeker of his own, a little FASTER than enemy ordnance
+ * (enemy_missile flies 235) and deliberately slower than the
+ * player's own seeker (400) — his gear mirrors yours, it does
+ * not outrun it. */
+const WINGMAN_ROCKET_SPEED = 280;
+const WINGMAN_ROCKET_DAMAGE = 3;
+const WINGMAN_ROCKET_INTERVAL = 2.6;
+/** His hull (round 15): at 6, a single heavy enemy shot (up to 7)
+ * one-shot him — "RCK's dying like crazy." Twelve, with any one
+ * hit capped at WINGMAN_HIT_CAP, makes him durable without
+ * making him a wall. */
+const WINGMAN_HULL = 12;
+const WINGMAN_HIT_CAP = 3;
 /** How hard the missile can bend toward its target, in radians per second. */
 const SEEKER_TURN = 3.4;
 const SEEKER_DAMAGE = 3;
@@ -330,7 +414,12 @@ const XP_WAVE_CLEAR = 40;
 /** XP a kill is worth, per point of the enemy's score value. */
 const XP_PER_SCORE = 0.11;
 const UPGRADE_CHOICES = 3;
-const SHIELD_CAP = 6;
+/** Round 15 (Michael's playtest: "I can take 20 hits, I feel
+ * invincible"): the shield pool was half the tankiness problem —
+ * six segments, fast regen, repair drops on top of a 3-point hull
+ * soaked ~20 light hits. Three segments now, and they come back
+ * slowly (below). A hit has to MEAN something again. */
+const SHIELD_CAP = 3;
 /**
  * Ceilings for the tracks that had none.
  *
@@ -429,9 +518,9 @@ const BOSS_UPGRADE_REWARD = 1;
 /** How long the Fog Breaker takes to cut through, on its own. */
 const FOG_AUTO_CUT_SECONDS = 2.4;
 /** Seconds without a hit before shields start coming back. */
-const SHIELD_REGEN_DELAY = 7;
+const SHIELD_REGEN_DELAY = 10;
 /** Seconds per shield segment once regeneration starts. */
-const SHIELD_REGEN_STEP = 4.5;
+const SHIELD_REGEN_STEP = 10;
 /** The nudge holds off until the launch settles, then reads for 9 seconds. */
 const BOMB_HINT_DELAY = 2.5;
 const BOMB_HINT_LIFE = 9;
@@ -562,6 +651,28 @@ const SCREEN_OVERLOAD_RECOVER = 2;
  */
 const BOSS_PRESSURE_INTERVAL = 3.4;
 const BOSS_PRESSURE_CAP = 5;
+/** Seconds of drone-phase play between wave steps when the
+ *  score has earned more than one wave at once (see the wave
+ *  clock in updateDrones). */
+const WAVE_STEP_SECONDS = 6;
+/** The opening grace: seconds at the start of a RUN where
+ *  drones fly but hold fire (see enemyFire). Keyed to the run
+ *  clock ONLY since round 4 — it used to also require wave 1,
+ *  so a wingman (or a hot player) stepping the wave early
+ *  cancelled the grace silently at 13-15 s and the warning
+ *  line, gated the same way, never played (Grok's round 4,
+ *  G1). The wave counter no longer has any say here. */
+const OPENING_GRACE_SECONDS = 18;
+/** The warning call plays this many seconds BEFORE the guns
+ *  go live — at t=18.05 with the first bullet at 18.4 it was a
+ *  caption on a death, not a warning (round 4, G2). */
+const GRACE_WARNING_LEAD = 2;
+/** After the grace, enemy fire RAMPS from GRACE_RAMP_FLOOR to
+ *  full over this many seconds instead of switching on all at
+ *  once — the cliff put a parked player's three hits inside
+ *  ~2 seconds of the first volley (round 4, G2). */
+const GRACE_RAMP_SECONDS = 10;
+const GRACE_RAMP_FLOOR = 0.35;
 /** Warship hangar launches: engine phase, then faster once the hangar is up. */
 const WARSHIP_LAUNCH_INTERVAL = 4.2;
 const WARSHIP_LAUNCH_FAST = 2.6;
@@ -578,6 +689,18 @@ const WEAPON_LADDER = Object.values(WEAPONS).sort((a, b) => a.tier - b.tier);
 const NARROWEST_ENEMY = Math.min(...[...Object.values(ENEMIES), ...Object.values(EARTH_ENEMIES)].map((def) => def.hitbox.w));
 const STAGE_LADDER = Object.values(STAGES).sort((a, b) => a.minWave - b.minWave);
 const BOSS_LADDER = orderedBossKeys(BOSSES);
+
+/** The end-of-act grade (round 7). Kept deliberately simple —
+ *  one screen a player can read at a glance and chase on the
+ *  replay. If RCK was toggled off, the wingman clause drops
+ *  out and the grade rides on hits and chain alone. */
+function computeActGrade(stats: { hits: number; bestMult: number; wingmanLost: boolean }, wingmanEnabled: boolean): string {
+  const lived = !wingmanEnabled || !stats.wingmanLost;
+  if (lived && stats.hits <= 1 && stats.bestMult >= 8) return 'S';
+  if (lived && (stats.hits <= 3 || stats.bestMult >= 5)) return 'A';
+  if (lived || (stats.hits <= 3 && stats.bestMult >= 5)) return 'B';
+  return 'C';
+}
 
 export class Game2A {
   private readonly ctx: CanvasRenderingContext2D;
@@ -597,6 +720,139 @@ export class Game2A {
   private paused = false;
   private selectedShipKey = DEFAULT_SHIP.key;
   private player: Actor = this.newPlayer();
+  // RCK wingman (Michael's order, 2026-11-28): his own ship on the
+  // player's wing, flown by WingmanPilot. On by default; the title
+  // screen toggles it (tap the line, or W). Solo play is untouched
+  // when he is off — every wingman hook checks these fields first.
+  private wingmanEnabled = true;
+  /** Talk scenes (round 17, Michael's direction): before a
+   *  battle starts, the conversation gets faces — a stopped
+   *  scene where each line is presented with the speaker's own
+   *  picture and name while their voice reads it. In-fight
+   *  chatter stays voice-only; this is only for the talks at
+   *  the beginning (the run's opening, and every boss entrance),
+   *  where three unlabelled voices blurred into one. The world
+   *  holds still while a scene plays (frame() routes around
+   *  update()), lines advance when the voice ends, on a tap,
+   *  or on a reading-time backstop. */
+  private talkScene: { lines: BanterLine[]; index: number; clock: number; bossKey: string | null } | null = null;
+  /** The line whose voice clip most recently ended for real
+   *  (VoiceDirector's coded:voice-ended names the line).
+   *  Round 19: ends are OWNED — a scene advances only on its
+   *  own clip's end. Before this, any interrupted line's
+   *  release (RCK's launch line, cut by the boss's first scene
+   *  line on a checkpoint resume) read as the scene's own
+   *  line finishing and skipped the aside ~1.1s in — three
+   *  resumes out of three in Grok's re-play. */
+  private talkEndedFor: { speaker: string; text: string } | null = null;
+  private openingTalkDone = false;
+  private talkAvatars: Record<string, HTMLImageElement> = {};
+  private wingman: WingmanState | null = null;
+  private wingmanDown = false;
+  /** Seconds until the reinforcement hull arrives (round 11). */
+  private wingmanReinforceClock = 0;
+  /** Seconds until another relay may raise a repair beacon. */
+  private beaconCooldown = 0;
+  /** Mission-chatter cooldowns (round 12): the net reacts when
+   * either ship takes a real hit, never more often than this. */
+  private playerHurtSayClock = 0;
+  private wingmanHurtSayClock = 0;
+  private playerHurtVariant = 0;
+  private wingmanReinforceArrived = false;
+  private wingmanHitClock = 0;
+  /** His tier-3 rocket clock (round 15). */
+  private wingmanRocketClock = WINGMAN_ROCKET_INTERVAL;
+  // The dialogue box (Michael, 2026-11-28): one line per speaker at
+  // a time, his wingman voice and his boss voice, below the HUD
+  // where it can be read without covering the fight. A line holds
+  // the stage for a minimum beat before the same speaker may
+  // replace it — a taunt overwritten in under a second is a line
+  // nobody read (Grok's playtest, 2026-11-28). Lines that arrive
+  // during the beat wait in the speaker's QUEUE (round 4: the old
+  // single pending slot let a later line overwrite an earlier
+  // waiting one, and the eaten lines were the ones that mattered
+  // — chain callouts, warnings, the comeback line).
+  private dialogue: { speaker: 'wingman' | 'boss' | 'xrpman'; text: string; clock: number; age: number }[] = [];
+  private dialogueQueue: Record<'wingman' | 'boss' | 'xrpman', { text: string; priority: number; waited: number }[]> = { wingman: [], boss: [], xrpman: [] };
+  /** Banter exchanges (BossBanter.ts) waiting for an empty stage:
+   * staged one line at a time so a conversation reads in order. */
+  private banterQueue: BanterLine[] = [];
+  // RCK the director: his ship book (taught from the live registry)
+  // and his running battle plan for the enemy fleet.
+  private readonly shipBook = buildShipBook(ENEMIES);
+  /** Living-lines memory (round 15 addendum): lifetime hearing
+   *  counts for RCK's lines, persisted across sessions and shared
+   *  BY REFERENCE with the wingman and the director — both of his
+   *  posts remember what this player has already heard, so fresh
+   *  variants keep surfacing the more the game is played. */
+  private lineUse: Record<string, number> = Game2A.loadLineUse();
+  /** Every line actually voiced this run, in order. The Remy/Grok
+   *  playtest loop reads it (window.__codedLineJournal) to find
+   *  the lines that land flat and propose better ones. */
+  readonly lineJournal: { speaker: string; text: string }[] = [];
+  private rckDirector: DirectorState = createDirector(this.lineUse);
+
+  private static loadLineUse(): Record<string, number> {
+    try {
+      const raw = localStorage.getItem('coded-line-use-v1');
+      const parsed: unknown = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed as Record<string, number> : {};
+    } catch { return {}; }
+  }
+
+  private persistLineUse(): void {
+    try { localStorage.setItem('coded-line-use-v1', JSON.stringify(this.lineUse)); } catch { /* private mode etc. */ }
+  }
+  /** The kill chain — the scoring loop (see Chain.ts). */
+  private chain: ChainState = createChain();
+  /** Kill earnings BEFORE the chain multiplier. The wave clock
+   *  reads THIS, never the paid score: chain pay used to feed
+   *  the clock, so a hot chain dragged the waves (and bosses)
+   *  forward — first boss at 16 s on the round-4 mobile run
+   *  (Grok's round 4, C2). Score is for the player; this is
+   *  for the pacing. */
+  private baseScore = 0;
+  /** Seconds of HUD pop left after a chain milestone — the
+   *  multiplier swells briefly so the climb is SEEN. */
+  private chainFlash = 0;
+  /** Seconds of play since the run started; drives the
+   *  opening grace in enemyFire. */
+  private runClock = 0;
+  private graceLineSaid = false;
+  private wingmanSmokeClock = 0;
+  private directorCadence = 1;
+  private directorCount = 1;
+  private campaignFillerClock = 0;
+  private campaignFillerActKey: string | null = null;
+  /** Set when the director's flagship has spoken its halfway
+   *  line in the current boss fight; reset at every boss spawn. */
+  private bossHalfTaunted = false;
+  /** Seconds until the boss voice may speak another decision
+   *  line in this fight (see BOSS_SAY_GAP). */
+  private bossSayGap = 0;
+  /** The x10 payoff: seconds of wider spread left, and the
+   *  flash's remaining life (drawn as a wash over the field). */
+  private chainPayoffClock = 0;
+  private payoffFlash = 0;
+  /** The hull currently on the wingman — the nearest live
+   *  drone each time he takes a hit. A player kill of this
+   *  hull is the save combo. */
+  private wingmanThreat: EnemyActor | null = null;
+  /** Rate limit for the save combo's thanks + burst. */
+  private saveComboClock = 0;
+  /** Per-act counters for the grade screen (in solo play the
+   *  "act" is the whole run; reset at every act advance). */
+  private actStats = { kills: 0, hits: 0, bestMult: 1, wingmanLost: false };
+  /** The act whose midpoint checkpoint has banked this run (round 22). */
+  private midCheckpointAct = '';
+  /** The grade card currently on screen, if any. While it is
+   *  up the fight is frozen (like the level-up choice) and the
+   *  act advance waits inside pendingActAdvance. */
+  private actGrade: { title: string; grade: string; kills: number; bestMult: number; hits: number; wingmanLived: boolean | null; clock: number } | null = null;
+  private pendingActAdvance: (() => void) | null = null;
+  /** The run's grade, computed at finishRun for the results
+   *  screen — the arcade analogue of the act grade. */
+  private runGrade: { grade: string; kills: number; bestMult: number; hits: number; wingmanLived: boolean | null } | null = null;
   private drones: EnemyActor[] = [];
   private hazards: HazardActor[] = [];
   private hostileShots: HostileProjectile[] = [];
@@ -606,9 +862,13 @@ export class Game2A {
   private bolts: ProjectileActor[] = [];
   private pickups: PickupActor[] = [];
   private rings: Actor[] = [];
+  /** RCK's strafe-kill signature flares (round 19, see
+   *  STRAFE_FLASH_LIFE). */
+  private strafeFlashes: { x: number; y: number; life: number }[] = [];
   private debris: Particle[] = [];
   private score = 0;
   private wave = 1;
+  private waveStepClock = 0;
   private boltClock = 0;
   private droneClock = 0;
   private hazardClock = DEFAULT_HAZARD.spawnRate;
@@ -698,6 +958,11 @@ export class Game2A {
   private fighterReady=false;
   private fighterSyncClock=0;
   private weaponEffects:WeaponEffect[]=[];
+  /** The solid pulse beam (round 14): while the max-rapid PULSE
+   * LANCE is equipped there are no bolts — one continuous beam.
+   * Geometry is recomputed every frame; null means not firing. */
+  private pulseBeam:{x1:number;y1:number;x2:number;y2:number;hit:boolean}|null=null;
+  private beamSparkClock=0;
 
   setFlightStory(story:FlightStoryPort):void {this.flightStory=story;story.setActive(false);}
   setFighterArmory(armory:FighterArmoryPort):void {this.fighterArmory=armory;armory.setActive(false);}
@@ -721,6 +986,26 @@ export class Game2A {
     this.input = new Input(canvas);
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    // The visible rect is the truth on phones: Safari's toolbars make
+    // innerHeight taller than what the player can actually see, which used
+    // to stretch the canvas and squish the HUD into the visible strip.
+    window.visualViewport?.addEventListener('resize', () => this.resize());
+    // Talk scenes pace off the real end of each voice line.
+    window.addEventListener('coded:voice-ended', (event) => {
+      const detail = (event as CustomEvent<{ speaker?: string; text?: string }>).detail;
+      if (detail && typeof detail.speaker === 'string' && typeof detail.text === 'string') {
+        this.talkEndedFor = { speaker: detail.speaker, text: detail.text };
+      }
+    });
+    // The faces for the talk scenes: XRPMan wears Michael's own
+    // Telegram picture, RCK wears his — the same circular
+    // bubbles Michael asked for. Bosses use their own ship art
+    // from the asset library when their turn comes.
+    for (const [key, src] of Object.entries({ xrpman: '/assets/avatars/xrpman.jpg', wingman: '/assets/avatars/rck.png' })) {
+      const image = new Image();
+      image.src = src;
+      this.talkAvatars[key] = image;
+    }
   }
 
   async start(): Promise<void> {
@@ -833,17 +1118,36 @@ export class Game2A {
     });
   }
 
+  private viewW = innerWidth;
+  private viewH = innerHeight;
+
   private resize(): void {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.floor(innerWidth * dpr);
-    this.canvas.height = Math.floor(innerHeight * dpr);
-    this.canvas.style.width = `${innerWidth}px`;
-    this.canvas.style.height = `${innerHeight}px`;
+    // Size to the VISUAL viewport (what is actually on screen) rather than
+    // the layout viewport: on iPhone Safari innerHeight counts the area
+    // under the toolbars, so a canvas sized from it renders taller than the
+    // visible area and the whole scene squishes into a strip (Ryan's phone,
+    // 2026-11-30). visualViewport reports the visible rect exactly.
+    const vv = window.visualViewport;
+    this.viewW = Math.floor(vv?.width ?? innerWidth);
+    this.viewH = Math.floor(vv?.height ?? innerHeight);
+    this.canvas.width = Math.floor(this.viewW * dpr);
+    this.canvas.height = Math.floor(this.viewH * dpr);
+    this.canvas.style.width = `${this.viewW}px`;
+    this.canvas.style.height = `${this.viewH}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  private get w(): number { return innerWidth; }
-  private get h(): number { return innerHeight; }
+  private get w(): number { return this.viewW; }
+  private get h(): number { return this.viewH; }
+
+  /** Portrait gate state, owned by LandscapeMode (Michael's order,
+   *  2026-11-30: force landscape). While it is up the game renders its
+   *  frozen scene and updates nothing, so nobody can be shot through the
+   *  card. Absent flag (tests, desktop) means never gated. */
+  private landscapeGateHeld(): boolean {
+    return (window as unknown as { __codedLandscapeGate?: boolean }).__codedLandscapeGate === true;
+  }
 
   /**
    * The action pad: round arcade buttons stacked into the bottom-right corner,
@@ -870,6 +1174,7 @@ export class Game2A {
 
   private frame(dt: number): void {
     if (isGameMenuOpen()) return;
+    if (this.landscapeGateHeld()) { this.render(); return; }
     this.earthArrivalFade=Math.max(0,this.earthArrivalFade-dt);
     // Transit still exposes the Comms log. Tick its reveal/input guard before
     // either cinematic returns, without starting the next act's briefing early.
@@ -885,7 +1190,7 @@ export class Game2A {
     if(this.earthEntry){
       this.fighterArmory?.block();
       if(!this.storyCapturedInput){this.input.setActive(false);this.storyCapturedInput=true;}
-      if(!this.paused){this.updateEarthEntry(dt);this.updateDebris(dt);}
+      if(!this.paused){this.updateEarthEntry(dt);this.updateDebris(dt);this.updateWingman(dt);}
       this.render();return;
     }
     if(this.cloudDescent!==null){
@@ -896,6 +1201,7 @@ export class Game2A {
       if(cloudTap&&inCircle(this.zone.pause,cloudTap.x,cloudTap.y))this.setPaused(!this.paused);
       if(!this.paused&&this.mode==='play'){
         this.clock+=dt;
+        this.tickBeaconCooldown(dt);
         if(cloudTap){
           if(inCircle(this.zone.bomb,cloudTap.x,cloudTap.y))this.useBomb();
           else if(inCircle(this.zone.special,cloudTap.x,cloudTap.y))this.useSpecial();
@@ -908,6 +1214,11 @@ export class Game2A {
         if(cloudDouble&&!this.inControls(cloudDouble.x,cloudDouble.y)){this.bombHintShown=true;this.useBomb();}
         this.cloudDescent=Math.min(CLOUD_DESCENT_DURATION,this.cloudDescent+dt);
         this.movePlayer(dt);this.updateFacing(dt);
+        // RCK flies the descent too (round 16): this branch used
+        // to skip updateWingman entirely — no movement, no fire,
+        // no reinforcement clock — so he vanished for the whole
+        // Earth approach, exactly as Michael reported.
+        this.updateWingman(dt);
         this.updateDescentEncounters(dt);
         this.updateBolts(dt);this.updateSeekers(dt);
         this.moveDrones(dt);
@@ -926,7 +1237,25 @@ export class Game2A {
       }
       this.render();return;
     }
+    // Talk scenes hold the world (round 17): while a
+    // conversation is up, the fight waits — the game clock
+    // itself stops here, before anything below can advance.
+    // A tap advances the line (the pause corner still
+    // pauses); the voice ending advances it too.
+    if (this.talkScene && this.mode === 'play') {
+      if (this.input.consumePause()) this.setPaused(!this.paused);
+      if (!this.paused) {
+        const talkTap = this.input.consumeTap();
+        if (talkTap && inCircle(this.zone.pause, talkTap.x, talkTap.y)) this.setPaused(!this.paused);
+        else if (talkTap) this.advanceTalkScene();
+        this.updateTalkScene(dt);
+      }
+      this.render();
+      this.drawTalkScene();
+      return;
+    }
     if(!this.campaignArmory?.active)this.clock += dt;
+    if (this.mode === 'play' && !this.paused) this.tickBeaconCooldown(dt);
     if(this.mode==='play'&&this.campaignArmory&&this.clock>=this.fighterSyncClock&&(!this.fighterReady||this.campaignArmory.state.rank<Math.min(20,this.xpLevel)))this.syncFighterMastery();
     const storyAct=this.mode==='play'&&this.activePlanetKey==='ledger_prime'&&!this.paused&&!this.campaignArmory?.active?this.missionDirector.currentAct?.key??null:null;
     const restorationSafe=this.groundRestorationPending&&this.drones.length===0&&this.hazards.every(friendlyGround)&&this.hostileShots.length===0;
@@ -953,6 +1282,7 @@ export class Game2A {
     // The keyboard shortcut stays unconditional: it cannot be hit by accident
     // with a thumb, and it is how the panel gets opened during development.
     if (this.input.consumeDiagnostics()) this.showAssets = !this.showAssets;
+    if (this.input.consumeWingmanToggle() && this.mode === 'title') this.wingmanEnabled = !this.wingmanEnabled;
     if (this.input.consumePause() && this.mode === 'play') this.setPaused(!this.paused);
     if (this.launchClock <= 0 && this.input.consumeSpecial() && this.mode === 'play') this.useSpecial();
     if (this.launchClock <= 0 && this.input.consumeBomb() && this.mode === 'play') this.useBomb();
@@ -974,7 +1304,11 @@ export class Game2A {
 
     const tap = this.input.consumeTap();
     if (!tap) return;
-    if (this.mode === 'title') { this.selectedShipKey = DEFAULT_SHIP.key; this.reset(); return; }
+    if (this.mode === 'title') {
+      // The wingman line on the title is a switch, not a start.
+      if (inside(this.wingmanToggleRect(), tap.x, tap.y)) { this.wingmanEnabled = !this.wingmanEnabled; return; }
+      this.selectedShipKey = DEFAULT_SHIP.key; this.reset(); return;
+    }
     if (this.mode === 'results') {
       const save = this.resumeCheckpoint();
       const buttons = this.resultsButtons();
@@ -989,6 +1323,11 @@ export class Game2A {
       if (picked) this.applyUpgrade(picked.kind);
       return;
     }
+    // The grade card swallows taps whole — and for its first
+    // 0.4 s it ignores them (round 8): the tap that killed the
+    // last enemy of the act was already in flight when the
+    // card appeared, and it should not skip the reward.
+    if (this.actGrade) { this.tapActGrade(); return; }
     if (this.diagnostics && inCircle(this.zone.assets, tap.x, tap.y)) return void (this.showAssets = !this.showAssets);
     if (inCircle(this.zone.pause, tap.x, tap.y)) return void this.setPaused(!this.paused);
     if (this.launchClock > 0) return;
@@ -1001,6 +1340,13 @@ export class Game2A {
     // A level-up freezes the fight. Picking an upgrade under fire is not a
     // choice, it is a reflex test.
     if (this.upgradeOffer.length > 0) return;
+    // The act grade freezes the fight the same way (round 7):
+    // the card ticks down, then the deferred advance runs.
+    if (this.actGrade) {
+      this.actGrade.clock -= dt;
+      if (this.actGrade.clock <= 0) this.dismissActGrade();
+      return;
+    }
 
     if (this.launchClock > 0) {
       this.updateLaunchReveal(dt);
@@ -1009,6 +1355,7 @@ export class Game2A {
     }
 
     this.movePlayer(dt);
+    this.updateWingman(dt);
     this.groundTravel += this.currentStage().scrollSpeed * dt;
     if(this.missionDirector.activeMission&&['ledger_city','regulatory_outpost'].includes(this.currentStage().key))this.cityPathPosition+=dt/10;
     for(const restored of this.restoredGround){restored.y+=this.currentStage().scrollSpeed*dt;restored.life-=dt;}
@@ -1036,6 +1383,30 @@ export class Game2A {
       }
     }
 
+    // Run-level clocks, once per play frame in every mode: the
+    // opening grace timer, and the chain — which breaks here,
+    // in the open, where both of RCK's voices can mark it.
+    this.runClock += dt;
+    this.bossSayGap = Math.max(0, this.bossSayGap - dt);
+    this.chainFlash = Math.max(0, this.chainFlash - dt);
+    this.payoffFlash = Math.max(0, this.payoffFlash - dt);
+    this.chainPayoffClock = Math.max(0, this.chainPayoffClock - dt);
+    if (this.chain.mult > this.actStats.bestMult) this.actStats.bestMult = this.chain.mult;
+    const lostMult = chainTick(this.chain, dt);
+    if (lostMult >= 5 && this.wingmanEnabled) {
+      // Pooled (round 19): the single gloat fired ~34 times a
+      // run in Grok's re-play and grated. Same beat, five takes.
+      this.sayChainLine('chainBreak', CHAIN_BREAK_GLOATS, 2);
+    }
+    // The guns-live warning is keyed to the CLOCK only and
+    // lands GRACE_WARNING_LEAD seconds early — a warning the
+    // player can act on (round 4, G1/G2). It is a beat: the
+    // dialogue queue ranks it above any taunt in the way.
+    if (!this.graceLineSaid && this.runClock >= OPENING_GRACE_SECONDS - GRACE_WARNING_LEAD) {
+      this.graceLineSaid = true;
+      if (this.wingmanEnabled) this.sayWingman('Guns are live — keep moving!', 2);
+    }
+
     this.updateCombatLifecycle(dt);
   }
 
@@ -1047,6 +1418,12 @@ export class Game2A {
     this.updateRings(dt);
     if (this.bombClock > 0) this.bombClock = Math.max(0, this.bombClock - dt);
     if (this.bossClearClock > 0) this.bossClearClock = Math.max(0, this.bossClearClock - dt);
+    if (this.wingmanEnabled && !this.bossHalfTaunted && this.boss && this.boss.state === 'fight' && (this.boss.hp ?? 0) <= this.boss.maxHp / 2) {
+      this.bossHalfTaunted = true;
+      if (!this.stageBanterExchange(bossBanter(this.boss.bossKey, 'half'))) {
+        this.sayBoss(directorBossLine(this.rckDirector, true), 1);
+      }
+    }
     if (this.missionBannerClock > 0) this.missionBannerClock = Math.max(0, this.missionBannerClock - dt);
     // The double-tap nudge only runs while it is still true and still useful:
     // in flight, with a bomb in the rack, and only until the player uses one.
@@ -1066,6 +1443,15 @@ export class Game2A {
 
   private updateLaunchReveal(dt: number): void {
     this.launchClock = Math.max(0, this.launchClock - dt);
+    // The launch has settled; before the battle starts, the
+    // two of them talk (round 17): the opening conversation
+    // replaces the briefing text that used to cross the screen.
+    // Earth campaign runs only, once per run.
+    if (this.launchClock <= 0 && !this.openingTalkDone && this.mode === 'play'
+      && this.activePlanetKey === 'ledger_prime' && this.wingmanEnabled) {
+      this.openingTalkDone = true;
+      this.openTalkScene(OPENING_EXCHANGE);
+    }
     const elapsed = this.launchTotal - this.launchClock;
     const entranceStart = EARTH_LAUNCH_REVEAL.musicLead + EARTH_LAUNCH_REVEAL.entranceDelay;
     const entranceEnd = entranceStart + EARTH_LAUNCH_REVEAL.entranceDuration;
@@ -1169,6 +1555,12 @@ export class Game2A {
       attackClock: BOSS_ATTACKS.aimed_volley.telegraph,
       attackAim: this.w / 2,
     };
+    // The director speaks for his flagship (Grok's playtest: his
+    // boss voice stayed silent through whole boss fights). An
+    // entrance line now, a halfway line when the fight turns.
+    this.bossHalfTaunted = false;
+    this.bossSayGap = 0;
+    this.stageBossEntrance(def.key);
   }
 
   private startRegulatoryWarship(): void {
@@ -1180,6 +1572,7 @@ export class Game2A {
     this.warshipDirector.reset();
     this.cueMusic('boss_regulatory_warship');
     this.missionBannerText = 'CAPITAL SHIP // REGULATORY WARSHIP';
+    this.stageBossEntrance('regulatory_warship');
     this.missionBannerClock = 2.8;
     this.warship = {
       x: this.w / 2,
@@ -1331,13 +1724,42 @@ export class Game2A {
 
   private updateAuthoredFlight(dt: number): void {
     const beaconLesson=this.earthEncounterDirector.currentGroupLabel?.startsWith('CLARITY BEACON');
-    const activeThreats = this.drones.length + this.hazards.filter(h=>!friendlyGround(h)||(beaconLesson&&h.y<this.h*.6)).length;
+    // The authored sequencer paces on AUTHORED threats only. The
+    // director's campaign filler shares the sky but not the script:
+    // if his hulls counted here, the next authored group would wait
+    // on a stream that is not the act's to clear.
+    const activeThreats = this.drones.filter((drone) => !drone.filler).length + this.hazards.filter(h=>!friendlyGround(h)||(beaconLesson&&h.y<this.h*.6)).length;
     if(activeThreats===0&&this.groundRestorationPending&&this.flightStory&&!this.flightStory.districtRestored){this.hostileShots=[];return;}
     const state = this.earthEncounterDirector.update(dt, activeThreats);
     for (const spawn of state.spawns) {
       if (spawn.kind === 'enemy') this.spawnMissionDrone(spawn.enemyKey, spawn.x);
       else this.spawnMissionHazard(spawn.hazardKey, spawn.x, spawn.side);
     }
+    this.maybeBankMidActCheckpoint();
+    // The quiet window (round 7): an authored group just
+    // landed — the director stops sending for a few seconds
+    // and lets the set-piece own the sky.
+    if (state.spawns.length > 0) {
+      this.campaignFillerClock = Math.max(this.campaignFillerClock, CAMPAIGN_QUIET_WINDOW);
+    }
+    // Deference: authored groups spawn regardless of the cap.
+    // When one lands on a sky the director is using and pushes
+    // the load past it, he pulls his filler back until the
+    // authored beat has its sky again (round 6: load peaked at
+    // 16 against a cap of 6-8 — authored hulls stacked on his).
+    let load = this.arenaLoad();
+    const cap = this.arenaEnemyCap();
+    if (load > cap) {
+      for (const drone of this.drones) {
+        if (load <= cap) break;
+        if (drone.filler && drone.stance !== 'fleeing') {
+          drone.stance = 'fleeing';
+          drone.direction = drone.x < this.w / 2 ? -1 : 1;
+          load -= HULL_COMBAT[this.enemyDef(drone.enemyKey).hull].slots;
+        }
+      }
+    }
+    this.updateCampaignFiller(dt, state.completed);
     this.moveDrones(dt);
     this.moveHazards(dt);
 
@@ -1394,6 +1816,46 @@ export class Game2A {
   }
 
   /**
+   * Mid-act checkpoint (round 22, Michael's order: "you don't restart
+   * after death"). Act-start checkpoints alone meant dying four minutes
+   * into a five-minute act replayed the whole act. So once a flight
+   * act's authored groups are half flown, the run banks a second
+   * checkpoint that resumes at the group in play. Banked once per act
+   * per run; the banner tells the player it landed, the same words the
+   * act-start banks use.
+   */
+  private maybeBankMidActCheckpoint(): void {
+    const mission = this.missionDirector.activeMission;
+    const act = this.missionDirector.currentAct;
+    if (!mission || !act || !this.activePlanetKey) return;
+    if (this.midCheckpointAct === act.key) return;
+    const total = this.earthEncounterDirector.totalGroups;
+    if (total < 4) return;
+    const groupIndex = this.earthEncounterDirector.currentGroupIndex;
+    if (groupIndex < Math.floor(total / 2)) return;
+    const def = mission.checkpoints.find((item) => item.resumeActKey === act.key);
+    if (!def) return;
+    this.midCheckpointAct = act.key;
+    this.progress = recordMissionCheckpoint(this.progress, {
+      planetKey: this.activePlanetKey,
+      missionKey: mission.key,
+      checkpointKey: `${def.key}.mid`,
+      checkpointLabel: `${def.label} MIDPOINT`,
+      resumeActKey: def.resumeActKey,
+      shipKey: this.selectedShipKey,
+      weaponTier: this.weaponTier(),
+      bombs: this.bombs,
+      score: this.score,
+      savedAt: Date.now(),
+      resumeGroup: groupIndex,
+      ...this.upgradeSnapshot(),
+    });
+    this.saveProgress();
+    this.missionBannerText = `CHECKPOINT SECURED // ${def.label} MIDPOINT`;
+    this.missionBannerClock = 2.8;
+  }
+
+  /**
    * Banks the checkpoint that resumes into whichever act is current.
    *
    * Shared by the two paths that finish an act, rather than written twice:
@@ -1428,7 +1890,50 @@ export class Game2A {
     return checkpoint;
   }
 
+  /** Grade the act that just ended and hold the advance
+   *  behind the card (round 7). The fight freezes while the
+   *  card is up; a tap or the clock dismisses it and the
+   *  deferred advance runs. Stats reset for the next act at
+   *  the moment the advance fires, so nothing is double-counted
+   *  and nothing is lost. */
+  private showActGrade(advance: () => void, title: string): void {
+    const stats = this.actStats;
+    this.actGrade = {
+      title,
+      grade: computeActGrade(stats, this.wingmanEnabled),
+      kills: stats.kills,
+      bestMult: stats.bestMult,
+      hits: stats.hits,
+      wingmanLived: this.wingmanEnabled ? !stats.wingmanLost : null,
+      clock: GRADE_SHOW_SECONDS,
+    };
+    this.pendingActAdvance = () => {
+      advance();
+      this.actStats = { kills: 0, hits: 0, bestMult: 1, wingmanLost: false };
+    };
+  }
+
+  /** A tap on the grade card: honored only once the card has
+   *  been up a beat (see the tap handler). */
+  private tapActGrade(): void {
+    if (this.actGrade && this.actGrade.clock <= GRADE_SHOW_SECONDS - 0.4) this.dismissActGrade();
+  }
+
+  private dismissActGrade(): void {
+    if (!this.actGrade) return;
+    this.actGrade = null;
+    const advance = this.pendingActAdvance;
+    this.pendingActAdvance = null;
+    advance?.();
+  }
+
   private completeMissionFlightAct(): void {
+    if (this.actGrade) return;
+    if (!this.missionDirector.activeMission || !this.missionDirector.currentAct) return;
+    this.showActGrade(() => this.advanceFromFlightAct(), 'ACT COMPLETE');
+  }
+
+  private advanceFromFlightAct(): void {
     const mission = this.missionDirector.activeMission;
     const act = this.missionDirector.currentAct;
     if (!mission || !act) return;
@@ -1623,8 +2128,8 @@ export class Game2A {
         while (delta < -Math.PI) delta += Math.PI * 2;
         seeker.angle += clamp(delta, -SEEKER_TURN * dt, SEEKER_TURN * dt);
       }
-      seeker.vx = Math.cos(seeker.angle) * SEEKER_SPEED;
-      seeker.vy = Math.sin(seeker.angle) * SEEKER_SPEED;
+      seeker.vx = Math.cos(seeker.angle) * (seeker.speed ?? SEEKER_SPEED);
+      seeker.vy = Math.sin(seeker.angle) * (seeker.speed ?? SEEKER_SPEED);
       seeker.x += seeker.vx * dt;
       seeker.y += seeker.vy * dt;
     }
@@ -1633,9 +2138,513 @@ export class Game2A {
     ));
   }
 
+  /**
+   * Put a line on a speaker's stage — or in his queue when the
+   * stage is mid-beat. Priority 1 (a beat: a warning, a chain
+   * callout, a comeback, a boss entrance) ranks ahead of queued
+   * priority-0 taunts; a full queue sheds its lowest, oldest
+   * line — and a taunt that arrives at a full queue of beats
+   * sheds ITSELF. No line ever silently overwrites a waiting
+   * one (round 4, C1). Priority 2 (the guns-live warning, the
+   * chain-break gloat) CUTS the held line and takes the stage
+   * at once: round 5 measured the warning landing 0.56 s ahead
+   * of the guns when it had to wait out a hold, and the gloat
+   * arriving 1-2 s after the break it was mourning.
+   */
+  private setDialogue(speaker: 'wingman' | 'boss' | 'xrpman', text: string, priority = 0): void {
+    const current = this.dialogue.find((entry) => entry.speaker === speaker);
+    if (current && current.text !== text && current.age < DIALOGUE_MIN_HOLD && priority < 2) {
+      const queue = this.dialogueQueue[speaker];
+      const at = queue.findIndex((item) => item.priority < priority);
+      if (at === -1) queue.push({ text, priority, waited: 0 });
+      else queue.splice(at, 0, { text, priority, waited: 0 });
+      if (queue.length > DIALOGUE_QUEUE_MAX) {
+        // Shed the lowest rank; ties go to the oldest. The new
+        // line is in the queue by now, so a low-priority arrival
+        // at a queue full of beats drops itself, never a beat.
+        let shed = 0;
+        for (let i = 1; i < queue.length; i += 1) {
+          if (queue[i].priority <= queue[shed].priority) shed = i;
+        }
+        queue.splice(shed, 1);
+      }
+      return;
+    }
+    this.dialogue = this.dialogue.filter((entry) => entry.speaker !== speaker);
+    this.dialogue.push({ speaker, text, clock: 4.5, age: 0 });
+    this.emitVoice(speaker, text);
+  }
+
+  private sayWingman(line: string, priority = 0): void {
+    this.setDialogue('wingman', line, priority);
+  }
+
+  /** The last chain-pool line spoken, per pool (round 19):
+   *  the living-lines picker never repeats it back to back. */
+  private lastChainLine: Record<string, string> = {};
+
+  /** Draw one line from a chain pool with the living-lines
+   *  weighting (round 19): lines heard less weigh more, the
+   *  just-spoken line sits out, and every pick is counted in
+   *  the shared hearing record the wingman and director use,
+   *  so the pools stay fresh across runs, not just in one. */
+  private pickChainLine(poolKey: string, pool: BanterLine[]): BanterLine {
+    const last = this.lastChainLine[poolKey];
+    let total = 0;
+    const weights = pool.map((line) => {
+      const weight = line.text === last ? 0 : 1 / (1 + (this.lineUse[line.text] ?? 0));
+      total += weight;
+      return weight;
+    });
+    let roll = Math.random() * (total > 0 ? total : 1);
+    let picked = pool[0];
+    for (let i = 0; i < pool.length; i += 1) {
+      roll -= weights[i];
+      if (roll <= 0) { picked = pool[i]; break; }
+    }
+    if (total === 0) picked = pool[Math.floor(Math.random() * pool.length)];
+    this.lastChainLine[poolKey] = picked.text;
+    this.lineUse[picked.text] = (this.lineUse[picked.text] ?? 0) + 1;
+    return picked;
+  }
+
+  /** Stage one pooled chain line through its own speaker. */
+  private sayChainLine(poolKey: string, pool: BanterLine[], priority: number): void {
+    const line = this.pickChainLine(poolKey, pool);
+    if (line.speaker === 'boss') this.sayBoss(line.text, priority);
+    else this.sayWingman(line.text, priority);
+  }
+
+  private sayBoss(line: string, priority = 0): void {
+    this.setDialogue('boss', line, priority);
+  }
+
+  private sayXrpman(line: string, priority = 0): void {
+    this.setDialogue('xrpman', line, priority);
+  }
+
+  /** Queue a scripted exchange: lines enter the stage one at a
+   * time, in order, whenever the stage is empty (pumped in
+   * updateWingman) — a conversation, never a stack. */
+  private stageBanterExchange(lines: BanterLine[] | null): boolean {
+    if (!lines || lines.length === 0) return false;
+    this.banterQueue.push(...lines);
+    return true;
+  }
+
+  /** Boss entrance voice: the scripted banter when this boss has
+   * one, else the director's own entrance line, as before.
+   * Round 17: a scripted entrance is a TALK SCENE now — the
+   * boss speaks first, with his picture and name on the line,
+   * the heroes answer with theirs, and only then does the
+   * fight start. Michael could not tell the three voices
+   * apart when the exchange played bare over the fight. */
+  private stageBossEntrance(bossKey: string): void {
+    if (!this.wingmanEnabled) return;
+    const entrance = bossBanter(bossKey, 'entrance');
+    if (entrance) {
+      // Round 18: the boss's aside to the player leads the
+      // scene — he sends out his squads and dares them in
+      // before the heroes' exchange begins, in words the
+      // heroes never hear.
+      const scene = [...(BOSS_ASIDES[bossKey] ?? []), ...entrance];
+      if (this.talkScene) { this.stageBanterExchange(scene); return; }
+      this.openTalkScene(scene, bossKey);
+      return;
+    }
+    this.sayBoss(directorBossLine(this.rckDirector, false), 1);
+  }
+
+  /** Open a talk scene: the world holds still (frame() routes
+   * around update() while a scene is up) and the first line's
+   * voice starts at once. */
+  private openTalkScene(lines: BanterLine[], bossKey: string | null = null): void {
+    if (!lines || lines.length === 0) return;
+    this.talkScene = { lines: [...lines], index: 0, clock: 0, bossKey };
+    this.talkEndedFor = null;
+    const line = this.talkScene.lines[0];
+    // Scene lines cut deliberately: whatever was mid-sentence
+    // when the scene opened yields the stage at once instead
+    // of queueing behind (round 19).
+    this.emitVoice(line.speaker, line.text, true);
+  }
+
+  private advanceTalkScene(): void {
+    const scene = this.talkScene;
+    if (!scene) return;
+    scene.index += 1;
+    scene.clock = 0;
+    this.talkEndedFor = null;
+    if (scene.index >= scene.lines.length) { this.talkScene = null; return; }
+    const line = scene.lines[scene.index];
+    this.emitVoice(line.speaker, line.text, true);
+  }
+
+  /** Tick the scene: a line yields when its voice actually
+   * ends, or when its reading time runs out (the backstop for
+   * a line with no clip, and the only clock in test rigs).
+   * Round 18: the first backstop was sized to reading speed,
+   * but the VOICES run slower than reading — the timer fired
+   * mid-line and the next voice cut the current one off
+   * (Michael: "they interrupt each other"). The backstop is
+   * now a true backstop, sized well past any clip: the
+   * voice's own end is the normal advance, the timer only
+   * rescues a line that truly has no voice. */
+  private updateTalkScene(dt: number): void {
+    const scene = this.talkScene;
+    if (!scene) return;
+    scene.clock += dt;
+    const line = scene.lines[scene.index];
+    const readTime = Math.min(11, 3.0 + line.text.length * 0.09);
+    // Round 19: the end must be this line's OWN (see
+    // talkEndedFor) — another line's end no longer advances.
+    const ownEnd = this.talkEndedFor !== null
+      && this.talkEndedFor.speaker === line.speaker
+      && this.talkEndedFor.text === line.text;
+    if ((ownEnd && scene.clock > 1.2) || scene.clock >= readTime) this.advanceTalkScene();
+  }
+
+  /**
+   * The director's pick, on the same rails the random formation
+   * picker always obeyed: only hulls this wave has unlocked, only
+   * what fits the arena room left. His cadence rides along — press
+   * tightens the spawn clock, mercy breathes it out.
+   */
+  private directorPick(room: number): string | undefined {
+    const decision = this.askDirector(room);
+    return decision.key ?? undefined;
+  }
+
+  /**
+   * One decision from the director, whoever is asking — the
+   * drone clock in open play, or the boss's pressure trickle
+   * during a fight. Same book, same rails, same voice: there is
+   * one commander in this game, and every enemy that arrives
+   * outside the authored mission scripts is his order.
+   */
+  private askDirector(room: number): DirectorDecision {
+    const ship = this.playerDef();
+    const decision = directorDecide(this.rckDirector, this.shipBook, {
+      wave: this.wave,
+      playerHull: Math.max(0, (this.player.hp ?? 0) / Math.max(1, ship.hp)),
+      playerHp: this.player.hp ?? 0,
+      killsThisWave: this.killedThisWave,
+      escapedThisWave: this.escapedThisWave,
+      wingmanAlive: Boolean(this.wingman && this.wingman.mode !== 'ejected'),
+      fieldCount: this.drones.length,
+    }, room, (key) => this.formationCost(key), availableEnemyKeys(ENEMIES, this.wave));
+    this.directorCadence = decision.cadence;
+    this.directorCount = decision.count;
+    if (decision.say && this.bossSayGap <= 0) {
+      this.sayBoss(decision.say);
+      this.bossSayGap = BOSS_SAY_GAP;
+    }
+    return decision;
+  }
+
+  /**
+   * The director's traffic in a campaign flight act (Michael's
+   * call, 2026-11-28: RCK commands the general traffic in campaign
+   * too; the authored beats stay authored). His filler flies
+   * AROUND the authored spine: picks come from the same ship book,
+   * on the same arena budget the authored hulls already count
+   * against, and his strategies and voice run exactly as in solo.
+   * The moment the authored encounter completes, he recalls the
+   * filler — those hulls break off and flee — so the act still
+   * closes on the authored stragglers alone and the completion
+   * gate is never held open by a stream that has stopped.
+   */
+  private updateCampaignFiller(dt: number, encounterCompleted: boolean): void {
+    if (!this.wingmanEnabled) return;
+    const actKey = this.missionDirector.currentAct?.key ?? null;
+    if (actKey !== this.campaignFillerActKey) {
+      this.campaignFillerActKey = actKey;
+      this.campaignFillerClock = 0;
+    }
+    if (encounterCompleted) {
+      for (const drone of this.drones) {
+        if (drone.filler && drone.stance !== 'fleeing') {
+          drone.stance = 'fleeing';
+          drone.direction = drone.x < this.w / 2 ? -1 : 1;
+        }
+      }
+      return;
+    }
+    this.campaignFillerClock -= dt;
+    if (this.campaignFillerClock > 0) return;
+    const room = this.arenaEnemyCap() - this.arenaLoad();
+    const enemyKey = room > 0 ? this.directorPick(room) : undefined;
+    if (enemyKey === undefined) {
+      this.campaignFillerClock = ARENA_FULL_RETRY;
+      return;
+    }
+    const def = this.enemyDef(enemyKey);
+    this.spawnFormation(enemyKey, true);
+    this.campaignFillerClock = Math.min(def.spawnRate, spawnInterval(this.wave)) * this.directorCadence;
+  }
+
+  /**
+   * Pay a kill through the chain: the kill feeds the chain,
+   * the chain sets the price. Milestones get a voice — his
+   * wingman cheers the climb, his commander answers it — and
+   * only in the directed mode; the chain itself scores in
+   * every mode. XP is NOT multiplied (it is awarded on base
+   * score at the kill sites): the chain is a score chase,
+   * not a progression accelerator.
+   */
+  private chainKillScore(base: number): number {
+    this.baseScore += base;
+    const { mult, milestone } = chainKill(this.chain);
+    if (milestone !== null) this.chainFlash = 0.35;
+    if (milestone === 10) {
+      // The payoff (round 7): topping out a chain is the best
+      // moment in the game, so it pays out — a flash and a few
+      // seconds of wider spread. Once per climb: chainKill only
+      // reports the milestone on the kill that REACHES x10.
+      this.payoffFlash = 0.35;
+      this.chainPayoffClock = CHAIN_PAYOFF_SECONDS;
+    }
+    if (this.wingmanEnabled && milestone !== null) {
+      // Chain callouts are beats — in round 4 an x3 callout was
+      // eaten by a "Back on the wing" arriving 1.7 s later; the
+      // queue ranks these above taunts so the climb is heard.
+      // Pooled (round 19): these were four fixed lines and the
+      // journal's most-repeated lines in the game — the x3
+      // callout alone fired ~70 times a run. Each milestone
+      // now draws a living pool (see CHAIN_CALLOUTS).
+      if (milestone === 3) this.sayChainLine('x3', CHAIN_CALLOUTS.x3, 1);
+      else if (milestone === 5) this.sayChainLine('x5', CHAIN_CALLOUTS.x5, 1);
+      else if (milestone === 8) this.sayChainLine('x8', CHAIN_CALLOUTS.x8, 1);
+      else if (milestone === 10) this.sayChainLine('x10', CHAIN_CALLOUTS.x10, 1);
+    }
+    return base * mult;
+  }
+
+  /**
+   * RCK's wingman, stepped once per play frame. All decisions live
+   * in WingmanPilot; this hook only feeds it the world, spawns his
+   * bolts into the same stream the player's guns use, and shows
+   * his lines. He spawns lazily on the first play frame of a run
+   * and, once ejected, stays out until the next run (wingmanDown).
+   */
+  private updateWingman(dt: number): void {
+    // Banter pump: a scripted exchange takes the stage one line
+    // at a time, only when nothing else is staged.
+    if (this.banterQueue.length > 0 && this.dialogue.length === 0) {
+      const next = this.banterQueue.shift()!;
+      this.setDialogue(next.speaker, next.text, 1);
+    }
+    // Queued lines age while they wait. A boss taunt that has
+    // waited past its moment expires unspoken (round 7) —
+    // beats are exempt; they are the moments.
+    for (const speaker of ['wingman', 'boss', 'xrpman'] as const) {
+      const queue = this.dialogueQueue[speaker];
+      for (const item of queue) item.waited += dt;
+      if (speaker === 'boss' && this.boss) {
+        this.dialogueQueue.boss = queue.filter((item) => item.priority > 0 || item.waited <= TAUNT_QUEUE_EXPIRY);
+      }
+    }
+    if (this.saveComboClock > 0) this.saveComboClock = Math.max(0, this.saveComboClock - dt);
+    // The dialogue clock: a staged line ages; when its beat is
+    // up (or it expires) the head of the speaker's queue takes
+    // the stage — beats first, then taunts, FIFO within a rank.
+    for (const entry of this.dialogue) {
+      entry.clock = Math.max(0, entry.clock - dt);
+      entry.age += dt;
+      const queue = this.dialogueQueue[entry.speaker];
+      if (queue.length > 0 && (entry.age >= DIALOGUE_MIN_HOLD || entry.clock <= 0)) {
+        const next = queue.shift()!;
+        entry.text = next.text;
+        entry.clock = 4.5;
+        entry.age = 0;
+        this.emitVoice(entry.speaker, next.text);
+      }
+    }
+    this.dialogue = this.dialogue.filter((entry) => entry.clock > 0);
+    // A speaker whose line expired with a queue still waiting
+    // speaks again at once — the queue never strands.
+    for (const speaker of ['wingman', 'boss', 'xrpman'] as const) {
+      const queue = this.dialogueQueue[speaker];
+      if (queue.length > 0 && !this.dialogue.some((entry) => entry.speaker === speaker)) {
+        const next = queue.shift()!;
+        this.dialogue.push({ speaker, text: next.text, clock: 4.5, age: 0 });
+        this.emitVoice(speaker, next.text);
+      }
+    }
+    if (this.wingmanHitClock > 0) this.wingmanHitClock = Math.max(0, this.wingmanHitClock - dt);
+    // Reinforcement arrival: the clock runs while he is down;
+    // when it lands, the spawn below brings the fresh hull in.
+    if (this.playerHurtSayClock > 0) this.playerHurtSayClock = Math.max(0, this.playerHurtSayClock - dt);
+    if (this.wingmanHurtSayClock > 0) this.wingmanHurtSayClock = Math.max(0, this.wingmanHurtSayClock - dt);
+    if (this.wingmanDown && this.wingmanEnabled && this.mode === 'play' && this.wingmanReinforceClock > 0) {
+      this.wingmanReinforceClock = Math.max(0, this.wingmanReinforceClock - dt);
+      if (this.wingmanReinforceClock <= 0) {
+        this.wingmanDown = false;
+    this.wingmanReinforceClock = 0;
+    this.wingmanReinforceArrived = false;
+        this.wingmanReinforceArrived = true;
+      }
+    }
+    if (!this.wingmanEnabled || this.mode !== 'play' || this.wingmanDown) return;
+    if (!this.wingman) {
+      const ship = this.playerDef();
+      this.wingman = createWingman(this.player, ship.hitbox, WINGMAN_HULL, this.lineUse);
+      if (this.wingmanReinforceArrived) {
+        this.wingmanReinforceArrived = false;
+        this.sayWingman(WINGMAN_REINFORCE_ARRIVE_LINE, 1);
+      } else {
+        this.sayWingman(wingmanLaunchLine(this.wingman), 1);
+      }
+    }
+    const wm = this.wingman;
+    const lane = this.playerLane();
+    const wasMode = wm.mode;
+    const step = stepWingman(wm, {
+      player: this.player,
+      playerTarget: null,
+      boss: this.boss && this.boss.state === 'fight' ? this.boss : null,
+      foes: this.drones,
+      hostile: this.hostileShots,
+      tier: this.wingmanTier(),
+      width: this.w,
+      laneTop: lane.top,
+      laneBottom: lane.bottom,
+    }, dt);
+    if (step.say) this.sayWingman(step.say, step.sayBeat ? 1 : 0);
+    // The break-off burn: the moment he falls back, shots stop
+    // tracking him for a breath (round 6: he bailed at 0.3 hp
+    // in a boss fight and was shot dead in the doorway).
+    if (wasMode !== 'evade' && wm.mode === 'evade') {
+      this.wingmanHitClock = Math.max(this.wingmanHitClock, WINGMAN_BREAK_OFF_BURN);
+    }
+    // A limping ship trails sparks — the player should SEE the
+    // fallback, not just hear about it. Round 4: the first cut
+    // was too dim to notice (small cyan debris at a 0.12 s
+    // cadence) — amber, and half again as much of it.
+    if (wm.mode === 'evade') {
+      this.wingmanSmokeClock -= dt;
+      if (this.wingmanSmokeClock <= 0) {
+        this.spawnDebris(wm.body.x, wm.body.y, 32);
+        this.spawnDebris(wm.body.x, wm.body.y, 32);
+        this.wingmanSmokeClock = 0.16;
+      }
+    }
+    if (step.fire) {
+      const weapon = this.currentWeapon();
+      const projectile = this.projectileDef(weapon.projectileKey);
+      // The comeback burst fires a TWIN SPREAD — two bolts
+      // fanned a few degrees apart — so the return reads on
+      // screen as a lane being cleared, not just a faster
+      // metronome of the same bolt (round 4: the burst fired
+      // at 2.2x and nobody could see it).
+      const strafing = wm.mode === 'strafe';
+      const spread = wm.burst > 0 ? [-0.09, 0.09] : strafing ? [-0.05, 0.05] : [0];
+      for (const angle of spread) {
+        this.bolts.push({
+          x: step.muzzle.x,
+          y: step.muzzle.y,
+          w: projectile.hitbox.w,
+          h: projectile.hitbox.h,
+          vx: Math.sin(angle) * projectile.speed,
+          vy: -Math.cos(angle) * projectile.speed,
+          // The break-away runs hot (round 14): triple damage and
+          // piercing, so a decoupled pass kills down the column.
+          // Round 15 parity: at tier 2 his standard bolt doubles —
+          // when your weapon upgrades, his upgrades too.
+          damage: strafing ? STRAFE_BOLT_DAMAGE : this.wingmanTier() >= 2 ? 2 : WINGMAN_BOLT_DAMAGE,
+          fromWingman: true,
+          fromStrafe: strafing,
+          projectileKey: weapon.projectileKey,
+          pierce: strafing ? STRAFE_BOLT_PIERCE : 0,
+          hitTargets: new Set(),
+        });
+      }
+    }
+    // His tier-3 rocket (round 15): on his own clock, off his own
+    // hull, chasing the nearest thing in the sky. It rides the
+    // player's seeker machinery at his own slower speed.
+    if (this.wingmanTier() >= 3 && wm.mode !== 'ejected') {
+      this.wingmanRocketClock -= dt;
+      if (this.wingmanRocketClock <= 0 && this.seekerTargets().length > 0) {
+        this.wingmanRocketClock = WINGMAN_ROCKET_INTERVAL;
+        const angle = -Math.PI / 2;
+        this.seekers.push({
+          x: wm.body.x, y: wm.body.y - 16, w: 8, h: 25,
+          vx: Math.cos(angle) * WINGMAN_ROCKET_SPEED, vy: Math.sin(angle) * WINGMAN_ROCKET_SPEED,
+          damage: WINGMAN_ROCKET_DAMAGE, angle, age: 0,
+          speed: WINGMAN_ROCKET_SPEED, fromWingman: true, fromStrafe: wm.mode === 'strafe',
+        });
+        sfx.play('shoot');
+      }
+    }
+  }
+
+  /** The equipped max-rapid PULSE LANCE, when it is one: at full
+   * rapid the lance stops pulsing and holds one solid beam
+   * (round 14, Michael's ask). The beam melts anything small it
+   * touches, but against capital targets it runs at half the
+   * lance's bolt DPS — the first weapon stays the better gun. */
+  private pulseBeamWeapon(): FighterWeapon | null {
+    const profile = this.fighterReady ? this.campaignArmory?.weapon : undefined;
+    return profile?.laserPulse && profile.family === 'pulse' ? profile : null;
+  }
+
+  private updatePulseBeam(dt: number): void {
+    const weapon = this.pulseBeamWeapon();
+    if (!weapon || this.mode !== 'play') { this.pulseBeam = null; return; }
+    const heading = this.playerFacing + Math.PI / 2;
+    const dirX = Math.sin(heading), dirY = -Math.cos(heading);
+    const x1 = this.player.x + dirX * 24, y1 = this.player.y + dirY * 24;
+    const BEAM_HALF = 12, MELT_DPS = 90;
+    const bossDps = weapon.damage * weapon.shots.length / weapon.fireRate * 0.5;
+    const candidates: Array<{ t: number; hit: () => void }> = [];
+    const consider = (cx: number, cy: number, radius: number, hit: () => void): void => {
+      const rx = cx - x1, ry = cy - y1;
+      const t = rx * dirX + ry * dirY;
+      if (t <= 0) return;
+      const px = rx - dirX * t, py = ry - dirY * t;
+      if (Math.hypot(px, py) > BEAM_HALF + radius) return;
+      candidates.push({ t, hit });
+    };
+    for (const drone of this.drones) {
+      if ((drone.hp ?? 0) <= 0) continue;
+      consider(drone.x, drone.y, drone.w * 0.34, () => {
+        drone.lastHitByWingman = false;
+        drone.lastHitByStrafe = false;
+        drone.hp = (drone.hp ?? 1) - MELT_DPS * dt;
+        if ((drone.hp ?? 0) <= 0) this.registerKill(drone);
+      });
+    }
+    for (const hazard of this.hazards) {
+      if ((hazard.hp ?? 0) <= 0 || friendlyGround(hazard)) continue;
+      consider(hazard.x, hazard.y, hazard.w * 0.39, () => { this.damageGround(hazard, MELT_DPS * dt); });
+    }
+    if (this.boss?.state === 'fight') {
+      const boss = this.boss;
+      consider(boss.x, boss.y, boss.w * 0.42, () => { if (!this.bossShielded()) this.damageBoss(bossDps * dt); });
+    }
+    if (this.warship?.state === 'fight') {
+      for (const system of this.warshipDirector.targetableSystems) {
+        const rect = this.warshipSystemBox(system);
+        consider(rect.x + rect.w / 2, rect.y + rect.h / 2, Math.hypot(rect.w, rect.h) * 0.35, () => { this.damageWarshipSystem(system, bossDps * dt); });
+      }
+    }
+    candidates.sort((a, b) => a.t - b.t);
+    const winner = candidates[0] as { t: number; hit: () => void } | undefined;
+    const reach = winner ? winner.t : 1400;
+    this.pulseBeam = { x1, y1, x2: x1 + dirX * reach, y2: y1 + dirY * reach, hit: winner !== undefined };
+    if (winner) {
+      // One target takes the beam — the first thing in the column.
+      winner.hit();
+      this.beamSparkClock -= dt;
+      if (this.beamSparkClock <= 0) { this.ring(this.pulseBeam.x2, this.pulseBeam.y2); this.beamSparkClock = 0.06; }
+    }
+  }
+
   private updateBolts(dt: number): void {
+    this.updatePulseBeam(dt);
     this.boltClock -= dt;
-    if (this.boltClock <= 0) {
+    if (this.boltClock <= 0 && !this.pulseBeamWeapon()) {
       const weapon = this.currentWeapon();
       const profile=this.fighterReady?this.campaignArmory?.weapon:undefined;
       const projectile = this.projectileDef(weapon.projectileKey);
@@ -1684,6 +2693,59 @@ export class Game2A {
     this.pickups = this.pickups.filter((pickup) => pickup.y < this.h + 40);
   }
 
+  /**
+   * Spawn one formation of `enemyKey` at a random lane: the pick
+   * itself, its swarm count when the director ordered one, and a
+   * heavy's wing. Shared by the solo spawn clock and the campaign
+   * filler stream so both skies are built the same way; `directed`
+   * marks the hulls as the director's (campaign recall reads it).
+   */
+  private spawnFormation(enemyKey: string, directed: boolean): void {
+    const def = this.enemyDef(enemyKey);
+    const x = 30 + Math.random() * Math.max(1, this.w - 60);
+    const spawnOne = (xPos: number): void => {
+      this.drones.push({
+        x: xPos,
+        y: -35,
+        w: def.hitbox.w,
+        h: def.hitbox.h,
+        vx: 0,
+        vy: this.enemySpeed(def),
+        hp: this.enemyHp(def),
+        maxHp: this.enemyHp(def),
+        enemyKey,
+        age: 0,
+        anchorX: xPos,
+        phase: Math.random() * Math.PI * 2,
+        direction: Math.random() < 0.5 ? -1 : 1,
+        fireClock: 0.25 + Math.random() * 0.35,
+        stance: 'entering',
+        stationX: xPos,
+        stationY: this.pickStationY(),
+        stanceClock: 0,
+        patience: ENEMY_PATIENCE_MIN + Math.random() * ENEMY_PATIENCE_VARY,
+        dodgeCooldown: 0,
+        atRest: false,
+        escort: false,
+        filler: directed,
+      });
+    };
+    spawnOne(x);
+    // A director swarm order sends its count on the one clock
+    // tick — several hulls shoulder to shoulder, not a queue.
+    // The count was already paid for against the room budget
+    // inside the decision, so the arena cap still holds.
+    const sends = this.wingmanEnabled ? this.directorCount : 1;
+    for (let i = 1; i < sends; i += 1) {
+      spawnOne(Math.max(30, Math.min(this.w - 30, x + (i % 2 === 0 ? 1 : -1) * 44 * Math.ceil(i / 2))));
+    }
+    // A heavy arrives as a formation, not as one big ship on its own. The
+    // wing is what makes the size read compositionally: small hulls beside a
+    // large one give the eye the comparison, and give the player a reason
+    // to choose a target.
+    if (def.hull === 'heavy') this.spawnHeavyWing(x, directed);
+  }
+
   private updateDrones(dt: number): void {
     this.droneClock -= dt;
     // The whole formation is budgeted BEFORE anything is spawned.
@@ -1703,40 +2765,11 @@ export class Game2A {
     // sequence that spawn placement and enemy phase also draw from.
     if (this.droneClock <= 0) {
       const room = this.arenaEnemyCap() - this.arenaLoad();
-      const enemyKey = room > 0 ? this.pickFormation(room) : undefined;
+      const enemyKey = room > 0 ? (this.wingmanEnabled ? this.directorPick(room) : this.pickFormation(room)) : undefined;
       if (enemyKey !== undefined) {
         const def = this.enemyDef(enemyKey);
-        const x = 30 + Math.random() * Math.max(1, this.w - 60);
-        this.droneClock = Math.min(def.spawnRate, spawnInterval(this.wave));
-        this.drones.push({
-          x,
-          y: -35,
-          w: def.hitbox.w,
-          h: def.hitbox.h,
-          vx: 0,
-          vy: this.enemySpeed(def),
-          hp: this.enemyHp(def),
-          maxHp: this.enemyHp(def),
-          enemyKey,
-          age: 0,
-          anchorX: x,
-          phase: Math.random() * Math.PI * 2,
-          direction: Math.random() < 0.5 ? -1 : 1,
-          fireClock: 0.25 + Math.random() * 0.35,
-          stance: 'entering',
-          stationX: x,
-          stationY: this.pickStationY(),
-          stanceClock: 0,
-          patience: ENEMY_PATIENCE_MIN + Math.random() * ENEMY_PATIENCE_VARY,
-          dodgeCooldown: 0,
-          atRest: false,
-          escort: false,
-        });
-        // A heavy arrives as a formation, not as one big ship on its own. The
-        // wing is what makes the size read compositionally: small hulls beside a
-        // large one give the eye the comparison, and give the player a reason to
-        // choose a target.
-        if (def.hull === 'heavy') this.spawnHeavyWing(x);
+        this.droneClock = Math.min(def.spawnRate, spawnInterval(this.wave)) * (this.wingmanEnabled ? this.directorCadence : 1);
+        this.spawnFormation(enemyKey, this.wingmanEnabled);
       } else {
         // Nothing that fits. Wait rather than spawn part of a formation -- half
         // a heavy's wing is a worse outcome than a slightly thinner screen.
@@ -1744,7 +2777,32 @@ export class Game2A {
       }
     }
     this.moveDrones(dt);
-    this.wave = 1 + Math.floor(this.score / 500);
+    // The wave is a PACING clock, not a score readout. It used
+    // to be recomputed straight from the score every frame —
+    // and score accrues all through a boss fight (the pressure
+    // drones alone are worth hundreds), so the moment a boss
+    // fell the wave teleported: 5 -> 10, 9 -> 16, whole bands of
+    // waves never played, and the next boss arrived 1.5 s later
+    // (Grok's playtest, both rounds, worse in round 2). Now the
+    // wave climbs ONE step at a time, a few seconds of play
+    // apart, until it reaches what the score has earned — and
+    // it never runs backward: an escape penalty costs score,
+    // not ground already won (the counter used to flip 2->1->2
+    // at the 500 line, re-arming the director's per-wave rails
+    // each flip).
+    // Earned on BASE score (kills at their printed value),
+    // never on chain-paid score — the multiplier is the
+    // player's reward, not a pacing input (round 4, C2).
+    const earnedWave = 1 + Math.floor(this.baseScore / 500);
+    if (earnedWave > this.wave) {
+      this.waveStepClock -= dt;
+      if (this.waveStepClock <= 0) {
+        this.wave += 1;
+        this.waveStepClock = WAVE_STEP_SECONDS;
+      }
+    } else {
+      this.waveStepClock = 0;
+    }
   }
 
   private moveDrones(dt: number): void {
@@ -1836,9 +2894,33 @@ export class Game2A {
     }
   }
 
+  /** How live the enemy guns are, as a rate multiplier: 0
+   *  during the opening grace, GRACE_RAMP_FLOOR the moment it
+   *  ends, 1 once the ramp completes. Fire intervals divide by
+   *  this, so the opening volleys are sparse and readable and
+   *  the pressure spools up instead of switching on (round 4,
+   *  G2). Keyed to the run clock only (G1). */
+  private openingRamp(): number {
+    if (this.runClock < OPENING_GRACE_SECONDS) return 0;
+    const t = (this.runClock - OPENING_GRACE_SECONDS) / GRACE_RAMP_SECONDS;
+    if (t >= 1) return 1;
+    return GRACE_RAMP_FLOOR + (1 - GRACE_RAMP_FLOOR) * t;
+  }
+
   /** An armed enemy shoots at the player while it is holding or diving. */
   private enemyFire(drone: EnemyActor, def: EnemyDef, dt: number): void {
     if (!def.fireRate || !def.projectileSpeed) return;
+    // The opening grace (Grok's game-feel verdict): the great
+    // shooters are generous early — their first seconds teach
+    // power and movement, and the first death should feel like
+    // the player's fault. Wave 1 used to kill a player who
+    // hadn't learned to move in 6-8 seconds. So for the first
+    // seconds of a RUN the fleet flies and menaces but holds
+    // fire entirely — keyed to the clock alone since round 4,
+    // because keying it to wave 1 let an early wave step cancel
+    // it silently (G1) — then the guns spool up over the ramp,
+    // announced two seconds ahead (G2).
+    if (this.runClock < OPENING_GRACE_SECONDS) return;
     drone.fireClock -= dt;
     if (drone.fireClock > 0) return;
     const tactics = ENEMY_TACTICS[def.behavior];
@@ -1856,7 +2938,9 @@ export class Game2A {
     // Only shoot when the player is roughly below: no blind shots upward.
     if (dy / length < ENEMY_FIRE_ARC) return;
     // A failed aiming check must leave the gun ready for the next valid aim.
-    drone.fireClock = def.fireRate * doctrine.interval + Math.random() * ENEMY_FIRE_JITTER;
+    // The opening ramp stretches the interval: at the floor the
+    // fleet fires at about a third of its full tempo.
+    drone.fireClock = (def.fireRate * doctrine.interval + Math.random() * ENEMY_FIRE_JITTER) / this.openingRamp();
 
     const aim = Math.atan2(dy, dx);
     const speed = def.projectileSpeed * doctrine.speed;
@@ -1948,7 +3032,7 @@ export class Game2A {
       .sort((a, b) => this.formationCost(b) - this.formationCost(a))[0];
   }
 
-  private spawnHeavyWing(centreX: number): void {
+  private spawnHeavyWing(centreX: number, filler = false): void {
     const key = this.wingKey();
     if (!key) return;
     const def = this.enemyDef(key);
@@ -1978,6 +3062,7 @@ export class Game2A {
         dodgeCooldown: 0,
         atRest: false,
         escort: false,
+        filler,
       });
     }
   }
@@ -2041,7 +3126,22 @@ export class Game2A {
     return top + Math.random() * Math.max(1, this.h * ENEMY_STATION_BOTTOM - top);
   }
 
+  /** The repair-beacon ration clock (round 19): ticked from
+   *  frame() on every combat path — the main update and the
+   *  cloud descent — so the 90s ration actually runs down in
+   *  the campaign, where updateHazards is not always reached. */
+  private tickBeaconCooldown(dt: number): void {
+    if (this.beaconCooldown > 0) this.beaconCooldown = Math.max(0, this.beaconCooldown - dt);
+  }
+
   private updateHazards(dt: number): void {
+    // The beacon cooldown used to tick here (round 12), but
+    // updateHazards only runs on one branch of update() — the
+    // campaign's descent branch never calls it at all, so a
+    // beacon raised in the descent froze the ration for the
+    // rest of the run (Grok's re-play, carried over twice).
+    // The tick lives in frame() now, once per play frame on
+    // every combat path. See tickBeaconCooldown.
     if (this.wave < DEFAULT_HAZARD.minWave) return;
 
     this.hazardClock -= dt;
@@ -2081,19 +3181,29 @@ export class Game2A {
   }
 
   private moveHazards(dt: number): void {
+    // The opening grace covers ground fire too: a turret does
+    // not get to teach a different lesson than the fleet does.
+    // Its state machine simply holds at idle until the grace
+    // ends — no tells, no beams, no rounds. Clock-keyed like
+    // the fleet's grace since round 4 (G1); past the grace the
+    // ground attack spools up on the same ramp — its state
+    // machine simply runs slow while the ramp climbs.
+    const openingGrace = this.runClock < OPENING_GRACE_SECONDS;
+    const ramp = this.openingRamp();
     let activeGround=this.hazards.filter(groundAttacking).length;
     for (const hazard of this.hazards) {
       const hazardDef = this.hazardDef(hazard.hazardKey);
       hazard.y += hazard.vy * dt;
       if(hazard.ground){
         const wasActive=groundAttacking(hazard);
-        for(const shot of tickGround(hazard,dt,this.player,this.h,activeGround<2)){
+        for(const shot of openingGrace ? [] : tickGround(hazard,dt*ramp,this.player,this.h,activeGround<2)){
           this.hostileShots.push({...groundMuzzle(hazard),w:shot.size,h:shot.size,vx:Math.cos(shot.angle)*shot.speed,vy:Math.sin(shot.angle)*shot.speed,
             damage:shot.damage,color:'#ff3030',projectileKey:shot.key,size:shot.size,homing:shot.homing,track:shot.track,interceptible:shot.interceptible,groundGroup:hazard.ground.group});
         }
         activeGround+=Number(groundAttacking(hazard))-Number(wasActive);continue;
       }
       if (!hazardDef.fires) continue;
+      if (openingGrace) continue;
       hazard.fireClock -= dt;
       // The firing window used a fixed 96px bottom margin, which on a short
       // landscape screen left almost no band in which a turret could shoot.
@@ -2113,7 +3223,7 @@ export class Game2A {
         color: hazardDef.accent,
         projectileKey: 'enemy_missile',
       });
-      hazard.fireClock = hazardDef.fireRate;
+      hazard.fireClock = hazardDef.fireRate / ramp;
     }
     this.hazards = this.hazards.filter((hazard) => hazard.y < this.h + 60);
   }
@@ -2132,8 +3242,16 @@ export class Game2A {
       this.restoredGround.push({x:hazard.x,y:hazard.y,life:9});
       if(linked)this.groundRestorationPending=true;
       this.missionBannerText='RELAY DOWN // LINKED GUNS EXPOSED';this.missionBannerClock=2.8;
-      const beacon=this.hazardDef('clarity_beacon');
-      this.hazards.push({x:hazard.x,y:hazard.y,w:beacon.hitbox.w,h:beacon.hitbox.h,hp:1,vx:0,vy:hazard.vy,hazardKey:beacon.key,side:1,fireClock:0,ground:groundDefense(beacon.key,group)});
+      // A repair beacon used to rise from EVERY dead relay — in
+      // the city acts that was a free heal every few seconds and
+      // the player's hull stopped meaning anything (Michael's
+      // playtest, 2026-11-29). Now: at most one per 90 seconds,
+      // and only when the hull is actually hurting.
+      if (this.beaconCooldown <= 0 && (this.player.hp ?? 0) < this.playerDef().hp * 0.85) {
+        this.beaconCooldown = 90;
+        const beacon=this.hazardDef('clarity_beacon');
+        this.hazards.push({x:hazard.x,y:hazard.y,w:beacon.hitbox.w,h:beacon.hitbox.h,hp:1,vx:0,vy:hazard.vy,hazardKey:beacon.key,side:1,fireClock:0,ground:groundDefense(beacon.key,group)});
+      }
     }
   }
 
@@ -2196,6 +3314,12 @@ export class Game2A {
       attackClock: BOSS_ATTACKS.aimed_volley.telegraph,
       attackAim: this.w / 2,
     };
+    // The director speaks for his flagship (Grok's playtest: his
+    // boss voice stayed silent through whole boss fights). An
+    // entrance line now, a halfway line when the fight turns.
+    this.bossHalfTaunted = false;
+    this.bossSayGap = 0;
+    this.stageBossEntrance(bossKey);
   }
 
   /**
@@ -2257,7 +3381,26 @@ export class Game2A {
       return;
     }
 
-    boss.phaseIndex = bossPhaseIndex(def, boss.hp ?? boss.maxHp, boss.maxHp);
+    const nextPhaseIndex = bossPhaseIndex(def, boss.hp ?? boss.maxHp, boss.maxHp);
+    if (nextPhaseIndex !== boss.phaseIndex) {
+      // A new phase opens with its AUTHORED first attack (round 15).
+      // The script is a fixed rotation and the index used to carry
+      // across phases, so a phase's opener fired only if the carry
+      // happened to land on it — Gary's escort screen "opens the
+      // last phase" by design, yet a fast kill (a stronger wingman
+      // after the round-15 parity pass) burned the phase before the
+      // rotation ever reached index 0, and the screen never
+      // launched at all. Resetting on the phase boundary makes the
+      // authored opener a promise, not a coincidence.
+      boss.phaseIndex = nextPhaseIndex;
+      boss.attackIndex = 0;
+      const opener = (def.phases[nextPhaseIndex].attacks ?? [])[0];
+      if (opener) {
+        boss.attackState = 'telegraph';
+        boss.attackClock = BOSS_ATTACKS[opener].telegraph;
+        this.aimBossAttack(boss, opener);
+      }
+    }
     const phase = def.phases[boss.phaseIndex];
     if (Math.abs(boss.targetX - boss.x) < 12) boss.targetX = 52 + Math.random() * Math.max(1, this.w - 104);
     // A duel needs the boss to be somewhere other than a fixed altitude --
@@ -2308,7 +3451,25 @@ export class Game2A {
     this.bossSpawnClock = BOSS_PRESSURE_INTERVAL;
     if (this.drones.length >= BOSS_PRESSURE_CAP) return;
 
-    const enemyKey = selectEnemyKey(ENEMIES, this.wave, Math.random());
+    // Directed, not rolled. This trickle used to pick by dice —
+    // which meant the boss voice's owner commanded nothing in
+    // his own fights, and "mercy" never reached here: pressure
+    // sent Whale Scouts at a player on one hit point (Grok's
+    // playtest: 7 of 7 hurt-run whales were boss pressure). With
+    // the mode on, the director chooses — room 6, any single
+    // hull in his book — and his rails ride along: under mercy
+    // the heavies leave this table too, and when he says send
+    // nothing, nothing comes. With the mode off, the old dice
+    // pick stands untouched. The pressure ship flies alone, as
+    // it always has here; the wing is an open-sky formation.
+    let enemyKey: string;
+    if (this.wingmanEnabled) {
+      const decision = this.askDirector(6);
+      if (!decision.key) return;
+      enemyKey = decision.key;
+    } else {
+      enemyKey = selectEnemyKey(ENEMIES, this.wave, Math.random());
+    }
     const def = this.enemyDef(enemyKey);
     const x = 30 + Math.random() * Math.max(1, this.w - 60);
     this.drones.push({
@@ -2667,6 +3828,8 @@ export class Game2A {
         if (overlap(box(bolt, 0.65), box(drone, 0.68))) {
           (bolt.hitTargets??=new Set()).add(drone);
           const spent = spend(bolt);
+          drone.lastHitByWingman = bolt.fromWingman === true;
+          if (bolt.fromStrafe) drone.lastHitByStrafe = true;
           drone.hp = (drone.hp ?? 1) - bolt.damage;
           if ((drone.hp ?? 0) <= 0) this.registerKill(drone);
           this.secondaryImpact(bolt,drone);
@@ -2708,6 +3871,8 @@ export class Game2A {
       for (const drone of this.drones) {
         if ((drone.hp ?? 0) <= 0 || !overlap(box(seeker, 0.8), box(drone, 0.8))) continue;
         drone.hp = (drone.hp ?? 1) - seeker.damage;
+        drone.lastHitByWingman = seeker.fromWingman === true;
+        if (seeker.fromStrafe) drone.lastHitByStrafe = true;
         if ((drone.hp ?? 0) <= 0) this.registerKill(drone);
         spent = true;
         break;
@@ -2772,6 +3937,61 @@ export class Game2A {
       }
     }
     this.hostileShots = this.hostileShots.filter((shot) => shot.life !== 0);
+
+    // The wingman takes fire on the same terms as the player —
+    // hostile shots and ramming drones — behind a short grace
+    // clock so one burst cannot melt him in a single frame. At
+    // zero hull he ejects; a reinforcement hull follows (round 11).
+    if (this.wingman && this.wingman.mode !== 'ejected') {
+      const wb = this.wingman.body;
+      const wingmanHpBefore = wb.hp;
+      if (this.wingmanHitClock <= 0) {
+        for (const shot of this.hostileShots) {
+          if (shot.life === 0) continue;
+          if (overlap(box(shot, 0.8), box(wb, 0.55))) {
+            shot.life = 0;
+            // Capped per hit (round 15): heavy ordnance hurts him,
+            // it does not one-shot him through the grace clock.
+            wb.hp -= Math.min(shot.damage, WINGMAN_HIT_CAP);
+            this.wingmanHitClock = 0.85;
+            // Whatever is closest to him is what's on him —
+            // the save combo's threat tag (round 7).
+            this.wingmanThreat = this.nearestDroneTo(wb.x, wb.y, null);
+            break;
+          }
+        }
+      }
+      if (this.wingmanHitClock <= 0) {
+        for (const drone of this.drones) {
+          if ((drone.hp ?? 0) > 0 && overlap(box(drone, 0.62), box(wb, 0.55))) {
+            drone.hp = 0;
+            wb.hp -= 1;
+            this.wingmanHitClock = 0.85;
+            this.wingmanThreat = this.nearestDroneTo(wb.x, wb.y, drone);
+            break;
+          }
+        }
+      }
+      this.hostileShots = this.hostileShots.filter((shot) => shot.life !== 0);
+      this.drones = this.drones.filter((drone) => (drone.hp ?? 0) > 0);
+      if (wb.hp > 0 && wb.hp < wingmanHpBefore && this.wingmanHurtSayClock <= 0) {
+        // XRPMan checks on him when he takes real hits (round 12).
+        this.wingmanHurtSayClock = 35;
+        this.stageBanterExchange(WINGMAN_HURT_EXCHANGES[Math.floor(Math.random() * WINGMAN_HURT_EXCHANGES.length)]);
+      }
+      if (wb.hp <= 0) {
+        this.actStats.wingmanLost = true;
+        this.sayWingman(ejectWingman(this.wingman), 1);
+        this.ring(wb.x, wb.y);
+        this.wingman = null;
+        this.wingmanDown = true;
+        // Reinforcements (round 11, Michael's ask): he is never
+        // gone for the rest of the run — a fresh hull is already
+        // burning toward the player, and the net says so.
+        this.wingmanReinforceClock = WINGMAN_REINFORCE_SECONDS;
+        this.stageBanterExchange([{ speaker: 'wingman', text: WINGMAN_REINFORCE_LINE }]);
+      }
+    }
 
     if (this.boss && this.boss.state === 'fight' && this.boss.contactClock <= 0 && overlap(box(this.boss, 0.78), box(this.player, 0.55))) {
       this.damagePlayer(1, this.player.x, this.player.y);
@@ -2858,6 +4078,8 @@ export class Game2A {
   private updateRings(dt: number): void {
     for (const item of this.rings) item.life = (item.life ?? 0) - dt;
     this.rings = this.rings.filter((item) => (item.life ?? 0) > 0);
+    for (const flash of this.strafeFlashes) flash.life -= dt;
+    this.strafeFlashes = this.strafeFlashes.filter((flash) => flash.life > 0);
     if (this.ringClock > 0) {
       this.ringClock -= dt;
       this.drones = this.drones.filter((drone) => {
@@ -3109,7 +4331,14 @@ export class Game2A {
     const pose=earthEntryPose(entry.elapsed,entry.fromX,entry.fromY);
     this.ctx.save();this.ctx.globalAlpha=pose.shipAlpha;
     this.ctx.translate(this.player.x,this.player.y);this.ctx.scale(pose.shipScale,pose.shipScale);this.ctx.translate(-this.player.x,-this.player.y);
-    this.drawPlayer();this.ctx.restore();this.drawDebris();
+    this.drawPlayer();
+    // RCK flies the entry too (round 19): round 16 made his
+    // UPDATE run through the entry, but this cinematic never
+    // DREW him — Grok counted 0 of 411 entry frames with the
+    // wingman on screen. He rides the same posed transform,
+    // on the player's wing, where his spring holds him.
+    this.drawWingman();
+    this.ctx.restore();this.drawDebris();
     this.ctx.fillStyle='#00ff00';this.ctx.textAlign='center';this.ctx.font='800 12px ui-sans-serif,system-ui';
     this.ctx.fillText('SPACE SECTION CLEARED',this.w/2,this.h*.88);
     this.ctx.fillText('ENTERING EARTH',this.w/2,this.h*.92);
@@ -3155,6 +4384,19 @@ export class Game2A {
     this.ctx.font = '12px ui-sans-serif, system-ui';
     this.ctx.fillStyle = 'rgba(216,255,232,0.7)';
     this.ctx.fillText('Drag to fly • Space pulse • B bomb • P pause', this.w / 2, this.h * 0.64);
+    const wmRect = this.wingmanToggleRect();
+    this.ctx.font = '600 12px ui-sans-serif, system-ui';
+    this.ctx.fillStyle = this.wingmanEnabled ? '#00ff00' : 'rgba(216,255,232,0.45)';
+    this.ctx.fillText(
+      this.wingmanEnabled ? 'RCK IN THE GAME: ON — HE FLIES YOUR WING AND COMMANDS THE FLEET' : 'RCK IN THE GAME: OFF — TAP HERE OR PRESS W TO BRING HIM IN',
+      this.w / 2, wmRect.y + wmRect.h / 2 + 4,
+    );
+  }
+
+  private wingmanToggleRect(): Rect {
+    const w = Math.min(this.w - 32, 340);
+    const h = 26;
+    return { x: this.w / 2 - w / 2, y: this.h * 0.7 - h / 2, w, h };
   }
 
   private results(): void {
@@ -3164,8 +4406,21 @@ export class Game2A {
     this.ctx.fillText('GAME OVER', this.w / 2, this.h * 0.3);
     this.ctx.fillStyle = '#d8ffe8';
     this.ctx.font = '600 14px ui-sans-serif, system-ui';
-    this.ctx.fillText(`SCORE ${this.score}`, this.w / 2, this.h * 0.42);
-    this.ctx.fillText(`BEST ${this.progress.highScore} • HIGHEST WAVE ${this.progress.highestWave}`, this.w / 2, this.h * 0.5);
+    // With a run grade to show, the stack rides higher so the
+    // stats line clears the RESTART button (round 8 — on the
+    // old layout it sat on the button's top edge).
+    const g = this.runGrade;
+    this.ctx.fillText(`SCORE ${this.score}`, this.w / 2, this.h * (g ? 0.4 : 0.42));
+    this.ctx.fillText(`BEST ${this.progress.highScore} • HIGHEST WAVE ${this.progress.highestWave}`, this.w / 2, this.h * (g ? 0.46 : 0.5));
+    if (g) {
+      const wing = g.wingmanLived === null ? '' : g.wingmanLived ? ' • WINGMAN LIVED' : ' • WINGMAN LOST';
+      this.ctx.fillStyle = '#00ff00';
+      this.ctx.font = '800 15px ui-sans-serif, system-ui';
+      this.ctx.fillText(`RUN GRADE ${g.grade}`, this.w / 2, this.h * 0.52);
+      this.ctx.fillStyle = 'rgba(216,255,232,0.66)';
+      this.ctx.font = '600 10px ui-sans-serif, system-ui';
+      this.ctx.fillText(`KILLS ${g.kills} • BEST CHAIN x${g.bestMult} • HITS ${g.hits}${wing}`, this.w / 2, this.h * 0.52 + 16);
+    }
 
     const save = this.resumeCheckpoint();
     const buttons = this.resultsButtons();
@@ -3224,11 +4479,12 @@ export class Game2A {
     if(this.cloudDescent!==null){
       for (const drone of this.drones) this.drawDrone(drone);
       for (const bolt of this.bolts) this.drawBolt(bolt);
+      this.drawPulseBeam();
       this.drawWeaponEffects();
       for (const seeker of this.seekers) this.drawSeeker(seeker);
       for (const shot of this.hostileShots) this.drawHostileShot(shot);
       for (const pickup of this.pickups) this.drawPickup(pickup);
-      this.drawPlayer();for(const item of this.rings)this.drawRing(item);this.drawDebris();
+      this.drawPlayer();this.drawWingman();for(const item of this.rings)this.drawRing(item);this.drawStrafeFlashes();this.drawDebris();
       if (this.ringClock > 0) this.drawPulse();
       if (this.bombClock > 0) this.drawBombWave();
       this.hud();
@@ -3245,6 +4501,7 @@ export class Game2A {
     this.drawGroundInfrastructure();
     for (const hazard of this.hazards) this.drawHazard(hazard);
     this.drawPlayer();
+    this.drawWingman();
     for (const drone of this.drones) this.drawDrone(drone);
     if (this.boss) this.drawBoss(this.boss);
     // Over the boss, not under it: the bubble is the explanation for why shots
@@ -3252,11 +4509,13 @@ export class Game2A {
     if (this.boss?.state === 'fight' && this.bossShielded()) this.drawBossShield(this.boss);
     if (this.warship) this.drawRegulatoryWarship();
     for (const bolt of this.bolts) this.drawBolt(bolt);
+    this.drawPulseBeam();
     this.drawWeaponEffects();
     for (const seeker of this.seekers) this.drawSeeker(seeker);
     for (const shot of this.hostileShots) this.drawHostileShot(shot);
     for (const pickup of this.pickups) this.drawPickup(pickup);
     for (const item of this.rings) this.drawRing(item);
+    this.drawStrafeFlashes();
     this.drawDebris();
     if (this.ringClock > 0) this.drawPulse();
     if (this.bombClock > 0) this.drawBombWave();
@@ -3264,8 +4523,12 @@ export class Game2A {
     if (this.launchClock > 0) this.drawLaunchReveal();
     if (this.bossClearClock > 0) this.bossClearBanner();
     if (this.missionBannerClock > 0) this.drawMissionBanner();
+    // Voice only (round 13, Michael's call): dialogue is heard,
+    // never drawn — the caption strip blocked the view and the
+    // text cycled too fast to read at game speed anyway.
     if (!this.bombHintShown && this.bombHintClock > 0) this.drawBombHint();
     if (this.upgradeOffer.length > 0) this.drawUpgradeChoice();
+    if (this.actGrade) this.drawActGrade();
     if (this.paused) this.pause();
     if(this.earthArrivalFade>0){this.ctx.fillStyle=`rgba(0,0,0,${this.earthArrivalFade/.6})`;this.ctx.fillRect(0,0,this.w,this.h);}
   }
@@ -3389,6 +4652,187 @@ export class Game2A {
     c.arc(x, y, live * SHIELD_SWEEP_OFFSET, sweep, sweep + SHIELD_SWEEP_ARC);
     c.stroke();
     c.restore();
+  }
+
+  /** RCK's ship: the player's sprite in his own green, nose-up,
+   *  tagged so the player always knows which hull is his. */
+  private drawWingman(): void {
+    if (!this.wingman || this.wingman.mode === 'ejected') return;
+    const def = this.playerDef();
+    const wb = this.wingman.body;
+    const size = Math.max(def.draw.w, def.draw.h);
+    // Overdrive aura while he is decoupled (round 14): a pulsing
+    // ring so the break-away reads as a state, not just a path.
+    if (this.wingman.mode === 'strafe') {
+      const pulse = 0.72 + Math.sin(performance.now() / 90) * 0.14;
+      this.ctx.save();
+      this.ctx.strokeStyle = '#00ff00';
+      this.ctx.shadowColor = '#00ff00';
+      this.ctx.shadowBlur = 18;
+      this.ctx.globalAlpha = 0.85;
+      this.ctx.lineWidth = 2;
+      this.ctx.beginPath();
+      this.ctx.arc(wb.x, wb.y, size * pulse, 0, Math.PI * 2);
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
+    this.drawRimGlow(wb.x, wb.y, size, '#00ff00');
+    const drawn = this.drawFacing(def.sprite, wb.x, wb.y, def.draw.w, def.draw.h, -Math.PI / 2);
+    if (!drawn) {
+      this.ctx.save();
+      this.ctx.translate(wb.x, wb.y);
+      this.ctx.strokeStyle = '#00ff00';
+      this.ctx.fillStyle = 'rgba(0,255,0,0.15)';
+      this.ctx.beginPath();
+      this.ctx.moveTo(0, -24);
+      this.ctx.lineTo(18, 18);
+      this.ctx.lineTo(0, 10);
+      this.ctx.lineTo(-18, 18);
+      this.ctx.closePath();
+      this.ctx.fill();
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
+    this.ctx.save();
+    this.ctx.textAlign = 'center';
+    this.ctx.font = '700 9px ui-sans-serif, system-ui';
+    this.ctx.fillStyle = '#00ff00';
+    this.ctx.fillText('RCK', wb.x, wb.y - size / 2 - 6);
+    // A thin hull bar, only once he has taken damage — his state
+    // should be readable at a glance, not a second HUD to study.
+    if (wb.hp < this.wingman.maxHp) {
+      const w = 34;
+      this.ctx.fillStyle = 'rgba(0,255,0,0.25)';
+      this.ctx.fillRect(wb.x - w / 2, wb.y + size / 2 + 4, w, 3);
+      this.ctx.fillStyle = '#00ff00';
+      this.ctx.fillRect(wb.x - w / 2, wb.y + size / 2 + 4, w * Math.max(0, wb.hp / this.wingman.maxHp), 3);
+    }
+    this.ctx.restore();
+  }
+
+  /**
+   * The dialogue strip (moved 2026-11-29, Michael's playtest call):
+   * at the top of the screen the box drowned — score, stage name,
+   * objective, the DOM buttons and a two-thirds-solid backing all
+   * fought it, and stacked entries chopped each other. It now
+   * lives at the BOTTOM, above the touch controls: a near-solid
+   * comms panel, one speaker on stage at a time (the longest-held
+   * line), a filled speaker chip, and up to three lines of text.
+   * The staging/queue machinery is untouched — this is purely
+   * where and how the staged line is drawn.
+   */
+  private drawDialogueBox(): void {
+    // Retired in round 13: voice only. The staging machinery that
+    // fed this box (queues, holds, the voice emitter) is unchanged
+    // — lines are staged exactly as before, they are just heard
+    // instead of shown. Kept as a no-op so the render path's shape
+    // survives for any future subtitle toggle Michael asks for.
+  }
+
+  /** The talk-scene presentation (round 17): the stopped
+   * conversation at the start of things — the run's opening and
+   * every boss entrance. A dim over the held world, the current
+   * speaker's own picture in a circle, their name in their
+   * color, and the line they are reading. Michael asked for
+   * the faces by name: XRPMan wears his Telegram picture, RCK
+   * wears his, and a boss wears his own ship art — so whose
+   * voice is whose is never a guessing game again. Drawn only
+   * from frame()'s scene branch, over the frozen render. */
+  private drawTalkScene(): void {
+    const scene = this.talkScene;
+    if (!scene) return;
+    const line = scene.lines[scene.index];
+    if (!line) return;
+    const ctx = this.ctx;
+    const colors: Record<string, string> = { wingman: '#00ff00', xrpman: '#ffd75e', boss: '#ff5252' };
+    const color = colors[line.speaker] ?? '#ffffff';
+    let name = 'RCK';
+    let image: HTMLImageElement | undefined = this.talkAvatars.wingman;
+    if (line.speaker === 'xrpman') { name = 'XRPMAN'; image = this.talkAvatars.xrpman; }
+    if (line.speaker === 'boss') {
+      if (scene.bossKey === 'regulatory_warship') {
+        // The warship is not in the guardian registry (bossDef
+        // would fall back to Gary) — it carries its own name
+        // and its own art.
+        name = 'REGULATORY WARSHIP';
+        image = this.assets.getImage('bosses', 'regulatory_warship');
+      } else {
+        const def = scene.bossKey ? this.bossDef(scene.bossKey) : null;
+        name = def?.label ?? 'THE ENEMY';
+        image = def ? this.assets.getImage(def.sprite.category, def.sprite.id) : undefined;
+      }
+    }
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(0, 0, this.w, this.h);
+    const panelH = Math.min(148, Math.max(104, this.h * 0.3));
+    const panelY = this.h - panelH - 14;
+    const panelX = 14;
+    const panelW = this.w - 28;
+    ctx.fillStyle = 'rgba(3,10,5,0.94)';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(panelX, panelY, panelW, panelH, 14);
+    ctx.fill();
+    ctx.stroke();
+    // The face: a circle clipped portrait with the speaker's ring.
+    const radius = Math.min(36, panelH / 2 - 14);
+    const cx = panelX + radius + 16;
+    const cy = panelY + panelH / 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fill();
+    if (image && image.complete && image.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.clip();
+      const side = Math.min(image.naturalWidth, image.naturalHeight);
+      const sx = (image.naturalWidth - side) / 2;
+      const sy = (image.naturalHeight - side) / 2;
+      ctx.drawImage(image, sx, sy, side, side, cx - radius, cy - radius, radius * 2, radius * 2);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = color;
+      ctx.font = `800 ${Math.round(radius)}px ui-sans-serif,system-ui`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(name.charAt(0), cx, cy + 1);
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    // Name and the line being read.
+    const textX = cx + radius + 14;
+    const textW = panelX + panelW - textX - 14;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = color;
+    ctx.font = '800 13px ui-sans-serif,system-ui';
+    ctx.fillText(name, textX, panelY + 24);
+    ctx.fillStyle = '#f2fff5';
+    ctx.font = '15px ui-sans-serif,system-ui';
+    const words = line.text.split(' ');
+    const wrapped: string[] = [];
+    let current = '';
+    for (const word of words) {
+      const trial = current ? `${current} ${word}` : word;
+      if (ctx.measureText(trial).width > textW && current) { wrapped.push(current); current = word; }
+      else current = trial;
+    }
+    if (current) wrapped.push(current);
+    wrapped.slice(0, 4).forEach((text, i) => ctx.fillText(text, textX, panelY + 48 + i * 20));
+    // The way forward: it reads itself, and a tap turns the page.
+    const pulse = 0.55 + 0.45 * Math.sin(scene.clock * 5);
+    ctx.fillStyle = `rgba(242,255,245,${pulse.toFixed(2)})`;
+    ctx.font = '800 11px ui-sans-serif,system-ui';
+    ctx.textAlign = 'right';
+    ctx.fillText('▼ TAP', panelX + panelW - 12, panelY + panelH - 10);
+    ctx.restore();
   }
 
   private drawPlayer(): void {
@@ -3523,6 +4967,33 @@ export class Game2A {
     }
   }
 
+  /** The solid lance beam: a glowing sheath with a bright core,
+   * drawn from the nose to whatever it is melting (or off the
+   * top of the world when the column is clear). */
+  private drawPulseBeam(): void {
+    const beam = this.pulseBeam;
+    if (!beam || this.mode !== 'play') return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.strokeStyle = '#00ff00';
+    ctx.shadowColor = '#00ff00';
+    ctx.shadowBlur = 16;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 7 + Math.random() * 1.5;
+    line(ctx, beam.x1, beam.y1, beam.x2, beam.y2);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#efffef';
+    ctx.lineWidth = 2.5;
+    line(ctx, beam.x1, beam.y1, beam.x2, beam.y2);
+    if (beam.hit) {
+      ctx.fillStyle = '#efffef';
+      ctx.beginPath();
+      ctx.arc(beam.x2, beam.y2, 5 + Math.random() * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   private drawWeaponEffects():void {
     const ctx=this.ctx;ctx.save();ctx.strokeStyle='#00ff00';ctx.shadowColor='#00ff00';ctx.shadowBlur=10;ctx.lineWidth=2;
     for(const effect of this.weaponEffects){
@@ -3575,10 +5046,10 @@ export class Game2A {
       }
     }
     ctx.globalAlpha=1;
-    for(const restored of this.restoredGround){
-      ctx.strokeStyle='#00ff00';ctx.lineWidth=3;ctx.shadowColor='#00ff00';ctx.shadowBlur=9;
-      line(ctx,restored.x-78,restored.y,restored.x+78,restored.y);line(ctx,restored.x,restored.y-50,restored.x,restored.y+70);
-    }
+    // Restored ground used to be marked with a big green plus here.
+    // Michael (2026-11-30, Ryan's iPad shot): get rid of the green
+    // plus — it read as a stray UI cross floating over the city.
+    // The restoration state still tracks; it just isn't painted.
     ctx.shadowBlur=0;
     for(const hazard of this.hazards){
       const state=hazard.ground;if(!state||!groundVisible(hazard,this.h))continue;
@@ -3608,7 +5079,11 @@ export class Game2A {
     const ground=hazard.ground,art=ground?GROUND_ART[ground.role]:undefined;
     const image=art?this.assets.getImage('hazards',art.id):null;
     let drawn=false;
-    if(art&&image){
+    if(ground?.role==='beacon'){
+      // The heal pickup is drawn as a red-cross package in the
+      // overlay pass below (Michael, 2026-11-30) — no base sprite.
+      drawn=true;
+    }else if(art&&image){
       const angle=ground!.phase==='tell'||ground!.phase==='active'?ground!.angle:Math.atan2(this.player.y-hazard.y,this.player.x-hazard.x);
       this.ctx.save();this.ctx.translate(hazard.x,hazard.y);if(art.rotate)this.ctx.rotate(angle+Math.PI/2);
       this.ctx.drawImage(image,-art.size/2,-art.size*art.pivotY,art.size,art.size);this.ctx.restore();drawn=true;
@@ -3637,14 +5112,25 @@ export class Game2A {
         const angle=ground.phase==='tell'||ground.phase==='active'?ground.angle:Math.atan2(this.player.y-hazard.y,this.player.x-hazard.x);
         line(this.ctx,0,0,Math.cos(angle)*22,Math.sin(angle)*22);
       }else if(ground.role==='beacon'){
-        this.ctx.shadowColor='#00ff00';this.ctx.shadowBlur=12;this.ctx.beginPath();this.ctx.arc(0,0,28,0,Math.PI*2);this.ctx.stroke();line(this.ctx,-9,0,9,0);line(this.ctx,0,-9,0,9);
+        // A red-cross package (Michael, 2026-11-30): a pale medkit
+        // case with a bold red cross, ringed in soft red so it reads
+        // as the heal pickup from across the screen.
+        const pulse=30+Math.sin(performance.now()/300)*2;
+        this.ctx.strokeStyle='#ff4040';this.ctx.shadowColor='#ff2020';this.ctx.shadowBlur=12;
+        this.ctx.beginPath();this.ctx.arc(0,0,pulse,0,Math.PI*2);this.ctx.stroke();
+        this.ctx.shadowBlur=0;
+        this.ctx.fillStyle='#e9edf0';this.ctx.strokeStyle='#ff2020';this.ctx.lineWidth=3;
+        this.ctx.fillRect(-21,-17,42,34);this.ctx.strokeRect(-21,-17,42,34);
+        this.ctx.fillStyle='#8a939c';this.ctx.fillRect(-8,-22,16,6);
+        this.ctx.fillStyle='#ff2020';
+        this.ctx.fillRect(-4,-11,8,22);this.ctx.fillRect(-11,-4,22,8);
       }else if(ground.role==='jammer'){
         for(const r of [18,28]){this.ctx.beginPath();this.ctx.arc(0,-10,r,Math.PI*1.1,Math.PI*1.9);this.ctx.stroke();}
       }
       this.ctx.restore();
-      if(groundVisible(hazard,this.h)&&(ground.phase==='tell'||['relay','jammer','beacon'].includes(ground.role))){
+      if(groundVisible(hazard,this.h)&&ground.role==='beacon'){
         const text=GROUND_LABEL[ground.role],width=Math.min(this.w-16,text.length*6.2+12),x=clamp(hazard.x-width/2,8,this.w-width-8),y=hazard.y+def.draw.h/2+9;
-        this.ctx.save();this.ctx.fillStyle='#061018';this.ctx.fillRect(x,y-10,width,16);this.ctx.fillStyle=friendlyGround(hazard)?'#00ff00':'#ff5555';this.ctx.textAlign='center';this.ctx.font='800 10px ui-sans-serif,system-ui';this.ctx.fillText(text,x+width/2,y+2,width-8);this.ctx.restore();
+        this.ctx.save();this.ctx.fillStyle='#061018';this.ctx.fillRect(x,y-10,width,16);this.ctx.fillStyle=ground.role==='beacon'?'#ff6b6b':friendlyGround(hazard)?'#00ff00':'#ff5555';this.ctx.textAlign='center';this.ctx.font='800 10px ui-sans-serif,system-ui';this.ctx.fillText(text,x+width/2,y+2,width-8);this.ctx.restore();
       }
     }
     if(!friendlyGround(hazard))bar(this.ctx, hazard.x - 20, hazard.y - def.draw.h / 2 - 8, 40, 4, (hazard.hp ?? 0) / def.hp, def.accent);
@@ -4059,6 +5545,47 @@ export class Game2A {
    * empty), so each card draws its own glyph rather than referencing art that
    * would show up as a missing asset.
    */
+  /** The end-of-act grade card (round 7): one screen, four
+   *  numbers and a letter — the reason to run the act again.
+   *  Same visual family as the upgrade choice; dismisses on
+   *  tap or when its clock runs out (handled in update and
+   *  the tap handler). */
+  private drawActGrade(): void {
+    const g = this.actGrade;
+    if (!g) return;
+    this.ctx.save();
+    this.ctx.fillStyle = 'rgba(2,6,11,0.78)';
+    this.ctx.fillRect(0, 0, this.w, this.h);
+    const pw = Math.min(this.w - 48, 300);
+    const ph = 168;
+    const px = (this.w - pw) / 2;
+    const py = (this.h - ph) / 2;
+    this.ctx.fillStyle = 'rgba(2,6,11,0.95)';
+    this.ctx.strokeStyle = '#00ff00';
+    this.ctx.lineWidth = 2;
+    this.ctx.fillRect(px, py, pw, ph);
+    this.ctx.strokeRect(px, py, pw, ph);
+    this.ctx.textAlign = 'center';
+    this.ctx.fillStyle = 'rgba(216,255,232,0.66)';
+    this.ctx.font = '700 10px ui-sans-serif, system-ui';
+    this.ctx.fillText(g.title, this.w / 2, py + 26);
+    this.ctx.fillStyle = '#00ff00';
+    this.ctx.font = '900 54px ui-sans-serif, system-ui';
+    this.ctx.fillText(g.grade, this.w / 2, py + 84);
+    this.ctx.fillStyle = '#d8ffe8';
+    this.ctx.font = '600 12px ui-sans-serif, system-ui';
+    this.ctx.fillText(`KILLS ${g.kills} • BEST CHAIN x${g.bestMult} • HITS ${g.hits}`, this.w / 2, py + 116);
+    if (g.wingmanLived !== null) {
+      this.ctx.fillStyle = g.wingmanLived ? 'rgba(0,255,0,0.8)' : 'rgba(255,51,85,0.9)';
+      this.ctx.font = '700 11px ui-sans-serif, system-ui';
+      this.ctx.fillText(g.wingmanLived ? 'WINGMAN LIVED' : 'WINGMAN LOST', this.w / 2, py + 136);
+    }
+    this.ctx.fillStyle = 'rgba(216,255,232,0.4)';
+    this.ctx.font = '600 9px ui-sans-serif, system-ui';
+    this.ctx.fillText('TAP TO CONTINUE', this.w / 2, py + 156);
+    this.ctx.restore();
+  }
+
   private drawUpgradeChoice(): void {
     this.ctx.save();
     this.ctx.fillStyle = 'rgba(2,6,11,0.82)';
@@ -4258,6 +5785,53 @@ export class Game2A {
     if (objective) {
       this.ctx.fillStyle = this.fogGateActive ? 'rgba(54,163,255,0.85)' : 'rgba(216,255,232,0.44)';
       this.ctx.fillText(fitText(this.ctx, objective, leftWidth), 14, barY + 23);
+    }
+
+    // RCK's status, with the countdown Michael asked for
+    // (round 20): when he is down, the reinforcement clock is
+    // ON SCREEN, ticking — not a silent wait. When he has
+    // bailed to repair, his hull climbing back shows instead.
+    // A HUD readout, not a caption: it never covers the fight
+    // and it answers "when is he back" at a glance.
+    if (this.wingmanEnabled && this.mode === 'play') {
+      this.ctx.font = '800 8px ui-sans-serif, system-ui';
+      if (this.wingmanDown) {
+        this.ctx.fillStyle = 'rgba(255,107,61,0.9)';
+        this.ctx.fillText(`RCK DOWN — REINFORCEMENT IN ${Math.max(0, Math.ceil(this.wingmanReinforceClock))}s`, 14, barY + 33);
+      } else if (this.wingman && this.wingman.mode === 'evade') {
+        this.ctx.fillStyle = 'rgba(0,255,136,0.75)';
+        const pct = Math.round(100 * (this.wingman.body.hp ?? 0) / Math.max(1, this.wingman.maxHp));
+        this.ctx.fillText(`RCK REPAIRING — ${pct}%`, 14, barY + 33);
+      }
+    }
+
+    // The x10 payoff flash (round 7): a brief wash over the
+    // field when a chain tops out — under the HUD text that
+    // follows, never strobing, gone in a third of a second.
+    if (this.payoffFlash > 0) {
+      this.ctx.fillStyle = `rgba(190,255,210,${(0.22 * (this.payoffFlash / 0.35)).toFixed(3)})`;
+      this.ctx.fillRect(0, 0, this.w, this.h);
+    }
+
+    // The chain, BIG — round 4 found it as an 11px suffix on
+    // the score line: readable when you look for it, invisible
+    // in play, and the decay bar is what makes a player PLAY
+    // for the chain. Multiplier at 20px (swelling on a
+    // milestone flash), bar draining over the window beneath.
+    if (this.chain.count > 0) {
+      const pop = this.chainFlash > 0 ? Math.round(7 * (this.chainFlash / 0.35)) : 0;
+      this.ctx.font = `800 ${20 + pop}px ui-sans-serif, system-ui`;
+      this.ctx.fillStyle = this.chain.mult > 1 ? '#00ff00' : 'rgba(0,255,0,0.55)';
+      // On a phone the top strip belongs to the DOM buttons and
+      // the dialogue box: round 5's shots showed the readout
+      // clipped by the fullscreen button ("HAIN x8") and its
+      // decay bar buried under the box at the exact moment a
+      // milestone fired. Down here it sits below the box's
+      // worst case (two speakers, two lines each) and never
+      // moves; it drops with the box during a boss entrance.
+      const chainY = this.w < 560 ? 196 + (this.boss?.state === 'intro' ? 44 : 0) : barY + 46;
+      this.ctx.fillText(`CHAIN x${this.chain.mult}`, 14, chainY);
+      bar(this.ctx, 14, chainY + 5, 96, 4, chainFraction(this.chain), '#00ff00');
     }
 
     const stage = this.currentStage();
@@ -4612,7 +6186,7 @@ export class Game2A {
     const guardian = guardianPlanFor(this.missionDirector.currentAct?.key);
     const missionGuardian = guardian && guardian.bossKey === boss.bossKey ? guardian : null;
     this.completedBosses.add(boss.bossKey);
-    this.score += def.score;
+    this.score += this.chainKillScore(def.score);
     this.special = 100;
     // A boss is worth a free pick. Killing one used to hand over score and a
     // hull point and nothing you could choose, which made the biggest fight in
@@ -4631,37 +6205,50 @@ export class Game2A {
     // would empty, and the mission would sit on a completed act forever with
     // nothing left to kill.
     if (missionGuardian) {
-      const isGary = missionGuardian.rewardTechKey !== null;
-      let banner = missionGuardian.defeatBanner;
-      if (isGary) {
-        // Guarded against checkpoint-reload farming inside recordGuardianDefeated.
-        const alreadyOwned = hasFogBreaker(this.progress);
-        this.progress = awardGaryFogVictory(this.progress);
-        this.saveProgress();
-        this.fogGateActive = true;
-        banner = alreadyOwned
-          ? 'GARY FOG DEFEATED // FOG BREAKER READY'
-          : 'BOSS TECH ACQUIRED // FOG BREAKER PULSE';
-      }
-
-      const entered = this.missionDirector.advance();
-      this.wave = Math.max(1, this.missionDirector.currentActIndex + 1);
-      this.earthEncounterDirector.clear();
-      this.cueMusic('level1');
-      this.missionBannerText = banner;
-      this.missionBannerClock = 2.8;
-      // Bank the act we just moved into, so dying to what follows a guardian
-      // does not replay the guardian. Flight acts get this from
-      // completeMissionFlightAct; a boss act never reaches that path.
-      this.recordCheckpointForCurrentAct();
-      // final_assault runs on the fog gate rather than on authored spawns.
-      if(missionGuardian.actKey==='regulatory_behemoth'&&entered?.key==='ledger_city')this.beginEarthEntry();
-      else if (entered?.key !== 'final_assault') this.earthEncounterDirector.start(entered?.key ?? '');
+      const guardianPlan = missionGuardian;
+      this.showActGrade(() => this.advanceFromGuardian(guardianPlan), 'GUARDIAN DOWN');
       return;
     }
 
     this.bossClearClock = 2.4;
+    if (!this.stageBanterExchange(bossBanter(boss.bossKey, 'down'))
+      && this.wingman && this.wingman.mode !== 'ejected') this.sayWingman(wingmanBossDownLine(this.wingman), 1);
     if (!this.missionDirector.activeMission && this.completedBosses.size === BOSS_LADDER.length) this.victoryPendingClock = 2.4;
+  }
+
+  /** The guardian advance, deferred behind the grade
+   *  screen (round 7): the act grades first, then this runs
+   *  exactly as it always did. */
+  private advanceFromGuardian(missionGuardian: NonNullable<ReturnType<typeof guardianPlanFor>>): void {
+    // The kill exchange plays as the next act opens (the grade
+    // card held the stage while the guardian fell).
+    this.stageBanterExchange(bossBanter(missionGuardian.bossKey, 'down'));
+    const isGary = missionGuardian.rewardTechKey !== null;
+    let banner = missionGuardian.defeatBanner;
+    if (isGary) {
+      // Guarded against checkpoint-reload farming inside recordGuardianDefeated.
+      const alreadyOwned = hasFogBreaker(this.progress);
+      this.progress = awardGaryFogVictory(this.progress);
+      this.saveProgress();
+      this.fogGateActive = true;
+      banner = alreadyOwned
+        ? 'GARY FOG DEFEATED // FOG BREAKER READY'
+        : 'BOSS TECH ACQUIRED // FOG BREAKER PULSE';
+    }
+
+    const entered = this.missionDirector.advance();
+    this.wave = Math.max(1, this.missionDirector.currentActIndex + 1);
+    this.earthEncounterDirector.clear();
+    this.cueMusic('level1');
+    this.missionBannerText = banner;
+    this.missionBannerClock = 2.8;
+    // Bank the act we just moved into, so dying to what follows a guardian
+    // does not replay the guardian. Flight acts get this from
+    // completeMissionFlightAct; a boss act never reaches that path.
+    this.recordCheckpointForCurrentAct();
+    // final_assault runs on the fog gate rather than on authored spawns.
+    if(missionGuardian.actKey==='regulatory_behemoth'&&entered?.key==='ledger_city')this.beginEarthEntry();
+    else if (entered?.key !== 'final_assault') this.earthEncounterDirector.start(entered?.key ?? '');
   }
 
   /**
@@ -4671,7 +6258,8 @@ export class Game2A {
    */
   private damagePlayer(damage: number, impactX: number, impactY: number): void {
     if (this.playerHitClock > 0) return;
-    this.playerHitClock = 0.55;
+    this.actStats.hits += 1;
+    this.playerHitClock = 0.4;
     sfx.play('hurt');
     this.shieldQuietClock = 0;
     this.shieldRegenClock = 0;
@@ -4684,6 +6272,19 @@ export class Game2A {
       if (damage <= 0) return;
     }
     this.player.hp = (this.player.hp ?? this.playerDef().hp) - damage;
+    // A hit on your hull charges his breakaway (round 15): he
+    // answers pressure on you by going loud himself.
+    if (this.wingman && this.wingman.mode !== 'ejected') {
+      this.wingman.strafeMeter = Math.min(1, this.wingman.strafeMeter + STRAFE_METER_PLAYER_HIT);
+    }
+    // Mission chatter: a hit that reaches the hull gets an answer
+    // on the net — the wingman reacts, XRPMan answers back.
+    if (this.wingman && this.wingman.mode !== 'ejected' && this.playerHurtSayClock <= 0 && (this.player.hp ?? 0) > 0) {
+      this.playerHurtSayClock = 30;
+      const exchange = PLAYER_HURT_EXCHANGES[this.playerHurtVariant % PLAYER_HURT_EXCHANGES.length];
+      this.playerHurtVariant += 1;
+      this.stageBanterExchange(exchange);
+    }
   }
 
   private updateShield(dt: number): void {
@@ -4697,6 +6298,13 @@ export class Game2A {
   }
 
   private finishRun(victory: boolean): void {
+    this.runGrade = {
+      grade: computeActGrade(this.actStats, this.wingmanEnabled),
+      kills: this.actStats.kills,
+      bestMult: Math.max(this.actStats.bestMult, this.chain.best),
+      hits: this.actStats.hits,
+      wingmanLived: this.wingmanEnabled ? !this.actStats.wingmanLost : null,
+    };
     this.progress = recordCampaignRun(this.progress, this.score, this.wave, victory);
     this.saveProgress();
     this.mode = victory ? 'victory' : 'results';
@@ -4726,12 +6334,100 @@ export class Game2A {
     window.dispatchEvent(new CustomEvent('coded:music-cue', { detail: { cue } }));
   }
 
+  /** A dialogue line took the stage: the VoiceDirector plays its
+   * pre-generated clip when one exists (the banter set). */
+  private emitVoice(speaker: 'wingman' | 'boss' | 'xrpman', text: string, cut = false): void {
+    // Living-lines bookkeeping (round 15 addendum): journal every
+    // line actually voiced, and persist the pickers' hearing
+    // counts, so the next session's weights start from reality.
+    this.lineJournal.push({ speaker, text });
+    if (this.lineJournal.length > 300) this.lineJournal.shift();
+    (globalThis as { __codedLineJournal?: unknown }).__codedLineJournal = this.lineJournal;
+    this.persistLineUse();
+    // cut (round 19): talk-scene lines take the stage at once;
+    // ordinary lines queue behind a speaking voice instead of
+    // cutting it off (see VoiceDirector).
+    window.dispatchEvent(new CustomEvent('coded:voice-line', { detail: { speaker, text, cut } }));
+  }
+
   private ring(x: number, y: number): void {
     this.rings.push({ x, y, w: 1, h: 1, vx: 0, vy: 0, life: BURST_LIFE });
     this.spawnDebris(x, y);
   }
 
+  /** RCK's own explosion (round 15): the standard ring, a second
+   *  longer-lived ring over it, and triple debris — visibly a
+   *  bigger event than a normal kill, in his green. */
+  private rckBlast(x: number, y: number): void {
+    this.ring(x, y);
+    this.rings.push({ x, y, w: 1, h: 1, vx: 0, vy: 0, life: BURST_LIFE * 1.6 });
+    this.spawnDebris(x, y);
+    this.spawnDebris(x, y);
+    // His signature (round 19): a green star-flare no other
+    // kill draws, so the breakaway's work is unmistakably his.
+    this.strafeFlashes.push({ x, y, life: STRAFE_FLASH_LIFE });
+    sfx.play('explode', 0.8);
+  }
+
+  private drawStrafeFlashes(): void {
+    for (const flash of this.strafeFlashes) {
+      const t = 1 - Math.max(0, flash.life) / STRAFE_FLASH_LIFE;
+      const radius = 16 + t * 52;
+      const alpha = 1 - t;
+      this.ctx.save();
+      this.ctx.globalAlpha = alpha;
+      this.ctx.strokeStyle = '#00ff00';
+      this.ctx.lineWidth = 3;
+      this.ctx.lineCap = 'round';
+      for (let spoke = 0; spoke < 8; spoke += 1) {
+        const angle = (spoke / 8) * Math.PI * 2 + 0.39;
+        this.ctx.beginPath();
+        this.ctx.moveTo(flash.x + Math.cos(angle) * radius * 0.35, flash.y + Math.sin(angle) * radius * 0.35);
+        this.ctx.lineTo(flash.x + Math.cos(angle) * radius, flash.y + Math.sin(angle) * radius);
+        this.ctx.stroke();
+      }
+      this.ctx.strokeStyle = '#d8ffe8';
+      this.ctx.lineWidth = 2;
+      this.ctx.beginPath();
+      this.ctx.arc(flash.x, flash.y, radius * 0.35, 0, Math.PI * 2);
+      this.ctx.stroke();
+      this.ctx.fillStyle = '#ffffff';
+      this.ctx.beginPath();
+      this.ctx.arc(flash.x, flash.y, 4 * (1 - t * 0.5), 0, Math.PI * 2);
+      this.ctx.fill();
+      this.ctx.restore();
+    }
+  }
+
+  /** The nearest live, non-fleeing drone to a point — the
+   *  save combo's read on "what is chasing him". */
+  private nearestDroneTo(x: number, y: number, exclude: EnemyActor | null): EnemyActor | null {
+    let best: EnemyActor | null = null;
+    let bestD = Number.POSITIVE_INFINITY;
+    for (const drone of this.drones) {
+      if (drone === exclude || (drone.hp ?? 0) <= 0 || drone.stance === 'fleeing') continue;
+      const d = Math.abs(drone.x - x) + Math.abs(drone.y - y);
+      if (d < bestD) { bestD = d; best = drone; }
+    }
+    return best;
+  }
+
   private registerKill(drone: EnemyActor): void {
+    this.actStats.kills += 1;
+    // His kills charge his next breakaway (round 15).
+    if (drone.lastHitByWingman && this.wingman && this.wingman.mode !== 'ejected') {
+      this.wingman.strafeMeter = Math.min(1, this.wingman.strafeMeter + STRAFE_METER_WINGMAN_KILL);
+    }
+    // The save combo (round 7): the player — not the wingman —
+    // killed the hull that was on him. Thanks, and a burst.
+    if (this.wingmanThreat === drone) {
+      this.wingmanThreat = null;
+      if (!drone.lastHitByWingman && this.wingman && this.wingman.mode !== 'ejected' && this.saveComboClock <= 0) {
+        this.sayWingman(wingmanSavedLine(this.wingman), 1);
+        wingmanSaveBurst(this.wingman);
+        this.saveComboClock = 8;
+      }
+    }
     // Clearing the screen is the skilful way out of it, so every escort taken
     // down buys real time off the shield rather than only counting down a
     // label. Three kills at SCREEN_KILL_CUT each ends a SCREEN_SECONDS screen
@@ -4741,14 +6437,19 @@ export class Game2A {
       if (this.screenClock === 0 && this.boss) this.endScreen(this.boss, false);
     }
     const def = this.enemyDef(drone.enemyKey);
-    this.score += def.score;
+    this.score += this.chainKillScore(def.score);
     this.killedThisWave += 1;
     this.special = Math.min(100, this.special + 8 * this.pulsePower);
     this.kills += 1;
     this.campaignArmory?.awardWeaponPoints(1);
     this.awardXp(def.score * XP_PER_SCORE);
-    this.ring(drone.x, drone.y);
-    sfx.play('explode');
+    // Breakaway kills burst with HIS explosion (round 15): a
+    // bigger, longer green blast — the pass should read as his.
+    if (drone.lastHitByStrafe) this.rckBlast(drone.x, drone.y);
+    else {
+      this.ring(drone.x, drone.y);
+      sfx.play('explode');
+    }
 
     if (this.kills % SHIELD_PICKUP_EVERY_KILLS === 0) this.dropPickup(PICKUPS.shield_cell, drone.x, drone.y);
 
@@ -5071,7 +6772,7 @@ export class Game2A {
     return true;
   }
 
-  private spawnDebris(x: number, y: number): void {
+  private spawnDebris(x: number, y: number, hueBase?: number): void {
     const count = DEBRIS_MIN + Math.floor(Math.random() * DEBRIS_VARY);
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
@@ -5085,7 +6786,7 @@ export class Game2A {
         life,
         max: life,
         size: 1.5 + Math.random() * 2.5,
-        hue: 130 + Math.random() * 60,
+        hue: hueBase !== undefined ? hueBase + Math.random() * 26 : 130 + Math.random() * 60,
       });
     }
   }
@@ -5120,6 +6821,7 @@ export class Game2A {
     this.bossFacing = Math.PI / 2;
     this.pickups = [];
     this.rings = [];
+    this.strafeFlashes = [];
     this.debris = [];
     this.special = 100;
     this.boltClock = 0;
@@ -5131,6 +6833,32 @@ export class Game2A {
     this.victoryPendingClock = 0;
     this.pulseHitBoss = false;
     this.playerHitClock = 0;
+    this.wingman = null;
+    this.wingmanDown = false;
+    this.talkScene = null;
+    this.openingTalkDone = false;
+    this.wingmanHitClock = 0;
+    this.dialogue = [];
+    this.dialogueQueue = { wingman: [], boss: [], xrpman: [] };
+    this.banterQueue = [];
+    this.rckDirector = createDirector(this.lineUse);
+    this.chain = createChain();
+    this.baseScore = 0;
+    this.chainFlash = 0;
+    this.chainPayoffClock = 0;
+    this.payoffFlash = 0;
+    this.wingmanThreat = null;
+    this.saveComboClock = 0;
+    this.actStats = { kills: 0, hits: 0, bestMult: 1, wingmanLost: false };
+    this.midCheckpointAct = '';
+    this.actGrade = null;
+    this.pendingActAdvance = null;
+    this.runGrade = null;
+    this.runClock = 0;
+    this.graceLineSaid = false;
+    this.directorCadence = 1;
+    this.directorCount = 1;
+    this.bossHalfTaunted = false;
     this.missionBannerClock = 0;
     this.missionBannerText = '';
     this.launchClock = 0;
@@ -5160,6 +6888,7 @@ export class Game2A {
         this.barrels = clamp(checkpoint.barrels ?? 0, 0, MAX_BARRELS);
         this.bombs = Math.min(this.maxBombs(), Math.max(0, checkpoint.bombs));
         this.score = Math.max(0, checkpoint.score);
+        this.baseScore = this.score;
         this.kills = 0;
         // A resumed run keeps the level it had reached: losing every upgrade at
         // a checkpoint would make continuing worse than restarting.
@@ -5174,6 +6903,11 @@ export class Game2A {
         this.score = 0;
         this.kills = 0;
         if (this.missionDirector.currentAct?.key === 'deployment') this.missionDirector.advance();
+        // A fresh run banks its opening checkpoint up front (round 22):
+        // dying in the first act used to be the one death with no
+        // CONTINUE on the GAME OVER screen, because nothing had banked
+        // LAUNCH yet. Now the first act is covered from the first second.
+        this.recordCheckpointForCurrentAct();
       }
 
       this.syncFighterMastery();
@@ -5183,7 +6917,24 @@ export class Game2A {
       this.cueMusic('level1');
 
       if (checkpoint) {
-        this.earthEncounterDirector.start(this.missionDirector.currentAct?.key ?? '');
+        // A resume from the very top (round 22): the LAUNCH checkpoint
+        // now banks at deploy, so continuing into the first act is a
+        // start of the mission — and a start of the mission runs its
+        // launch reveal before any encounter spawns, the same state
+        // the fresh path below builds. Anything deeper resumes
+        // straight into its act or its midpoint group.
+        const firstAct = mission.acts[mission.acts[0]?.key === 'deployment' ? 1 : 0];
+        const fromTheTop = checkpoint.resumeActKey === firstAct?.key && !(checkpoint.resumeGroup ?? 0);
+        if (fromTheTop) {
+          this.earthEncounterDirector.clear();
+          this.launchTotal = revealTotalDuration(EARTH_LAUNCH_REVEAL);
+          this.launchClock = this.launchTotal;
+          this.player.y = this.h + 76;
+        } else {
+        // A midpoint checkpoint resumes at its group, not the act's
+        // first (round 22); act-start checkpoints carry no group and
+        // land on group zero exactly as before.
+        this.earthEncounterDirector.startAtGroup(this.missionDirector.currentAct?.key ?? '', checkpoint.resumeGroup ?? 0);
         if (this.missionDirector.currentAct?.key === 'boarding') {
           this.warshipDirector.reset();
           for (const system of REGULATORY_WARSHIP.systems) {
@@ -5209,6 +6960,7 @@ export class Game2A {
         }
         this.missionBannerText = this.missionDirector.currentAct?.label ?? mission.label;
         this.missionBannerClock = 2.2;
+        }
       } else {
         this.earthEncounterDirector.clear();
         this.launchTotal = revealTotalDuration(EARTH_LAUNCH_REVEAL);
@@ -5221,6 +6973,7 @@ export class Game2A {
     this.player = this.newPlayer();
     this.score = 0;
     this.wave = 1;
+    this.waveStepClock = 0;
     this.kills = 0;
     this.earthEncounterDirector.clear();
   }
@@ -5288,6 +7041,20 @@ export class Game2A {
     let tier = this.baseWeaponTier;
     for (const at of WEAPON_TIER_LEVELS) if (this.xpLevel >= at) tier += 1;
     return clamp(tier, 1, WEAPON_LADDER.length);
+  }
+
+  /** The wingman's weapon tier (round 15, Michael's parity rule):
+   *  when the player's weapon upgrades, RCK's upgrades too. His
+   *  ladder is three rungs — bolt, hotter bolt, and at tier 3 his
+   *  own heat-seeking rocket. In campaign it reads the armory
+   *  weapon's refinement stage (Earth's stages 0-1 / 2-3 / 4 map
+   *  to his 1 / 2 / 3, so the rocket lands with Earth's final
+   *  refinement); in the ladder modes it mirrors weaponTier(). */
+  private wingmanTier(): number {
+    if (this.fighterReady && this.campaignArmory) {
+      return 1 + Math.min(2, Math.floor(this.campaignArmory.weapon.stage / 2));
+    }
+    return Math.min(3, this.weaponTier());
   }
 
   private currentWeapon(): WeaponDef {
@@ -5464,9 +7231,23 @@ export class Game2A {
     // Earth fighter through families and stages instead, and running its
     // patterns through the barrel loop would be this branch quietly rewriting
     // a system it is not part of.
-    if(this.fighterReady&&this.campaignArmory)return this.campaignArmory.weapon.shots;
+    if(this.fighterReady&&this.campaignArmory){
+      const authored = this.campaignArmory.weapon.shots;
+      if (this.chainPayoffClock <= 0) return authored;
+      // The x10 payoff reaches the campaign gun too (round 7):
+      // one extra pair outside the authored pattern, for the
+      // payoff seconds only — the saved pattern is untouched.
+      const widestAuthored = Math.max(...authored.map((shot) => Math.abs(shot.offsetX)), 0);
+      const offsets = [...new Set(authored.map((shot) => Math.abs(shot.offsetX)))].sort((a, b) => a - b);
+      const step = offsets.length > 1 ? offsets[offsets.length - 1] - offsets[offsets.length - 2] : 9;
+      return [...authored, { offsetX: -(widestAuthored + step), angle: 0 }, { offsetX: widestAuthored + step, angle: 0 }];
+    }
     const weapon = this.ladderWeapon();
-    if (this.barrels <= 0) return weapon.shots;
+    if (this.barrels <= 0) {
+      if (this.chainPayoffClock <= 0) return weapon.shots;
+      const widestBase = Math.max(...weapon.shots.map((shot) => Math.abs(shot.offsetX)), 0);
+      return [...weapon.shots, { offsetX: -(widestBase + weapon.laneStep), angle: 0 }, { offsetX: widestBase + weapon.laneStep, angle: 0 }];
+    }
     const shots = [...weapon.shots];
     const widest = Math.max(...weapon.shots.map((shot) => Math.abs(shot.offsetX)), 0);
 
@@ -5498,6 +7279,13 @@ export class Game2A {
       const offset = widest + weapon.laneStep * pair;
       shots.push({ offsetX: -offset, angle: 0 });
       shots.push({ offsetX: offset, angle: 0 });
+    }
+    // The x10 payoff (round 7): one extra pair outside
+    // everything the ladder built, for the payoff seconds.
+    if (this.chainPayoffClock > 0 && shots.length + 2 <= MAX_VOLLEY) {
+      const outer = Math.max(...shots.map((shot) => Math.abs(shot.offsetX)), 0) + weapon.laneStep;
+      shots.push({ offsetX: -outer, angle: 0 });
+      shots.push({ offsetX: outer, angle: 0 });
     }
     return shots;
   }

@@ -58,6 +58,7 @@ export class Input {
   private fireSpecial = false;
   private pausePressed = false;
   private diagnosticsPressed = false;
+  private wingmanPressed = false;
   private bombPressed = false;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -82,7 +83,7 @@ export class Input {
 
   setActive(enabled:boolean):void {
     this.enabled=enabled;this.keys.clear();this.endGesture();this.tap=this.doubleTap=this.lastTapPoint=null;
-    this.lastTapAt=0;this.fireSpecial=this.pausePressed=this.diagnosticsPressed=this.bombPressed=false;
+    this.lastTapAt=0;this.fireSpecial=this.pausePressed=this.diagnosticsPressed=this.bombPressed=false;this.wingmanPressed=false;
   }
 
   consumeTap(): Vec2 | null {
@@ -122,6 +123,12 @@ export class Input {
     return value;
   }
 
+  consumeWingmanToggle(): boolean {
+    const value = this.wingmanPressed;
+    this.wingmanPressed = false;
+    return value;
+  }
+
   consumeBomb(): boolean {
     const value = this.bombPressed;
     this.bombPressed = false;
@@ -143,6 +150,7 @@ export class Input {
     if (event.code === 'Space') this.fireSpecial = true;
     if (event.key.toLowerCase() === 'p') this.pausePressed = true;
     if (event.key.toLowerCase() === 'd') this.diagnosticsPressed = true;
+    if (event.key.toLowerCase() === 'w') this.wingmanPressed = true;
     if (event.key.toLowerCase() === 'b') this.bombPressed = true;
     if (event.key.toLowerCase() === 'enter') this.tap = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
   };

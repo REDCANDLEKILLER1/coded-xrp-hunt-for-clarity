@@ -12,9 +12,11 @@ import { OnFootGame } from './game/onfoot/OnFootGame';
 import { Space3DGame } from './game/space3d/Space3DGame';
 import { debugLog } from './game/core/DebugLog';
 import { MusicDirector } from './game/audio/MusicDirector';
+import { VoiceDirector } from './game/audio/VoiceDirector';
 import { sfx } from './game/audio/Sfx';
 import { showDebugLogView } from './game/ui/DebugLogView';
-import { reviewSaveSlot } from './game/definitive/CampaignSave';
+import { CampaignSave, reviewSaveSlot } from './game/definitive/CampaignSave';
+import { applySaveFile, downloadSaveFile, parseSaveFileText } from './game/definitive/SaveFile';
 import {startFreshTestRun} from './game/definitive/TestRun';
 import {enterWarship,savedChapterScene} from './game/definitive/ChapterTransitions';
 import {campaignNavigation,chapterRecord,type RevisitWorld} from './game/definitive/CampaignNavigation';
@@ -38,7 +40,20 @@ if (!canvas || !campaignRoot || !gameShell || !returnMap) {
 
 let previewStorage: Storage | null = null;
 try { previewStorage = window.localStorage; } catch { /* Session play remains available. */ }
-const definitiveSave = startFreshTestRun(previewStorage, reviewSaveSlot(new URLSearchParams(location.search)));
+const saveSlot = reviewSaveSlot(new URLSearchParams(location.search));
+// The campaign slot is the player's real save (round 22, Michael's
+// order): it persists on this device, so checkpoints survive a reload
+// and a death never costs more than the walk back to the last one.
+// The section-review slots keep the old clean-room behaviour — every
+// opening a fresh run is what they are for.
+const definitiveSave = saveSlot.startsWith('test:')
+  ? startFreshTestRun(previewStorage, saveSlot)
+  : new CampaignSave(previewStorage, saveSlot);
+if (!saveSlot.startsWith('test:') && Object.keys(definitiveSave.snapshot.fighterUpgrades).length === 0) {
+  // The same starter fit the fresh test run used to force on every
+  // boot, now seeded once and kept like everything else in the save.
+  definitiveSave.update((draft) => { draft.fighterUpgrades = { weapon_rank: 1, weapon_family: 0, rapid_fire: 0, weapon_level: 1 }; });
+}
 configureCampaignPersistence({
   load: () => definitiveSave.snapshot.earth,
   save: (progress) => { definitiveSave.update((draft) => { draft.earth = progress; }); },
@@ -50,7 +65,9 @@ const paintSaveNotice = (): void => {
   const result = definitiveSave.lastResult;
   previewNotice.textContent = !result.ok && !['duplicate', 'condition'].includes(result.reason)
     ? 'PREVIEW · Save unavailable — progress is not being stored. Reload to retry.'
-    : 'TEST RUN · RELOAD STARTS FRESH';
+    : saveSlot.startsWith('test:')
+      ? 'TEST RUN · RELOAD STARTS FRESH'
+      : 'PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE';
 };
 definitiveSave.subscribe(paintSaveNotice);
 paintSaveNotice();
@@ -76,7 +93,17 @@ if (new URLSearchParams(location.search).has('log')) {
 // and the theme is cued immediately -- it will sit pending until the player's
 // first gesture, which autoplay policy requires before anything can be heard.
 const music = new MusicDirector();
+// The WEAPONS and COMMS buttons live in the pause menu now
+// (Michael, 2026-11-29): during play they sat at the top of the
+// screen, directly over the dialogue. The game already broadcasts
+// its pause state as a music cue — the shell just listens.
+window.addEventListener('coded:music-cue', (event) => {
+  const cue = (event as CustomEvent<{ cue: string }>).detail?.cue;
+  if (cue === 'paused') document.body.classList.add('game-paused');
+  else if (cue === 'resume') document.body.classList.remove('game-paused');
+});
 music.cue('theme');
+const voice = new VoiceDirector((ducked) => music.setDucked(ducked));
 
 const muteButton = document.createElement('button');
 muteButton.type = 'button';
@@ -94,9 +121,11 @@ muteButton.addEventListener('click', (event) => {
   const next = !music.isMuted;
   music.setMuted(next);
   sfx.setMuted(next);
+  voice.setMuted(next);
   paintMute();
 });
 sfx.setMuted(music.isMuted);
+voice.setMuted(music.isMuted);
 paintMute();
 document.body.appendChild(muteButton);
 
@@ -120,6 +149,19 @@ mountGameMenu(() => {
   destination.hash = '';
   location.replace(destination.href);
   return null;
+}, {
+  onExport: () => {
+    downloadSaveFile(definitiveSave.snapshot);
+    return 'Save file downloaded. On your other device, open this menu and choose Import Save File to pick up right where you left off.';
+  },
+  onImport: async (file) => {
+    const parsed = parseSaveFileText(await file.text());
+    if (!parsed) return 'That file is not a CODED: XRP save. Nothing was changed.';
+    const result = applySaveFile(definitiveSave, parsed);
+    if (!result.ok) return 'That save could not be stored on this device. Nothing was changed.';
+    setTimeout(() => location.reload(), 600);
+    return 'Save imported. Reloading your campaign…';
+  },
 });
 
 new LandscapeMode();

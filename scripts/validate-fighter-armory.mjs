@@ -60,6 +60,13 @@ for(const [width,height]of [[390,844],[844,390]]){
         const f=fixture();equip(f,family,stage,rapid);f.g.player.x=width/2;f.g.player.y=height-65;
         const profile=f.armory.weapon;let count=0;let first;
         for(let i=0;i<480;i++){f.g.bolts=[];f.g.updateBolts(1/240);count+=f.g.bolts.length;if(!first&&f.g.bolts.length)first=f.g.bolts[0];}
+        // Round 14: at full rapid the PULSE LANCE holds a solid beam
+        // instead of firing bolts — bolt frequency no longer applies.
+        if(family==='pulse'&&rapid===RAPID_CAP){
+          assert.equal(count,0,'solid beam replaces pulse bolts at full rapid');
+          assert.ok(f.g.pulseBeam,'solid beam is live at full rapid');
+          previousCount=count;continue;
+        }
         assert.ok(count>=previousCount,`${family}${stage} rapid ${rapid} lowers actual frequency`);previousCount=count;
         assert.equal(first.damage,fighterWeapon({family,rank:FAMILY_INFO[family].unlock+stage-1,rapid:0}).damage);
         assert.ok(Math.abs(Math.hypot(first.vx,first.vy)-profile.speed)<1e-6,'actual projectile speed retained');
@@ -76,6 +83,12 @@ for(const fps of [30,60])for(const family of FIGHTER_FAMILIES){
   for(let rapid=0;rapid<=RAPID_CAP;rapid++){
     const f=fixture();equip(f,family,4,rapid);let volleys=0;
     for(let tick=0;tick<fps*12;tick++){f.g.bolts=[];f.g.updateBolts(1/fps);if(f.g.bolts.length)volleys++;}
+    // Round 14: the full-rapid lance is a beam, not a volley.
+    if(family==='pulse'&&rapid===RAPID_CAP){
+      assert.equal(volleys,0,'beam fires no volleys');
+      assert.ok(f.g.pulseBeam,'beam is live at full rapid');
+      previous=volleys;continue;
+    }
     assert.ok(volleys>previous,`${family} rapid ${rapid} must increase real ${fps}FPS cadence`);previous=volleys;
     const expected=12/f.armory.weapon.fireRate;assert.ok(Math.abs(volleys-expected)<=1.1,`${family} cadence drift at ${fps}FPS`);
   }
@@ -94,6 +107,18 @@ for(const family of FIGHTER_FAMILIES)for(let stage=1;stage<=4;stage++)for(let an
     assert.ok(Math.abs(bolt.x-f.g.player.x-offset*Math.cos(heading)-24*Math.sin(heading))<1e-6);
     assert.ok(Math.abs(bolt.y-f.g.player.y-offset*Math.sin(heading)+24*Math.cos(heading))<1e-6);
   }
+}
+// The solid beam (round 14): at full rapid the lance fires no bolts —
+// it holds one beam that melts the first thing in its column, fast.
+{
+  const f=fixture();equip(f,'pulse',4,RAPID_CAP);f.g.updateBolts(1/240);
+  assert.equal(f.g.bolts.length,0,'beam fires no bolts');
+  assert.ok(f.g.pulseBeam&&f.g.pulseBeam.hit===false,'beam reaches past an empty column');
+  const target=drone(195,400,60);f.g.drones=[target];
+  let t=0;for(;t<2&&target.hp>0;t+=1/240)f.g.updateBolts(1/240);
+  assert.ok(target.hp<=0,'beam melts a centered 60HP drone');
+  assert.ok(t<1,'beam melt is fast — no chance means no chance');
+  assert.ok(f.g.pulseBeam?.hit,'beam terminates on its target');
 }
 // A lance overlapped on repeated frames hits each actor only once; IV
 // penetrates five targets total and then retires, including the direct one.

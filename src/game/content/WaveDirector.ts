@@ -30,5 +30,6 @@ export function selectEnemyKey(enemies: Record<string, EnemyDef>, wave: number, 
 
 /** Escalates pressure without allowing an unreadable mobile-screen flood. */
 export function spawnInterval(wave: number): number {
-  return Math.max(0.28, 0.72 - Math.max(1, wave) * 0.022);
+  // Round 15: ~18% slower filler — fewer bodies, heavier stakes.
+  return Math.max(0.34, 0.85 - Math.max(1, wave) * 0.022);
 }

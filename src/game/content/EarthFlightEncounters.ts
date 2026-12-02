@@ -21,6 +21,13 @@ const hazard = (hazardKey: string, x: number, side?: -1 | 1): EncounterSpawnDef 
  * Authored Earth flight sequence. New threats are always demonstrated alone
  * before they are combined, so difficulty grows through decisions/readability
  * rather than raw object count.
+ *
+ * Round 19 trim (Grok's re-play stopwatch): a human-paced run to
+ * boarding ran ~30 min against Michael's ~20 min target, with
+ * Ledger City and Defense Grid the long acts at ~7 min each.
+ * 27 mid-act groups were cut — repeat variations only; every
+ * first-contact lesson, the beacon lesson, and each act's
+ * closing ramp survive. 129 groups → 102.
  */
 export const EARTH_FLIGHT_ENCOUNTERS: Record<string, EarthFlightEncounterDef> = {
   orbital_approach: {
@@ -40,6 +47,7 @@ export const EARTH_FLIGHT_ENCOUNTERS: Record<string, EarthFlightEncounterDef> = 
       { label: 'ROCK AND SCREEN', restBefore: 1.3, spawns: [hazard('asteroid', 0.18), enemy('regulator_drone', 0.4), enemy('regulator_drone', 0.6), hazard('asteroid', 0.82)] },
       { label: 'WHALE PAIR', restBefore: 1.35, spawns: [enemy('whale_scout', 0.34), enemy('whale_scout', 0.66)] },
       { label: 'DEBRIS FIELD', restBefore: 1.3, spawns: [hazard('asteroid', 0.2), hazard('asteroid', 0.4), hazard('asteroid', 0.6), hazard('asteroid', 0.8)] },
+      { label: 'ROCK GAUNTLET', restBefore: 1.35, spawns: [hazard('asteroid', 0.18), hazard('asteroid', 0.5), hazard('asteroid', 0.82), enemy('regulator_drone', 0.34), enemy('regulator_drone', 0.66)] },
       { label: 'ORBITAL SCREEN', restBefore: 1.5, spawns: [hazard('asteroid', 0.16), enemy('regulator_drone', 0.34), enemy('whale_scout', 0.5), enemy('regulator_drone', 0.66), hazard('asteroid', 0.84)] },
     ],
   },
@@ -57,13 +65,13 @@ export const EARTH_FLIGHT_ENCOUNTERS: Record<string, EarthFlightEncounterDef> = 
       { label: 'RUG AND SCOUT', restBefore: 1.2, spawns: [enemy('rug_fighter', 0.24), enemy('fast_scout', 0.5), enemy('rug_fighter', 0.76)] },
       { label: 'FOG AND ROCK', restBefore: 1.3, spawns: [hazard('asteroid', 0.22), enemy('fog_raider', 0.42), enemy('fog_raider', 0.58), hazard('asteroid', 0.78)] },
       { label: 'SCOUT SWARM', restBefore: 1.35, spawns: [enemy('fast_scout', 0.2), enemy('fast_scout', 0.4), enemy('fast_scout', 0.6), enemy('fast_scout', 0.8)] },
+      { label: 'RAIDER AND RUG', restBefore: 1.3, spawns: [enemy('fog_raider', 0.2), enemy('rug_fighter', 0.42), enemy('rug_fighter', 0.62), enemy('fog_raider', 0.82)] },
       { label: 'WHALE IN THE FOG', restBefore: 1.3, spawns: [enemy('fog_raider', 0.26), enemy('whale_scout', 0.5), enemy('fog_raider', 0.74)] },
       { label: 'RAIDER WEDGE', restBefore: 1.3, spawns: [enemy('fog_raider', 0.24), enemy('fog_raider', 0.42), enemy('fog_raider', 0.58), enemy('fog_raider', 0.76), enemy('fast_scout', 0.5)] },
-      { label: 'RUG AND ROCK', restBefore: 1.35, spawns: [hazard('asteroid', 0.2), enemy('rug_fighter', 0.44), enemy('rug_fighter', 0.66), hazard('asteroid', 0.82)] },
       { label: 'SCOUT INTERCEPT', restBefore: 1.25, spawns: [enemy('fast_scout', 0.24), enemy('whale_scout', 0.5), enemy('fast_scout', 0.76)] },
       { label: 'DEEP FOG', restBefore: 1.35, spawns: [enemy('fog_raider', 0.18), enemy('rug_fighter', 0.36), enemy('fast_scout', 0.5), enemy('rug_fighter', 0.64), enemy('fog_raider', 0.82)] },
       { label: 'HEAVY DRIFT', restBefore: 1.4, spawns: [hazard('asteroid', 0.3), enemy('whale_scout', 0.5), hazard('asteroid', 0.7), enemy('rug_fighter', 0.5)] },
-      { label: 'BELT PATROL', restBefore: 1.3, spawns: [enemy('rug_fighter', 0.22), enemy('fast_scout', 0.4), enemy('fast_scout', 0.6), enemy('whale_scout', 0.78)] },
+      { label: 'LAST BELT SCREEN', restBefore: 1.4, spawns: [enemy('rug_fighter', 0.18), enemy('fast_scout', 0.36), enemy('whale_scout', 0.54), enemy('fast_scout', 0.7), enemy('rug_fighter', 0.86)] },
       { label: 'ORBITAL GATE', restBefore: 1.5, spawns: [enemy('fog_raider', 0.16), enemy('regulator_drone', 0.34), enemy('fast_scout', 0.5), enemy('regulator_drone', 0.66), enemy('fog_raider', 0.84)] },
     ],
   },
@@ -79,10 +87,10 @@ export const EARTH_FLIGHT_ENCOUNTERS: Record<string, EarthFlightEncounterDef> = 
     stageKey: 'ledger_city',
     groups: [
       { label: 'CLOUD PATROL', restBefore: 2.0, spawns: [enemy('regulator_drone', 0.3), enemy('regulator_drone', 0.7)] },
-      { label: 'DESCENT INTERCEPT', restBefore: 3.0, spawns: [enemy('fog_raider', 0.25), enemy('fog_raider', 0.75)] },
-      { label: 'WEDGE FORMATION', restBefore: 3.5, spawns: [enemy('regulator_drone', 0.2), enemy('regulator_drone', 0.5), enemy('regulator_drone', 0.8)] },
-      { label: 'STORM RAIDERS', restBefore: 4.0, spawns: [enemy('fog_raider', 0.2), enemy('fast_scout', 0.5), enemy('fog_raider', 0.8)] },
-      { label: 'FINAL SCREEN', restBefore: 4.5, spawns: [enemy('regulator_drone', 0.25), enemy('whale_scout', 0.5), enemy('regulator_drone', 0.75)] },
+      { label: 'DESCENT INTERCEPT', restBefore: 2.0, spawns: [enemy('fog_raider', 0.25), enemy('fog_raider', 0.75)] },
+      { label: 'WEDGE FORMATION', restBefore: 2.0, spawns: [enemy('regulator_drone', 0.2), enemy('regulator_drone', 0.5), enemy('regulator_drone', 0.8)] },
+      { label: 'STORM RAIDERS', restBefore: 2.0, spawns: [enemy('fog_raider', 0.2), enemy('fast_scout', 0.5), enemy('fog_raider', 0.8)] },
+      { label: 'FINAL SCREEN', restBefore: 2.0, spawns: [enemy('regulator_drone', 0.25), enemy('whale_scout', 0.5), enemy('regulator_drone', 0.75)] },
     ],
   },
   ledger_city: {
@@ -96,21 +104,19 @@ export const EARTH_FLIGHT_ENCOUNTERS: Record<string, EarthFlightEncounterDef> = 
       { label: 'CLARITY BEACON // FLY THROUGH TO REPAIR', restBefore:1.35,spawns:[hazard('clarity_beacon',.5)] },
       { label: 'LINKED DEFENSES // RELAY FIRST', restBefore:1.35,spawns:[hazard('shield_relay',.5),hazard('basic_turret',.25,-1),hazard('basic_turret',.75,1)] },
       { label: 'CITY APPROACH', restBefore: 1.2, spawns: [enemy('fog_raider', 0.24), enemy('regulator_drone', 0.5), enemy('fog_raider', 0.76)] },
-      { label: 'FIRST CROSSFIRE', restBefore: 1.25, spawns: [hazard('basic_turret', 0.88, 1), enemy('regulator_drone', 0.34), enemy('regulator_drone', 0.66)] },
+      { label: 'TURRET CROSSFIRE', restBefore: 1.3, spawns: [hazard('basic_turret', 0.12, -1), enemy('regulator_drone', 0.36), enemy('regulator_drone', 0.64), hazard('basic_turret', 0.88, 1)] },
       { label: 'CANNON TOWER // FIRST CONTACT', restBefore: 1.5, spawns: [hazard('cannon_tower', 0.5, -1)] },
       { label: 'TOWER AND SCREEN', restBefore: 1.3, spawns: [hazard('cannon_tower', 0.14, -1), enemy('fog_raider', 0.44), enemy('fog_raider', 0.68)] },
       { label: 'TOWER CROSSFIRE', restBefore: 1.3, spawns: [hazard('cannon_tower', 0.12, -1), enemy('fast_scout', 0.5), hazard('cannon_tower', 0.88, 1)] },
       { label: 'RUG PATROL', restBefore: 1.25, spawns: [enemy('rug_fighter', 0.28), enemy('regulator_drone', 0.5), enemy('rug_fighter', 0.72)] },
-      { label: 'LOW PASS', restBefore: 1.3, spawns: [hazard('basic_turret', 0.1, -1), enemy('fast_scout', 0.38), enemy('fast_scout', 0.62), hazard('cannon_tower', 0.9, 1)] },
       { label: 'WHALE OVER THE CITY', restBefore: 1.35, spawns: [enemy('rug_fighter', 0.26), enemy('whale_scout', 0.5), enemy('rug_fighter', 0.74)] },
       { label: 'ROOFTOP GUNS', restBefore: 1.3, spawns: [hazard('basic_turret', 0.1, -1), hazard('cannon_tower', 0.5, 1), hazard('basic_turret', 0.9, 1), enemy('fog_raider', 0.32)] },
       { label: 'CITY SIEGE', restBefore: 1.4, spawns: [hazard('cannon_tower', 0.12, -1), hazard('basic_turret', 0.88, 1), enemy('rug_fighter', 0.4), enemy('fast_scout', 0.6)] },
-      { label: 'SKYLINE GUNS', restBefore: 1.3, spawns: [hazard('basic_turret', 0.08, -1), hazard('basic_turret', 0.28, -1), hazard('basic_turret', 0.92, 1), enemy('regulator_drone', 0.6)] },
+      { label: 'WHALE PAIR OVER DOWNTOWN', restBefore: 1.4, spawns: [enemy('whale_scout', 0.3), enemy('fast_scout', 0.5), enemy('whale_scout', 0.7)] },
       { label: 'TOWER AND RUG', restBefore: 1.35, spawns: [hazard('cannon_tower', 0.14, -1), enemy('rug_fighter', 0.42), enemy('rug_fighter', 0.66)] },
-      { label: 'SCOUT DIVE', restBefore: 1.25, spawns: [enemy('fast_scout', 0.2), enemy('fast_scout', 0.4), enemy('fast_scout', 0.6), enemy('fast_scout', 0.8)] },
-      { label: 'DOWNTOWN CROSSFIRE', restBefore: 1.35, spawns: [hazard('cannon_tower', 0.1, -1), hazard('basic_turret', 0.3, -1), hazard('basic_turret', 0.7, 1), hazard('cannon_tower', 0.9, 1)] },
-      { label: 'CITY WHALES', restBefore: 1.35, spawns: [enemy('whale_scout', 0.3), enemy('whale_scout', 0.7), enemy('fog_raider', 0.5)] },
+      { label: 'ROOFTOP BATTERY', restBefore: 1.35, spawns: [hazard('cannon_tower', 0.12, -1), hazard('basic_turret', 0.5, 1), enemy('fog_raider', 0.34), hazard('cannon_tower', 0.88, 1)] },
       { label: 'STREET LEVEL', restBefore: 1.3, spawns: [hazard('basic_turret', 0.12, -1), enemy('rug_fighter', 0.36), enemy('fast_scout', 0.5), enemy('rug_fighter', 0.64), hazard('cannon_tower', 0.88, 1)] },
+      { label: 'CITY GAUNTLET', restBefore: 1.4, spawns: [hazard('basic_turret', 0.1, -1), enemy('rug_fighter', 0.3), enemy('whale_scout', 0.5), enemy('rug_fighter', 0.7), hazard('cannon_tower', 0.9, 1)] },
       { label: 'LEDGER CITY SCREEN', restBefore: 1.5, spawns: [hazard('basic_turret', 0.1, -1), enemy('fog_raider', 0.3), enemy('fast_scout', 0.5), enemy('fog_raider', 0.7)] },
     ],
   },
@@ -129,21 +135,16 @@ export const EARTH_FLIGHT_ENCOUNTERS: Record<string, EarthFlightEncounterDef> = 
       { label: 'LASER AND MINES', restBefore: 1.3, spawns: [hazard('laser_tower', 0.14, -1), hazard('armored_space_mine', 0.4), hazard('armored_space_mine', 0.64)] },
       { label: 'MISSILE SILO // FIRST CONTACT', restBefore: 1.55, spawns: [hazard('missile_silo', 0.5, -1)] },
       { label: 'SILO SCREEN', restBefore: 1.35, spawns: [hazard('missile_silo', 0.14, -1), enemy('fog_raider', 0.44), enemy('fog_raider', 0.7)] },
-      { label: 'GRID PATROL', restBefore: 1.3, spawns: [enemy('rug_fighter', 0.26), enemy('whale_scout', 0.5), enemy('rug_fighter', 0.74)] },
-      { label: 'JAMMED BATTERY',restBefore:1.4,spawns:[hazard('signal_jammer',.4),hazard('missile_silo',.78,1)] },
+      { label: 'TRIPLE WHALE LINE', restBefore: 1.4, spawns: [enemy('whale_scout', 0.28), enemy('whale_scout', 0.5), enemy('whale_scout', 0.72)] },
       { label: 'CROSSFIRE GRID', restBefore: 1.3, spawns: [hazard('cannon_turret', 0.1, -1), hazard('laser_tower', 0.9, 1), enemy('fast_scout', 0.5)] },
       { label: 'MINEFIELD RUN', restBefore: 1.4, spawns: [hazard('armored_space_mine', 0.2), hazard('armored_space_mine', 0.4), hazard('armored_space_mine', 0.6), hazard('armored_space_mine', 0.8)] },
       { label: 'HEAVY LINE', restBefore: 1.35, spawns: [hazard('missile_silo', 0.12, -1), hazard('cannon_tower', 0.88, 1), enemy('rug_fighter', 0.5)] },
       { label: 'FULL GRID', restBefore: 1.4, spawns: [hazard('laser_tower', 0.1, -1), hazard('cannon_turret', 0.9, 1), hazard('armored_space_mine', 0.36), hazard('armored_space_mine', 0.64), enemy('fog_raider', 0.5)] },
       { label: 'GRID COMMAND', restBefore: 1.45, spawns: [hazard('missile_silo', 0.12, -1), hazard('laser_tower', 0.88, 1), enemy('whale_scout', 0.42), enemy('fast_scout', 0.62)] },
-      { label: 'LASER CROSSFIRE', restBefore: 1.35, spawns: [hazard('laser_tower', 0.08, -1), hazard('laser_tower', 0.92, 1), enemy('fast_scout', 0.36), enemy('fast_scout', 0.64)] },
       { label: 'SILO AND MINES', restBefore: 1.35, spawns: [hazard('missile_silo', 0.12, -1), hazard('armored_space_mine', 0.4), hazard('armored_space_mine', 0.62), hazard('missile_silo', 0.88, 1)] },
-      { label: 'RUG WING', restBefore: 1.3, spawns: [enemy('rug_fighter', 0.2), enemy('rug_fighter', 0.4), enemy('rug_fighter', 0.6), enemy('rug_fighter', 0.8)] },
-      { label: 'BATTERY ROW', restBefore: 1.4, spawns: [hazard('cannon_tower', 0.1, -1), hazard('cannon_turret', 0.3, -1), hazard('cannon_turret', 0.7, 1), hazard('cannon_tower', 0.9, 1)] },
-      { label: 'WHALE ESCORT', restBefore: 1.35, spawns: [enemy('whale_scout', 0.28), enemy('whale_scout', 0.5), enemy('whale_scout', 0.72)] },
+      { label: 'BATTERY CROSSFIRE', restBefore: 1.4, spawns: [hazard('cannon_turret', 0.12, -1), enemy('fast_scout', 0.34), hazard('laser_tower', 0.5, 1), enemy('fast_scout', 0.66), hazard('cannon_turret', 0.88, 1)] },
       { label: 'GRID GAUNTLET', restBefore: 1.4, spawns: [hazard('laser_tower', 0.1, -1), hazard('armored_space_mine', 0.32), enemy('rug_fighter', 0.5), hazard('armored_space_mine', 0.68), hazard('missile_silo', 0.9, 1)] },
-      { label: 'SATURATION', restBefore: 1.45, spawns: [hazard('armored_space_mine', 0.18), hazard('armored_space_mine', 0.38), enemy('fast_scout', 0.5), hazard('armored_space_mine', 0.62), hazard('armored_space_mine', 0.82)] },
-      { label: 'DEEP GRID', restBefore: 1.4, spawns: [hazard('missile_silo', 0.1, -1), hazard('laser_tower', 0.9, 1), enemy('rug_fighter', 0.34), enemy('whale_scout', 0.5), enemy('fog_raider', 0.66)] },
+      { label: 'GRID SIEGE', restBefore: 1.45, spawns: [hazard('missile_silo', 0.12, -1), hazard('armored_space_mine', 0.5), enemy('whale_scout', 0.36), enemy('fast_scout', 0.64), hazard('laser_tower', 0.88, 1)] },
       { label: 'DEFENSE GRID CORE', restBefore: 1.6, spawns: [hazard('basic_turret', 0.1, -1), hazard('cannon_turret', 0.9, 1), hazard('armored_space_mine', 0.34), hazard('armored_space_mine', 0.66), enemy('fog_raider', 0.5)] },
     ],
   },
@@ -161,15 +162,16 @@ export const EARTH_FLIGHT_ENCOUNTERS: Record<string, EarthFlightEncounterDef> = 
       { label: 'SILO BATTERY', restBefore: 1.4, spawns: [hazard('missile_silo', 0.12, -1), hazard('missile_silo', 0.88, 1), enemy('fog_raider', 0.5)] },
       { label: 'GAUNTLET', restBefore: 1.35, spawns: [hazard('armored_space_mine', 0.22), hazard('laser_tower', 0.5, -1), hazard('armored_space_mine', 0.78), enemy('fast_scout', 0.62)] },
       { label: 'WALL OF FIRE', restBefore: 1.4, spawns: [hazard('plasma_turret', 0.1, -1), hazard('cannon_tower', 0.5, 1), hazard('plasma_turret', 0.9, 1)] },
-      { label: 'ELITE PATROL', restBefore: 1.4, spawns: [enemy('rug_fighter', 0.22), enemy('whale_scout', 0.42), enemy('whale_scout', 0.6), enemy('rug_fighter', 0.8)] },
+      { label: 'ELITE WHALE WING', restBefore: 1.4, spawns: [enemy('whale_scout', 0.26), enemy('whale_scout', 0.5), enemy('whale_scout', 0.74), enemy('fast_scout', 0.88)] },
       { label: 'CAPITAL SHIP ESCORT', restBefore: 1.45, spawns: [hazard('cannon_turret', 0.1, -1), enemy('fog_raider', 0.32), enemy('fast_scout', 0.5), enemy('fog_raider', 0.68), hazard('cannon_turret', 0.9, 1)] },
       { label: 'LAST SCREEN', restBefore: 1.45, spawns: [hazard('plasma_turret', 0.12, -1), hazard('missile_silo', 0.88, 1), enemy('rug_fighter', 0.4), enemy('whale_scout', 0.62)] },
+      { label: 'CAPITAL CROSSFIRE', restBefore: 1.4, spawns: [hazard('plasma_turret', 0.12, -1), enemy('rug_fighter', 0.38), enemy('rug_fighter', 0.62), hazard('missile_silo', 0.88, 1)] },
       { label: 'PLASMA CROSSFIRE', restBefore: 1.4, spawns: [hazard('plasma_turret', 0.08, -1), hazard('plasma_turret', 0.92, 1), enemy('fast_scout', 0.36), enemy('fast_scout', 0.64)] },
-      { label: 'OUTPOST PATROL', restBefore: 1.35, spawns: [enemy('rug_fighter', 0.24), enemy('rug_fighter', 0.44), enemy('whale_scout', 0.62), enemy('fog_raider', 0.8)] },
       { label: 'SILO GAUNTLET', restBefore: 1.4, spawns: [hazard('missile_silo', 0.1, -1), hazard('armored_space_mine', 0.34), hazard('armored_space_mine', 0.66), hazard('missile_silo', 0.9, 1)] },
       { label: 'LASER WALL', restBefore: 1.4, spawns: [hazard('laser_tower', 0.1, -1), hazard('laser_tower', 0.32, -1), hazard('laser_tower', 0.68, 1), hazard('laser_tower', 0.9, 1)] },
-      { label: 'HEAVY WING', restBefore: 1.4, spawns: [enemy('whale_scout', 0.22), enemy('rug_fighter', 0.42), enemy('rug_fighter', 0.58), enemy('whale_scout', 0.78)] },
+      { label: 'FORTRESS GAUNTLET', restBefore: 1.4, spawns: [hazard('armored_space_mine', 0.22), enemy('rug_fighter', 0.38), hazard('laser_tower', 0.56, -1), hazard('armored_space_mine', 0.78), enemy('fast_scout', 0.64)] },
       { label: 'FORTRESS BATTERY', restBefore: 1.45, spawns: [hazard('plasma_turret', 0.1, -1), hazard('cannon_tower', 0.32, -1), hazard('cannon_tower', 0.68, 1), hazard('plasma_turret', 0.9, 1)] },
+      { label: 'LAST BATTERY', restBefore: 1.45, spawns: [hazard('plasma_turret', 0.1, -1), hazard('cannon_tower', 0.32, -1), enemy('fast_scout', 0.5), hazard('cannon_tower', 0.68, 1), hazard('plasma_turret', 0.9, 1)] },
       { label: 'CAPITAL SHIP GATE', restBefore: 1.6, spawns: [hazard('laser_tower', 0.1, -1), hazard('plasma_turret', 0.9, 1), enemy('rug_fighter', 0.34), enemy('fast_scout', 0.5), enemy('fog_raider', 0.66)] },
     ],
   },
@@ -312,6 +314,23 @@ export class EarthFlightEncounterDirector {
     this.done = false;
   }
 
+  /**
+   * Resume an act partway through: groups before the given zero-based
+   * index are treated as already cleared, so a midpoint checkpoint does
+   * not replay the half of the act the player already fought through.
+   * The index is clamped to the act, so a stale or hand-edited value
+   * lands on the last group at worst, never past the end.
+   */
+  startAtGroup(actKey: string, groupIndex: number): void {
+    this.start(actKey);
+    if (!this.encounter) return;
+    const target = Math.max(0, Math.min(Math.floor(groupIndex) || 0, this.encounter.groups.length - 1));
+    this.groupIndex = target;
+    this.wait = this.encounter.groups[target]?.restBefore ?? 0;
+    this.groupSpawned = false;
+    this.done = false;
+  }
+
   clear(): void {
     this.encounter = null;
     this.groupIndex = 0;
@@ -343,6 +362,7 @@ export class EarthFlightEncounterDirector {
 
   get active(): boolean { return this.encounter !== null; }
   get currentGroupNumber(): number { return this.encounter ? Math.min(this.groupIndex + 1, this.encounter.groups.length) : 0; }
+  get currentGroupIndex(): number { return this.encounter ? this.groupIndex : 0; }
   get totalGroups(): number { return this.encounter?.groups.length ?? 0; }
   get currentGroupLabel(): string | undefined { return this.encounter?.groups[this.groupIndex]?.label; }
   get stageKey(): string | undefined { return this.encounter?.stageKey; }

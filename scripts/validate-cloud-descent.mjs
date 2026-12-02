@@ -29,7 +29,9 @@ const noopCtx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'measureTe
   set: (t, k, v) => { t[k] = v; return true; } });
 const stubCanvas = () => ({ width: 0, height: 0, style: {}, getContext: () => noopCtx, addEventListener() {}, removeEventListener() {},
   getBoundingClientRect: () => ({ left: 0, top: 0, width: 393, height: 793 }), setPointerCapture() {}, releasePointerCapture() {} });
-globalThis.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init?.detail; } };
+// Extends the real Event so a real EventTarget window accepts
+// dispatched events (round 19 fixture fix — see windowStub).
+globalThis.CustomEvent = class extends Event { constructor(type, init) { super(type); this.detail = init?.detail; } };
 globalThis.Image = class {};
 globalThis.requestAnimationFrame = () => 0;
 globalThis.cancelAnimationFrame = () => {};
@@ -40,9 +42,16 @@ globalThis.devicePixelRatio = 1;
 globalThis.document = { addEventListener() {}, removeEventListener() {}, querySelector: () => null, createElement: stubCanvas, body: { appendChild() {} } };
 globalThis.innerWidth = 393;
 globalThis.innerHeight = 793;
-globalThis.window = { addEventListener() {}, removeEventListener() {}, dispatchEvent: () => true,
+// A real EventTarget (round 19): the old plain-object stub
+// swallowed every window listener registration, so the game's
+// coded:voice-ended listener never existed in this fixture and
+// talk-scene pacing could only ever be proven via the backstop.
+// The ownership proof below needs the real event path.
+const windowStub = new EventTarget();
+Object.assign(windowStub, {
   setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (h) => clearTimeout(h),
-  localStorage: globalThis.localStorage, devicePixelRatio: 1, innerWidth: 393, innerHeight: 793 };
+  localStorage: globalThis.localStorage, devicePixelRatio: 1, innerWidth: 393, innerHeight: 793 });
+globalThis.window = windowStub;
 globalThis.location = { search: '', pathname: '/' };
 
 const load = async (entry) => {
@@ -84,4 +93,82 @@ for(const [width,height] of [[393,793],[844,390]]){
  }
 }
 innerWidth=393;innerHeight=793;
+
+// RCK flies the Earth approach (round 16, Michael's playtest:
+// "when you get to the second part where you're approaching
+// Earth... RCK ain't there anymore, he's gone"). The descent
+// branch skipped updateWingman AND drawWingman, and the entry
+// branch skipped the update — he froze out of the entry and
+// vanished for the whole descent. Behaviorally: he must spawn
+// and fly in the descent, his reinforcement clock must tick
+// there (a wingman lost before the descent returns DURING it),
+// and he must join the Earth entry itself.
+{
+  const g2 = descent();
+  frames(g2, 90);
+  check(!!g2.wingman, 'RCK never joins the cloud descent — he is gone for the Earth approach');
+  const g3 = descent();
+  g3.wingman = null; g3.wingmanDown = true; g3.wingmanReinforceClock = 1.0;
+  frames(g3, 150);
+  check(!!g3.wingman && !g3.wingmanDown, 'a wingman lost before the descent never returns during it — reinforcement clock frozen');
+  const g4 = descent();
+  g4.cloudDescent = null; g4.wingman = null; g4.beginEarthEntry();
+  frames(g4, 90);
+  check(!!g4.wingman, 'RCK never joins the Earth entry — he freezes out of the approach');
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync('src/game/core/Game2A.ts', 'utf8');
+  check((src.match(/this\.drawWingman\(\);/g) ?? []).length >= 2, 'the wingman must be drawn in the descent render branch as well as the main one');
+  console.log('cloud-descent wingman: RCK flies the entry and the descent, and reinforcements land during the descent');
+}
+// Talk scenes (round 17, Michael: "you can't tell whose voice
+// is who"): a boss entrance opens a stopped conversation —
+// boss speaks first, faces and names on every line — and the
+// world holds still until the scene has been read. In-fight
+// chatter stays voice-only; this is the beginning-of-things
+// presentation only.
+{
+  const g5 = descent();
+  g5.cloudDescent = null; // normal play flow: frame() must route through the scene branch
+  g5.stageBossEntrance('gary_fog');
+  check(!!g5.talkScene, 'the boss entrance no longer opens a talk scene');
+  check(g5.talkScene?.lines[0]?.speaker === 'boss', 'the boss does not speak first in his own entrance scene');
+  check((g5.talkScene?.lines.length ?? 0) >= 4, 'the entrance scene should open with the boss aside to the player, then carry the full exchange');
+  const heldClock = g5.clock;
+  frames(g5, 60);
+  check(g5.clock === heldClock, 'the world moved while a talk scene was up — the fight must hold for the conversation');
+  check(!!g5.talkScene, 'the scene closed before its first line could be read');
+  frames(g5, 60 * 45);
+  check(!g5.talkScene, 'the talk scene never closed on its reading-time backstop');
+  console.log('talk scenes: boss speaks first, the world holds, the scene closes on its backstop');
+}
+// Round 19 (Grok's headline catch): on a boss retry or a
+// checkpoint resume, the boss's aside was cut ~1.1s in, 3 of 3 —
+// an interrupted line's end (RCK's launch line, cut as the
+// scene opened) was accepted as the scene's own line ending.
+// Ends are owned now: only the current line's own end advances.
+{
+  const g6 = descent();
+  g6.cloudDescent = null;
+  g6.stageBossEntrance('gary_fog');
+  check(!!g6.talkScene && g6.talkScene.index === 0, 'round 19 setup: the entrance scene did not open at line 0');
+  window.dispatchEvent(new CustomEvent('coded:voice-ended', { detail: { speaker: 'wingman', text: 'Forming back up.' } }));
+  frames(g6, 150); // 2.5s — well past the 1.2s voice-end gate
+  check(!!g6.talkScene && g6.talkScene.index === 0, 'a FOREIGN line ending advanced the talk scene — the aside cut is back');
+  const own = g6.talkScene.lines[0];
+  window.dispatchEvent(new CustomEvent('coded:voice-ended', { detail: { speaker: own.speaker, text: own.text } }));
+  frames(g6, 150);
+  check(!!g6.talkScene && g6.talkScene.index === 1, 'the scene did not advance on its OWN line ending');
+  console.log('talk scenes: line ends are owned — foreign ends ignored, own end advances');
+}
+// Round 19: the repair-beacon ration ticks on the descent
+// path too (it used to tick only inside updateHazards, which
+// the descent branch never reaches — the cooldown froze for
+// the whole campaign after a descent beacon).
+{
+  const g7 = descent();
+  g7.beaconCooldown = 30;
+  frames(g7, 120); // 2s of descent frames
+  check(g7.beaconCooldown < 29, `the beacon cooldown did not tick during the descent (still ${g7.beaconCooldown})`);
+  console.log('beacon ration: the cooldown ticks during the descent');
+}
 if(failures.length){for(const f of failures)console.error('FAIL: '+f);process.exit(1);}console.log('cloud-descent: PASS — real frames, authored spawn, movement, weapon damage, timers, pause, survivor handoff and death');

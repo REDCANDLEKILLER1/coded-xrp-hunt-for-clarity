@@ -508,7 +508,7 @@ export const HAZARDS: Record<string, HazardDef> = scaleCombatants({
   },
   cannon_turret: {
     key: 'cannon_turret', label: 'CANNON TURRET', sprite: { category: 'hazards', id: 'cannon_turret' },
-    draw: { w: 36, h: 36 }, hitbox: { w: 29, h: 29 }, hp: 4, minWave: 4,
+    draw: { w: 36, h: 36 }, hitbox: { w: 29, h: 29 }, hp: 3, minWave: 4,
     spawnRate: 4.4, fireRate: 1.35, projectileSpeed: 220, score: 425, accent: '#ff6b3d',
     spawnWeight: 6, placement: 'edge', fires: true,
   },
@@ -520,7 +520,7 @@ export const HAZARDS: Record<string, HazardDef> = scaleCombatants({
   },
   cannon_tower: {
     key: 'cannon_tower', label: 'CANNON TOWER', sprite: { category: 'hazards', id: 'cannon_tower' },
-    draw: { w: 36, h: 45 }, hitbox: { w: 27, h: 36 }, hp: 5, minWave: 6,
+    draw: { w: 36, h: 45 }, hitbox: { w: 27, h: 36 }, hp: 4, minWave: 6,
     spawnRate: 4.3, fireRate: 0.95, projectileSpeed: 245, score: 500, accent: '#ff3d3d',
     spawnWeight: 5, placement: 'edge', fires: true,
   },
@@ -532,13 +532,13 @@ export const HAZARDS: Record<string, HazardDef> = scaleCombatants({
   },
   missile_silo: {
     key: 'missile_silo', label: 'MISSILE SILO', sprite: { category: 'hazards', id: 'missile_silo' },
-    draw: { w: 42, h: 46 }, hitbox: { w: 33, h: 36 }, hp: 7, minWave: 9,
+    draw: { w: 42, h: 46 }, hitbox: { w: 33, h: 36 }, hp: 5, minWave: 9,
     spawnRate: 4.8, fireRate: 1.8, projectileSpeed: 190, score: 700, accent: '#ff3030',
     spawnWeight: 3, placement: 'edge', fires: true,
   },
   plasma_turret: {
     key: 'plasma_turret', label: 'PLASMA TURRET', sprite: { category: 'hazards', id: 'plasma_turret' },
-    draw: { w: 40, h: 40 }, hitbox: { w: 32, h: 32 }, hp: 6, minWave: 11,
+    draw: { w: 40, h: 40 }, hitbox: { w: 32, h: 32 }, hp: 5, minWave: 11,
     spawnRate: 4.0, fireRate: 0.78, projectileSpeed: 270, score: 800, accent: '#ff3030',
     spawnWeight: 3, placement: 'edge', fires: true,
   },
@@ -591,23 +591,28 @@ export const BOSSES: Record<string, BossDef> = scaleCombatants({
     // else, until you can do both in your sleep. Phase 2 adds the dive. Phase 3
     // is all of it with the ring on the front, and by then the order is the
     // only thing keeping you alive.
-    hp: 88,
+    // Lengthened 2026-11-29 (Michael: the road to the warship was
+    // too short) — guardian HP up ~35% across the campaign so the
+    // fights run longer against the same loadout scaling.
+    // Round 17 (Michael's playtest): the FIRST boss still was
+    // not hard enough — Gary alone goes up again, HP and pace.
+    hp: 128,
     triggerWave: 5,
     score: 600,
     phases: [
       {
-        hpThreshold: 1, moveSpeed: 72, fireRate: 1.05, projectileSpeed: 205, projectileCount: 3, spread: 0.2,
+        hpThreshold: 1, moveSpeed: 72, fireRate: 0.95, projectileSpeed: 205, projectileCount: 3, spread: 0.2,
         pattern: 'spread', accent: '#ff3030', attacks: ['aimed_volley', 'fog_wall'],
       },
       {
-        hpThreshold: 0.62, moveSpeed: 96, fireRate: 0.82, projectileSpeed: 225, projectileCount: 4, spread: 0.22,
+        hpThreshold: 0.62, moveSpeed: 96, fireRate: 0.74, projectileSpeed: 225, projectileCount: 4, spread: 0.22,
         pattern: 'spread', accent: '#ff3030', attacks: ['aimed_volley', 'fog_wall', 'charge'],
       },
       {
         // The screen opens the last phase: he hides behind his escorts before
         // he shows you anything else, so the phase starts as a fight you
         // cannot win by holding fire on him.
-        hpThreshold: 0.28, moveSpeed: 124, fireRate: 0.58, projectileSpeed: 250, projectileCount: 5, spread: 0.19,
+        hpThreshold: 0.28, moveSpeed: 124, fireRate: 0.52, projectileSpeed: 250, projectileCount: 5, spread: 0.19,
         pattern: 'burst', accent: '#ff3030',
         attacks: ['escort_screen', 'radial', 'charge', 'fog_wall', 'sweep_beam'],
       },
@@ -619,7 +624,7 @@ export const BOSSES: Record<string, BossDef> = scaleCombatants({
     sprite: { category: 'bosses', id: 'regulatory_behemoth_phase2' },
     draw: { w: 108, h: 114 },
     hitbox: { w: 85, h: 78 },
-    hp: 58,
+    hp: 68,
     triggerWave: 9,
     score: 900,
     phases: [
@@ -645,13 +650,19 @@ export const BOSSES: Record<string, BossDef> = scaleCombatants({
     sprite: { category: 'bosses', id: 'clarity_destroyer_phase3' },
     draw: { w: 114, h: 121 },
     hitbox: { w: 88, h: 84 },
-    hp: 82,
+    // Round 19 (Grok's re-play): the Destroyer shipped with NO
+    // authored attacks at all — pattern fire only — and melted
+    // in 6–19s under a built-up loadout while Gary runs 42–50s.
+    // It gets a real script now (volleys and rings early, the
+    // full kit late, escort screen opening its final phase like
+    // every other guardian) and the hull to hold the stage.
+    hp: 112,
     triggerWave: 13,
     score: 1200,
     phases: [
-      { hpThreshold: 1, moveSpeed: 70, fireRate: 0.78, projectileSpeed: 245, projectileCount: 4, spread: 0.2, pattern: 'sweep', accent: '#ff3030' },
-      { hpThreshold: 0.6, moveSpeed: 98, fireRate: 0.56, projectileSpeed: 275, projectileCount: 5, spread: 0.17, pattern: 'spread', accent: '#ff3030' },
-      { hpThreshold: 0.22, moveSpeed: 132, fireRate: 0.4, projectileSpeed: 305, projectileCount: 7, spread: 0.14, pattern: 'burst', accent: '#ff3030' },
+      { hpThreshold: 1, moveSpeed: 70, fireRate: 0.78, projectileSpeed: 245, projectileCount: 4, spread: 0.2, pattern: 'sweep', accent: '#ff3030', attacks: ['aimed_volley', 'radial'] },
+      { hpThreshold: 0.6, moveSpeed: 98, fireRate: 0.56, projectileSpeed: 275, projectileCount: 5, spread: 0.17, pattern: 'spread', accent: '#ff3030', attacks: ['aimed_volley', 'charge', 'radial'] },
+      { hpThreshold: 0.22, moveSpeed: 132, fireRate: 0.4, projectileSpeed: 305, projectileCount: 7, spread: 0.14, pattern: 'burst', accent: '#ff3030', attacks: ['escort_screen', 'radial', 'sweep_beam', 'charge'] },
     ],
   },
   final_clarity: {

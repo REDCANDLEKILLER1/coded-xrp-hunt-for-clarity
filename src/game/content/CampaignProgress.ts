@@ -32,6 +32,13 @@ export interface MissionCheckpointSnapshot {
    * restart the interior from the docking bay.
    */
   interiorRoom?: number;
+  /**
+   * Mid-act resume point: the authored encounter group (zero-based) a
+   * flight act had reached when its midpoint checkpoint banked. Optional,
+   * so act-start checkpoints written before this parse unchanged and
+   * simply resume at the act's first group.
+   */
+  resumeGroup?: number;
 }
 
 export interface CampaignProgress {
@@ -276,6 +283,9 @@ function sanitizeMissionCheckpoint(value: unknown): MissionCheckpointSnapshot | 
     // Bounded like the rest: untrusted local storage must not be able to name
     // a room that does not exist.
     interiorRoom: clamp(safeCount(snapshot.interiorRoom, 0), 0, 16),
+    // Bounded the same way: a hand-edited save must not be able to name a
+    // group past the end of an act (the director clamps again on resume).
+    resumeGroup: clamp(safeCount(snapshot.resumeGroup, 0), 0, 512),
     bombPower: clamp(safeNumber(snapshot.bombPower, 1), 1, 4),
     pulsePower: clamp(safeNumber(snapshot.pulsePower, 1), 1, 4),
   };
