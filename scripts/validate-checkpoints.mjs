@@ -117,6 +117,48 @@ const absurd = mod.parseCampaignProgress(JSON.stringify(
 const clamped = mod.missionCheckpointFor(absurd, 'ledger_prime')?.interiorRoom ?? 0;
 check(clamped <= 16, `an edited save asked for room ${clamped}; it should be bounded`);
 
+// ---- round 22: death must not restart the run ---------------------------
+// Three holes Michael hit from the pilot's seat: the campaign slot wiped
+// itself on every reload (checkpoints lived in memory only), the first
+// act had no checkpoint until something else banked it, and a long act
+// replayed whole when a death came near its end. Plus the ask that came
+// with them: the save as a downloadable file, for playing on two devices.
+import { readFileSync as readMore } from 'node:fs';
+const encounters = readMore('src/game/content/EarthFlightEncounters.ts', 'utf8');
+const saveFile = readMore('src/game/definitive/SaveFile.ts', 'utf8');
+const gameMenu = readMore('src/game/ui/GameMenu.ts', 'utf8');
+
+check(/resumeGroup\?: number;/.test(progress), 'the checkpoint snapshot needs a mid-act resume group');
+check(
+  /resumeGroup: clamp\(safeCount\(snapshot\.resumeGroup, 0\), 0, 512\)/.test(progress),
+  'resumeGroup comes from storage and must be bounded like every other saved field',
+);
+check(/startAtGroup\(actKey: string, groupIndex: number\)/.test(encounters), 'the encounter director must be able to resume mid-act');
+check(/maybeBankMidActCheckpoint/.test(game), 'flight acts must bank a midpoint checkpoint');
+check(/MIDPOINT/.test(game), 'the midpoint bank must announce itself like the act-start banks do');
+const resetBody = game.slice(game.indexOf('private reset('), game.indexOf('private reset(') + 14000);
+check(/startAtGroup\(/.test(resetBody), 'resume must start the act at the checkpoint group, not group zero');
+check(/recordCheckpointForCurrentAct\(\)/.test(resetBody), 'a fresh run must bank its opening checkpoint inside reset, or first-act deaths have no CONTINUE');
+
+check(/new CampaignSave\(previewStorage, saveSlot\)/.test(main), 'the campaign slot must persist on the device; a memory-only save restarts the run on every reload');
+check(/saveSlot\.startsWith\('test:'\)/.test(main), 'only the section-review slots may keep the fresh-run behaviour');
+check(/PROGRESS SAVED ON THIS DEVICE/.test(main), 'the notice must stop telling the player reloads start fresh');
+
+check(/SAVE_FILE_KIND = 'coded-xrp-save'/.test(saveFile), 'the save file needs its kind tag');
+check(/parseDefinitiveSave/.test(saveFile), 'an imported save file must pass the same hardened parser as local storage');
+check(/Export Save File/.test(gameMenu) && /Import Save File/.test(gameMenu), 'the game menu must offer the save file both ways');
+
+// Behavioural: the resume group survives the same round trip.
+const midSaved = mod.recordMissionCheckpoint(mod.EMPTY_PROGRESS, { ...base, resumeGroup: 7 });
+const midBack = mod.missionCheckpointFor(mod.parseCampaignProgress(JSON.stringify(midSaved)), 'ledger_prime');
+check(midBack?.resumeGroup === 7, `the resume group did not survive saving and reloading, got ${midBack?.resumeGroup}`);
+check(legacyBack?.resumeGroup === 0, `a save with no resume group should resume at group 0, got ${legacyBack?.resumeGroup}`);
+const absurdGroup = mod.missionCheckpointFor(
+  mod.parseCampaignProgress(JSON.stringify(mod.recordMissionCheckpoint(mod.EMPTY_PROGRESS, { ...base, resumeGroup: 900 }))),
+  'ledger_prime',
+)?.resumeGroup ?? 0;
+check(absurdGroup <= 512, `an edited save asked for group ${absurdGroup}; it should be bounded`);
+
 if (failures.length > 0) {
   console.error('checkpoints validation FAILED:');
   for (const line of failures) console.error(`  - ${line}`);

@@ -314,6 +314,23 @@ export class EarthFlightEncounterDirector {
     this.done = false;
   }
 
+  /**
+   * Resume an act partway through: groups before the given zero-based
+   * index are treated as already cleared, so a midpoint checkpoint does
+   * not replay the half of the act the player already fought through.
+   * The index is clamped to the act, so a stale or hand-edited value
+   * lands on the last group at worst, never past the end.
+   */
+  startAtGroup(actKey: string, groupIndex: number): void {
+    this.start(actKey);
+    if (!this.encounter) return;
+    const target = Math.max(0, Math.min(Math.floor(groupIndex) || 0, this.encounter.groups.length - 1));
+    this.groupIndex = target;
+    this.wait = this.encounter.groups[target]?.restBefore ?? 0;
+    this.groupSpawned = false;
+    this.done = false;
+  }
+
   clear(): void {
     this.encounter = null;
     this.groupIndex = 0;
@@ -345,6 +362,7 @@ export class EarthFlightEncounterDirector {
 
   get active(): boolean { return this.encounter !== null; }
   get currentGroupNumber(): number { return this.encounter ? Math.min(this.groupIndex + 1, this.encounter.groups.length) : 0; }
+  get currentGroupIndex(): number { return this.encounter ? this.groupIndex : 0; }
   get totalGroups(): number { return this.encounter?.groups.length ?? 0; }
   get currentGroupLabel(): string | undefined { return this.encounter?.groups[this.groupIndex]?.label; }
   get stageKey(): string | undefined { return this.encounter?.stageKey; }

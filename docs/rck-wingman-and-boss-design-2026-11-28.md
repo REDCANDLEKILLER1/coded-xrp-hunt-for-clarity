@@ -1316,3 +1316,50 @@ Validator: validate-mobile-landscape now also pins the gate
 tap wiring, the TAP FOR FULLSCREEN wording, the pointerdown
 path, and the tap-hint style. Full npm test exit 0, build
 exit 0.
+
+## 34. 2026-12-02 — Round 22: checkpoints that survive, and a save you can carry
+
+Michael: "Make checkpoints on game so you don't restart after
+death. Save locally but make save file a dl so you can play on
+more than one device."
+
+ROOT CAUSE, found in the shell wiring: this build booted
+through startFreshTestRun — "during public testing every page
+opening is a clean run." It WIPED every save key on load and
+held the campaign in memory only. Act checkpoints existed and
+GAME OVER offered CONTINUE within a page session, but a
+reload, a browser restart, or a second device erased the run
+entirely. The on-screen notice even said so: TEST RUN ·
+RELOAD STARTS FRESH.
+
+FIXES:
+1. The campaign slot persists. main.ts now constructs a real
+   CampaignSave over localStorage for the default slot (the
+   starter fighter fit is seeded once, not forced every boot).
+   Only the section-review slots (test:*) keep the clean-room
+   behaviour — that isolation is what they are for. The notice
+   now reads PROGRESS SAVED ON THIS DEVICE.
+2. First-act deaths get a CONTINUE. A fresh run banks its
+   opening checkpoint (LAUNCH) inside reset(), where before
+   nothing banked it until an act advance. A resume from the
+   top still runs the launch reveal before any encounter
+   spawns (boss-tempo's contract), exactly like a fresh start.
+3. Mid-act checkpoints. Halfway through a flight act's
+   authored groups, the run banks a "<ACT> MIDPOINT" checkpoint
+   carrying resumeGroup; resume starts the encounter director
+   at that group (new startAtGroup on the director, clamped),
+   so dying near the end of a five-minute act replays at most
+   half of it. resumeGroup is sanitized/clamped in the snapshot
+   parser like every other untrusted field.
+4. The save as a file. New SaveFile module: the whole campaign
+   record in a kind-tagged envelope (coded-xrp-save, v1),
+   downloaded as coded-xrp-save.json from the game menu's new
+   EXPORT SAVE FILE button; IMPORT SAVE FILE reads one back
+   through parseDefinitiveSave — the same hardened parser that
+   guards local storage — and applies it through CampaignSave's
+   validated atomic update, then reloads into it. A foreign or
+   hand-edited file can produce a valid save or nothing.
+
+Validator: validate-checkpoints gains the round-22 contracts
+(static wiring + resumeGroup round-trip/clamp behaviour).
+Full npm test exit 0 (79 PASS/OK), build exit 0.

@@ -843,6 +843,8 @@ export class Game2A {
   /** Per-act counters for the grade screen (in solo play the
    *  "act" is the whole run; reset at every act advance). */
   private actStats = { kills: 0, hits: 0, bestMult: 1, wingmanLost: false };
+  /** The act whose midpoint checkpoint has banked this run (round 22). */
+  private midCheckpointAct = '';
   /** The grade card currently on screen, if any. While it is
    *  up the fight is frozen (like the level-up choice) and the
    *  act advance waits inside pendingActAdvance. */
@@ -1733,6 +1735,7 @@ export class Game2A {
       if (spawn.kind === 'enemy') this.spawnMissionDrone(spawn.enemyKey, spawn.x);
       else this.spawnMissionHazard(spawn.hazardKey, spawn.x, spawn.side);
     }
+    this.maybeBankMidActCheckpoint();
     // The quiet window (round 7): an authored group just
     // landed — the director stops sending for a few seconds
     // and lets the set-piece own the sky.
@@ -1810,6 +1813,46 @@ export class Game2A {
       side,
       ground:groundDefense(def.key,`${this.missionDirector.currentAct?.key}:${this.earthEncounterDirector.currentGroupNumber}`,xRatio*.4),
     });
+  }
+
+  /**
+   * Mid-act checkpoint (round 22, Michael's order: "you don't restart
+   * after death"). Act-start checkpoints alone meant dying four minutes
+   * into a five-minute act replayed the whole act. So once a flight
+   * act's authored groups are half flown, the run banks a second
+   * checkpoint that resumes at the group in play. Banked once per act
+   * per run; the banner tells the player it landed, the same words the
+   * act-start banks use.
+   */
+  private maybeBankMidActCheckpoint(): void {
+    const mission = this.missionDirector.activeMission;
+    const act = this.missionDirector.currentAct;
+    if (!mission || !act || !this.activePlanetKey) return;
+    if (this.midCheckpointAct === act.key) return;
+    const total = this.earthEncounterDirector.totalGroups;
+    if (total < 4) return;
+    const groupIndex = this.earthEncounterDirector.currentGroupIndex;
+    if (groupIndex < Math.floor(total / 2)) return;
+    const def = mission.checkpoints.find((item) => item.resumeActKey === act.key);
+    if (!def) return;
+    this.midCheckpointAct = act.key;
+    this.progress = recordMissionCheckpoint(this.progress, {
+      planetKey: this.activePlanetKey,
+      missionKey: mission.key,
+      checkpointKey: `${def.key}.mid`,
+      checkpointLabel: `${def.label} MIDPOINT`,
+      resumeActKey: def.resumeActKey,
+      shipKey: this.selectedShipKey,
+      weaponTier: this.weaponTier(),
+      bombs: this.bombs,
+      score: this.score,
+      savedAt: Date.now(),
+      resumeGroup: groupIndex,
+      ...this.upgradeSnapshot(),
+    });
+    this.saveProgress();
+    this.missionBannerText = `CHECKPOINT SECURED // ${def.label} MIDPOINT`;
+    this.missionBannerClock = 2.8;
   }
 
   /**
@@ -6807,6 +6850,7 @@ export class Game2A {
     this.wingmanThreat = null;
     this.saveComboClock = 0;
     this.actStats = { kills: 0, hits: 0, bestMult: 1, wingmanLost: false };
+    this.midCheckpointAct = '';
     this.actGrade = null;
     this.pendingActAdvance = null;
     this.runGrade = null;
@@ -6859,6 +6903,11 @@ export class Game2A {
         this.score = 0;
         this.kills = 0;
         if (this.missionDirector.currentAct?.key === 'deployment') this.missionDirector.advance();
+        // A fresh run banks its opening checkpoint up front (round 22):
+        // dying in the first act used to be the one death with no
+        // CONTINUE on the GAME OVER screen, because nothing had banked
+        // LAUNCH yet. Now the first act is covered from the first second.
+        this.recordCheckpointForCurrentAct();
       }
 
       this.syncFighterMastery();
@@ -6868,7 +6917,24 @@ export class Game2A {
       this.cueMusic('level1');
 
       if (checkpoint) {
-        this.earthEncounterDirector.start(this.missionDirector.currentAct?.key ?? '');
+        // A resume from the very top (round 22): the LAUNCH checkpoint
+        // now banks at deploy, so continuing into the first act is a
+        // start of the mission — and a start of the mission runs its
+        // launch reveal before any encounter spawns, the same state
+        // the fresh path below builds. Anything deeper resumes
+        // straight into its act or its midpoint group.
+        const firstAct = mission.acts[mission.acts[0]?.key === 'deployment' ? 1 : 0];
+        const fromTheTop = checkpoint.resumeActKey === firstAct?.key && !(checkpoint.resumeGroup ?? 0);
+        if (fromTheTop) {
+          this.earthEncounterDirector.clear();
+          this.launchTotal = revealTotalDuration(EARTH_LAUNCH_REVEAL);
+          this.launchClock = this.launchTotal;
+          this.player.y = this.h + 76;
+        } else {
+        // A midpoint checkpoint resumes at its group, not the act's
+        // first (round 22); act-start checkpoints carry no group and
+        // land on group zero exactly as before.
+        this.earthEncounterDirector.startAtGroup(this.missionDirector.currentAct?.key ?? '', checkpoint.resumeGroup ?? 0);
         if (this.missionDirector.currentAct?.key === 'boarding') {
           this.warshipDirector.reset();
           for (const system of REGULATORY_WARSHIP.systems) {
@@ -6894,6 +6960,7 @@ export class Game2A {
         }
         this.missionBannerText = this.missionDirector.currentAct?.label ?? mission.label;
         this.missionBannerClock = 2.2;
+        }
       } else {
         this.earthEncounterDirector.clear();
         this.launchTotal = revealTotalDuration(EARTH_LAUNCH_REVEAL);
