@@ -1052,6 +1052,15 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
     const plain2 = g21.drones[g21.drones.length - 1];
     g21.registerKill(plain2);
     check(g21.strafeFlashes.length === flashesAfterHis, 'an ordinary kill raised the strafe flare — the signature must be his alone');
+    // Round 23: the flare's first cut drew eight equal spokes and
+    // a perfect ring — on a phone that read as a stray asterisk
+    // icon, not an explosion (Michael's play shots). The burst now
+    // carries irregular sparks rolled per kill: no two the same
+    // length, so the eye reads debris, not a diagram.
+    const sparks = g21.strafeFlashes[0]?.sparks ?? [];
+    check(sparks.length >= 8, `his burst carries ${sparks.length} sparks — too few to read as an explosion`);
+    const lengths = new Set(sparks.map((s) => s.length.toFixed(3)));
+    check(lengths.size > sparks.length / 2, 'his burst sparks are near-uniform — the asterisk is back');
   }
 }
 {

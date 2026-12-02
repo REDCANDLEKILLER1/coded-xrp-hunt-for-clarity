@@ -93,6 +93,22 @@ export class FighterArmoryRuntime implements FighterArmoryPort {
     if(this.current.rapid>=RAPID_CAP)return false;
     return this.save.update(d=>{d.fighterUpgrades.rapid_fire=this.current.rapid+1;}).ok;
   }
+  downgradeWeapon():boolean {
+    if(this.current.level===undefined)return false; // Mastery mode: not the points ladder.
+    if(this.current.rapid>0){
+      this.save.update(d=>{d.fighterUpgrades.rapid_fire=this.current.rapid-1;});
+    }else if(this.current.level>1){
+      // Back to the previous milestone's doorstep: the level is
+      // re-earned from there, never partially kept.
+      const points=EARTH_WEAPON_THRESHOLDS[this.current.level-2];
+      const level=earthWeaponLevel(points);
+      this.save.update(d=>{d.fighterWeaponPoints=points;d.fighterUpgrades.weapon_level=level;});
+    }
+    // Handled either way — at the floor there is simply no notch
+    // left to lose, and the engine must not take a second step
+    // down its own ladder on top of this one.
+    return true;
+  }
   private select(family:FighterFamily):boolean {
     if(!this.enabled||!this.safe||!fighterStageForState(this.current,family))return false;
     return this.save.update(d=>{d.fighterUpgrades.weapon_family=FIGHTER_FAMILIES.indexOf(family);}).ok;
