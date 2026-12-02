@@ -93,6 +93,16 @@ export interface FighterArmoryPort {
   upgradeRapid():boolean;
   upgradeWeapon():boolean;
   awardWeaponPoints(amount:number):boolean;
+  /**
+   * One hull hit costs one notch of gun (round 23, Michael's rule:
+   * "if you get hit, it goes back one"). Rapid steps back first —
+   * at max rapid that is what kills the laser pulse — then weapon
+   * level falls to the previous milestone's points. Returns true
+   * when the armory owns progression (Earth's points mode), even
+   * at the floor where no notch is left to lose; false in mastery
+   * mode, where the engine's own ladder takes the step instead.
+   */
+  downgradeWeapon():boolean;
   setActive(value:boolean):void;
   block():void;
   update(safe:boolean):boolean;

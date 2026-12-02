@@ -159,6 +159,17 @@ const absurdGroup = mod.missionCheckpointFor(
 )?.resumeGroup ?? 0;
 check(absurdGroup <= 512, `an edited save asked for group ${absurdGroup}; it should be bounded`);
 
+// ---- round 23: no stray line art over the city ---------------------------
+// The scrolling side conduits in drawGroundInfrastructure painted
+// bracket lines with square nodes down both screen edges of Ledger
+// City and the outpost; on a phone they read as stray drawings
+// floating over the streets (Michael's play shots). The district
+// restoration state still tracks — it is just not painted.
+const infraBody = game.slice(game.indexOf('private drawGroundInfrastructure'), game.indexOf('private drawGroundInfrastructure') + 2600);
+check(!/groundTravel%160/.test(infraBody), 'the side conduit lines are back in drawGroundInfrastructure — round 23 removed them');
+check(!/w\*\.08/.test(infraBody), 'the side conduit lines are back in drawGroundInfrastructure — round 23 removed them');
+check(/knockWeaponDown\(\)/.test(game), 'a hull hit must cost one notch of gun (round 23) — knockWeaponDown is not wired');
+
 if (failures.length > 0) {
   console.error('checkpoints validation FAILED:');
   for (const line of failures) console.error(`  - ${line}`);

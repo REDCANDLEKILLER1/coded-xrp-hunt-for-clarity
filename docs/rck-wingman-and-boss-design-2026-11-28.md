@@ -1363,3 +1363,75 @@ FIXES:
 Validator: validate-checkpoints gains the round-22 contracts
 (static wiring + resumeGroup round-trip/clamp behaviour).
 Full npm test exit 0 (79 PASS/OK), build exit 0.
+
+## 35. 2026-12-02 — Round 23: a hit costs a notch of gun; stray lines removed
+
+Michael played the merged main build and sent three screenshots
+plus voice notes. Three findings, all verified against his shots
+before touching code:
+
+1. THE WEAPON NEVER GOES BACKWARD. His rule, stated twice in one
+   evening: "when you get hit, it needs to go back a weapon... if
+   you're doing rapid fire, it goes back one." Corn's counterpoint
+   arrived minutes later — Corn LIKES the laser — and Michael's
+   synthesis: keep the beam, but getting hit has to cost it. The
+   laser pulse is max rapid (4) on a beam family; it was permanent
+   once earned, which made the top of the game "too easy... and
+   boring just a little bit."
+
+   RULE (damagePlayer, hull path only): a hit that reaches the
+   hull costs exactly one notch. Shield-absorbed hits cost
+   nothing (the shield did its job), and the killing blow costs
+   nothing (the checkpoint retry keeps the banked gun).
+   - Campaign armory (new FighterArmoryPort.downgradeWeapon,
+     written through CampaignSave like every armory change):
+     rapid steps back first — 4→3 ends the laser pulse on the
+     spot — then weapon level falls to the PREVIOUS milestone's
+     points (200→120, 120→64, 64→24, 24→0), no partial credit.
+     Floor: level 1 / rapid 0 has nothing to lose. Everything
+     lost is re-earned through the normal points/rapid paths.
+   - Ladder modes (knockWeaponDown): xpLevel falls to just under
+     the highest crossed WEAPON_TIER_LEVELS threshold — exactly
+     one tier — and climbing back re-earns the tier and its
+     upgrade pick.
+   The weapon label in the HUD updates on its own (LASER PULSE I
+   → LIQUIDITY BEAM IV), so the cost is visible the moment it
+   lands.
+
+2. THE SIDE LINES. His screenshots show long green bracket lines
+   with small square nodes running down both edges of Ledger
+   City. Source: drawGroundInfrastructure painted scrolling
+   "conduits" at w*.08 / w*.92 for ledger_city and
+   regulatory_outpost — red before district restoration, green
+   after. In the world they meant "district power grid"; on a
+   phone they read as stray line drawings floating over the
+   streets, and Michael could not tell what they were. Removed,
+   same call as the round-14 green plus: restoration still
+   tracks, it just isn't painted as line art. The linked-relay
+   dashed telegraphs stay — those are tied to real hazards.
+
+3. THE ASTERISKS. His second screenshot shows a perfect green
+   8-spoke star with a ring — drawStrafeFlashes, RCK's round-19
+   signature kill flare, drawn as eight equal spokes plus a
+   perfect circle. Geometry, not an explosion. Redrawn: twelve
+   irregular sparks rolled per kill (angle jitter, length
+   0.5–1.35×, width 1.4–3.6) with ember tips and a soft shrinking
+   core — debris, not a diagram. Still green, still his alone,
+   still half a second.
+
+OPEN (Michael thinking aloud, laid back to him once with the
+facts): Earth currently fields exactly two weapons — Liquidity
+Beam I–IV, then Pulse Lance I at 200 WPN points, the very end of
+the run. Three more families exist in the armory (Liquidity
+Rocket, Plasma Hammer, Ledger Arc) but are staged for later
+worlds. His lean: upgrades a little faster so more guns show in
+Part 1; his check: "we're just early in the game." Awaiting his
+pick — pace unchanged this round.
+
+Validators: validate-fighter-armory gains the downgrade
+behaviour suite (rapid-first, beam loss, milestone fallback,
+shield-free, floor, re-earn); validate-weapon-ladder gains the
+tier step-down; validate-rck-wingman-director pins the burst's
+irregular sparks; validate-checkpoints pins the conduit removal
+and the knockWeaponDown wiring. Full npm test exit 0, build
+exit 0.

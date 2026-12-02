@@ -864,7 +864,7 @@ export class Game2A {
   private rings: Actor[] = [];
   /** RCK's strafe-kill signature flares (round 19, see
    *  STRAFE_FLASH_LIFE). */
-  private strafeFlashes: { x: number; y: number; life: number }[] = [];
+  private strafeFlashes: { x: number; y: number; life: number; sparks: { angle: number; length: number; width: number }[] }[] = [];
   private debris: Particle[] = [];
   private score = 0;
   private wave = 1;
@@ -5036,16 +5036,14 @@ export class Game2A {
 
   private drawGroundInfrastructure():void {
     const ctx=this.ctx;ctx.save();
-    if(this.currentStage().key==='ledger_city'||this.currentStage().key==='regulatory_outpost'){
-      const restored=this.groundRestorationPending||this.flightStory?.districtRestored;
-      ctx.strokeStyle=restored?'#00ff00':'#ce2636';ctx.lineWidth=2;ctx.globalAlpha=.48;
-      const offset=this.groundTravel%160;
-      for(const x of [this.w*.08,this.w*.92])for(let y=offset-160;y<this.h;y+=160){
-        line(ctx,x,y,x,y+115);line(ctx,x,y+115,x+(x<this.w/2?34:-34),y+140);
-        ctx.fillStyle=restored?'#00ff00':'#ce2636';ctx.fillRect(x-3,y+30,6,10);
-      }
-    }
-    ctx.globalAlpha=1;
+    // The scrolling side conduits that used to run down Ledger
+    // City and the outpost are gone (round 23, Michael's play
+    // shots): long bracket lines with square nodes at both screen
+    // edges, red before restoration and green after — on a phone
+    // they read as stray line drawings floating over the city,
+    // not as anything in the world. Same call as the green plus
+    // below: the restoration state still tracks; it just isn't
+    // painted as line art over the streets.
     // Restored ground used to be marked with a big green plus here.
     // Michael (2026-11-30, Ryan's iPad shot): get rid of the green
     // plus — it read as a stray UI cross floating over the city.
@@ -6272,6 +6270,12 @@ export class Game2A {
       if (damage <= 0) return;
     }
     this.player.hp = (this.player.hp ?? this.playerDef().hp) - damage;
+    // A hit that reaches the hull costs one notch of gun (round
+    // 23, Michael's rule: "if you get hit, it goes back one").
+    // Shield-absorbed hits cost nothing — the shield is doing its
+    // job — and the killing blow costs nothing either; the
+    // checkpoint retry keeps the gun the pilot banked.
+    if ((this.player.hp ?? 0) > 0) this.knockWeaponDown();
     // A hit on your hull charges his breakaway (round 15): he
     // answers pressure on you by going loud himself.
     if (this.wingman && this.wingman.mode !== 'ejected') {
@@ -6285,6 +6289,22 @@ export class Game2A {
       this.playerHurtVariant += 1;
       this.stageBanterExchange(exchange);
     }
+  }
+
+  /**
+   * One notch of gun progression, lost to a hull hit (round 23).
+   * In the campaign the armory owns the step (rapid first, then
+   * weapon level — at max rapid this is what takes the laser
+   * pulse away until it is re-earned). In the ladder modes the
+   * step is one tier: xp falls to just under the highest crossed
+   * threshold, and climbing back re-earns the tier — and the
+   * upgrade pick that comes with the level.
+   */
+  private knockWeaponDown(): void {
+    if (this.campaignArmory?.downgradeWeapon()) return;
+    let highest = -1;
+    for (const at of WEAPON_TIER_LEVELS) if (this.xpLevel >= at) highest = at;
+    if (highest > 0) this.xpLevel = highest - 1;
   }
 
   private updateShield(dt: number): void {
@@ -6363,37 +6383,49 @@ export class Game2A {
     this.rings.push({ x, y, w: 1, h: 1, vx: 0, vy: 0, life: BURST_LIFE * 1.6 });
     this.spawnDebris(x, y);
     this.spawnDebris(x, y);
-    // His signature (round 19): a green star-flare no other
-    // kill draws, so the breakaway's work is unmistakably his.
-    this.strafeFlashes.push({ x, y, life: STRAFE_FLASH_LIFE });
+    // His signature (round 19): a green burst no other kill
+    // draws, so the breakaway's work is unmistakably his. Round
+    // 23: the burst is irregular sparks rolled per kill — the
+    // first cut drew eight equal spokes and a perfect ring,
+    // which read on a phone as a stray asterisk icon floating
+    // over the city (Michael's play shots), not an explosion.
+    const sparks = Array.from({ length: 12 }, (_, i) => ({
+      angle: (i / 12) * Math.PI * 2 + (Math.random() - 0.5) * 0.6,
+      length: 0.5 + Math.random() * 0.85,
+      width: 1.4 + Math.random() * 2.2,
+    }));
+    this.strafeFlashes.push({ x, y, life: STRAFE_FLASH_LIFE, sparks });
     sfx.play('explode', 0.8);
   }
 
   private drawStrafeFlashes(): void {
     for (const flash of this.strafeFlashes) {
       const t = 1 - Math.max(0, flash.life) / STRAFE_FLASH_LIFE;
-      const radius = 16 + t * 52;
+      const radius = 14 + t * 44;
       const alpha = 1 - t;
       this.ctx.save();
       this.ctx.globalAlpha = alpha;
-      this.ctx.strokeStyle = '#00ff00';
-      this.ctx.lineWidth = 3;
       this.ctx.lineCap = 'round';
-      for (let spoke = 0; spoke < 8; spoke += 1) {
-        const angle = (spoke / 8) * Math.PI * 2 + 0.39;
+      // Uneven spark streaks thrown off the kill, each its own
+      // length and weight — an explosion's debris, not a diagram.
+      for (const spark of flash.sparks) {
+        const reach = radius * spark.length;
+        this.ctx.strokeStyle = '#00ff00';
+        this.ctx.lineWidth = spark.width;
         this.ctx.beginPath();
-        this.ctx.moveTo(flash.x + Math.cos(angle) * radius * 0.35, flash.y + Math.sin(angle) * radius * 0.35);
-        this.ctx.lineTo(flash.x + Math.cos(angle) * radius, flash.y + Math.sin(angle) * radius);
+        this.ctx.moveTo(flash.x + Math.cos(spark.angle) * radius * 0.18, flash.y + Math.sin(spark.angle) * radius * 0.18);
+        this.ctx.lineTo(flash.x + Math.cos(spark.angle) * reach, flash.y + Math.sin(spark.angle) * reach);
         this.ctx.stroke();
+        this.ctx.fillStyle = '#a8ffc4';
+        this.ctx.beginPath();
+        this.ctx.arc(flash.x + Math.cos(spark.angle) * reach, flash.y + Math.sin(spark.angle) * reach, 1.6, 0, Math.PI * 2);
+        this.ctx.fill();
       }
-      this.ctx.strokeStyle = '#d8ffe8';
-      this.ctx.lineWidth = 2;
+      // The hot core: a soft flash that shrinks as it cools.
+      this.ctx.fillStyle = '#eafff0';
+      this.ctx.globalAlpha = alpha * (1 - t * 0.6);
       this.ctx.beginPath();
-      this.ctx.arc(flash.x, flash.y, radius * 0.35, 0, Math.PI * 2);
-      this.ctx.stroke();
-      this.ctx.fillStyle = '#ffffff';
-      this.ctx.beginPath();
-      this.ctx.arc(flash.x, flash.y, 4 * (1 - t * 0.5), 0, Math.PI * 2);
+      this.ctx.arc(flash.x, flash.y, 7 * (1 - t * 0.55), 0, Math.PI * 2);
       this.ctx.fill();
       this.ctx.restore();
     }

@@ -421,6 +421,26 @@ const icons = Object.keys(manifest.weapons ?? {});
 check(icons.length === 0 || /manifest\.weapons|'weapons'/.test(gameSrc),
   `${icons.length} weapon icons are in the manifest with nothing drawing them`);
 
+// ---- round 23: a hull hit steps the ladder back one tier -----------------
+// Michael's rule in the ladder modes: xp falls to just under the
+// highest crossed threshold (exactly one tier), a pilot who has
+// crossed no threshold loses nothing, and a shield-absorbed hit
+// costs nothing. Climbing back re-earns the tier.
+{
+  const game = new Game2A(stubCanvas());
+  game.reset(undefined, { fresh: true });
+  game.player.hp = 500; game.shield = 0;
+  const hit = () => { game.playerHitClock = 0; game.damagePlayer(5, game.player.x, game.player.y); };
+  game.xpLevel = 7; hit();
+  check(game.xpLevel === 6, `hull hit at xp 7 should step back to 6 (one tier), got ${game.xpLevel}`);
+  hit();
+  check(game.xpLevel === 4, `second hull hit at xp 6 should step back to 4 (one tier), got ${game.xpLevel}`);
+  game.xpLevel = 2; hit();
+  check(game.xpLevel === 2, `no threshold crossed, nothing to lose — xp should stay 2, got ${game.xpLevel}`);
+  game.xpLevel = 9; game.shield = 50; game.playerHitClock = 0; game.damagePlayer(5, game.player.x, game.player.y);
+  check(game.xpLevel === 9, `shield-absorbed hit must cost no tier, got xp ${game.xpLevel}`);
+}
+
 if (failures.length) {
   console.error('weapon-ladder: FAIL');
   for (const failure of failures) console.error(`  - ${failure}`);

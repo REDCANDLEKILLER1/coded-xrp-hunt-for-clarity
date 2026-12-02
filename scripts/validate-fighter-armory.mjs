@@ -336,4 +336,28 @@ function closeArmory(f){if(f.armory.active)f.parent.children[0].children[1].chil
  const turret=HAZARDS.basic_turret;assert.ok(f.g.hazardHp(turret)>turret.hp,'ground defenses follow milestone curve');
  assert.ok(ratios[3]>ratios[0],'upgrades retain a real damage advantage');
 }
+// Round 23 (Michael's rule): a hit that reaches the hull costs
+// one notch of gun — rapid first (max rapid IS the laser pulse,
+// so one hit takes the beam away), then weapon level back to the
+// previous milestone's doorstep. A shield-absorbed hit costs
+// nothing, the base gun has nothing to lose, and what was lost is
+// re-earned through the same points and rapid paths as before.
+{
+ const f=coreFixture();
+ const hullHit=()=>{f.g.playerHitClock=0;f.g.shield=0;f.g.damagePlayer(5,f.g.player.x,f.g.player.y);};
+ for(let i=0;i<4;i++)f.armory.upgradeRapid();
+ assert.equal(f.armory.weapon.laserPulse,true,'max rapid on the beam is the laser pulse');
+ hullHit();assert.equal(f.armory.state.rapid,3);assert.equal(f.armory.weapon.laserPulse,false,'one hull hit takes the laser pulse away');
+ hullHit();assert.equal(f.armory.state.rapid,2);assert.equal(f.armory.state.level,1,'rapid steps back before level is touched');
+ f.armory.awardWeaponPoints(200);closeArmory(f);assert.equal(f.armory.state.level,5);assert.equal(f.armory.state.points,200);
+ hullHit();assert.equal(f.armory.state.rapid,1);assert.equal(f.armory.state.level,5);
+ hullHit();assert.equal(f.armory.state.rapid,0);assert.equal(f.armory.state.level,5);
+ hullHit();assert.equal(f.armory.state.points,120);assert.equal(f.armory.state.level,4,'level falls to the previous milestone, no partial credit');
+ f.armory.awardWeaponPoints(80);closeArmory(f);assert.equal(f.armory.state.level,5,'the lost level is re-earned through points');
+ f.g.playerHitClock=0;f.g.shield=50;f.g.damagePlayer(5,f.g.player.x,f.g.player.y);
+ assert.equal(f.armory.state.points,200);assert.equal(f.armory.state.level,5,'a shield-absorbed hit costs no notch');
+ const base=coreFixture();base.g.playerHitClock=0;base.g.shield=0;base.g.damagePlayer(5,base.g.player.x,base.g.player.y);
+ assert.equal(base.armory.state.level,1);assert.equal(base.armory.state.points,0);assert.equal(base.armory.state.rapid,0,'the base gun has nothing to lose');
+}
 console.log('weapon points: four spaced Earth milestones, no pickup/kill auto-equip, clear paused unlocks, capped balanced output, stronger future enemies, manual loadout, sparse drops and save retry passed');
+console.log('round 23: hull hit costs one notch — rapid first (laser pulse lost), then level to previous milestone; shield hits free; re-earned normally');
