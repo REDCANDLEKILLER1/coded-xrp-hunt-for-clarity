@@ -584,6 +584,7 @@ export const BOSSES: Record<string, BossDef> = scaleCombatants({
     key: 'gary_fog',
     label: 'GARY FOG',
     sprite: { category: 'bosses', id: 'gary_fog_phase1' },
+    face: { category: 'portraits', id: 'gary_fog_face' },
     draw: { w: 98, h: 104 },
     hitbox: { w: 75, h: 69 },
     // Gary Fog is the first real boss, so his script is a teacher. Phase 1 is

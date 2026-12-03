@@ -62,7 +62,27 @@ const sceneBody = game.slice(game.indexOf('private drawTalkScene()'), game.index
 const bossBranch = sceneBody.indexOf("line.speaker === 'boss'");
 const panelStart = sceneBody.indexOf('const panelH');
 check(bossBranch >= 0 && panelStart >= 0 && bossBranch < panelStart, 'drawTalkScene does not route boss lines to the head before the panel');
-check(sceneBody.includes('this.drawBossTalkHead(true, scene.clock)'), 'the talk scene does not draw the big head for boss lines');
+check(sceneBody.includes('this.drawBossTalkHead(true, scene.talkClock)'), 'the talk scene does not draw the big head for boss lines (on the talk clock)');
+
+// ---- round 25: real faces, and faces move only while the voice plays ---
+// Michael: the round-24 head wore the boss's SHIP. A boss with a
+// character sheet talks from his FACE (portraits/<key>_face); the
+// jaw/bob run on a talk clock that advances only while that line's
+// voice clip is actually playing — voice stops, face stops.
+const garyFace = manifest.portraits?.gary_fog_face;
+check(garyFace?.src === '/assets/portraits/gary_fog_face.png', 'manifest portraits.gary_fog_face missing or wrong src');
+check(existsSync(new URL('../public/assets/portraits/gary_fog_face.png', import.meta.url)), 'public/assets/portraits/gary_fog_face.png is missing');
+check(registry.includes("face: { category: 'portraits', id: 'gary_fog_face' }"), 'the Gary Fog boss record carries no face ref');
+check(game.includes('def.face') && game.includes('def.face.category'), 'bossTalkFace never reads the boss record\u2019s face');
+check(game.includes('private drawTalkingFace('), 'drawTalkingFace is gone — no shared talking-face draw');
+const talkFaceBody = game.slice(game.indexOf('private drawTalkingFace('), game.indexOf('private drawBossTalkHead('));
+check(talkFaceBody.includes('jawSplit') && talkFaceBody.includes('drawImage'), 'drawTalkingFace does not work the jaw');
+check(game.includes('private voiceLive'), 'voiceLive is gone — nothing knows whose voice is playing');
+check(game.includes('scene.talkClock += dt') && game.includes('this.voiceLive.speaker === line.speaker'), 'the scene talk clock is not gated on the line\u2019s own voice playing');
+check(game.includes('this.bossTalkClock += dt'), 'the in-fight boss head is not on its own talk clock');
+check(sceneBody.includes('this.drawTalkingFace('), 'the talk-scene panel portrait does not use the talking face — RCK/XRPMan stay still');
+const headBody25 = game.slice(game.indexOf('private drawBossTalkHead('), game.indexOf('private drawTalkScene()'));
+check(headBody25.includes('face.isFace') && headBody25.includes('this.drawTalkingFace('), 'the boss head does not route real faces through drawTalkingFace');
 
 // Death retires the head; a fresh run starts clean.
 check(game.includes('this.bossTalk = null;'), 'bossTalk is never cleared — a dead boss could keep talking');

@@ -1804,6 +1804,18 @@
       ],
       "bytes": 26358,
       "sha256": "57dd0abfc50e4c0dd946e2843ed86240b5aa50419c05f33917595cea37732a6f"
+    },
+    "gary_fog_face": {
+      "src": "/assets/portraits/gary_fog_face.png",
+      "type": "image",
+      "scenes": [
+        "flight",
+        "legacy_space",
+        "legacy_onfoot"
+      ],
+      "bytes": 289283,
+      "sha256": "8f04e950a983f85b153bb1fa70761d32b198c3ea2a0349b5eb84b7a241f00f37",
+      "notes": "Gary Fog FACE from his character sheet (round 25) \u2014 the talking head wears the man, not his ship."
     }
   }
 }
