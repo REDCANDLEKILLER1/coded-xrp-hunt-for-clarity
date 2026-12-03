@@ -1031,36 +1031,34 @@ const world = (over) => ({ wave: 4, playerHull: 0.9, killsThisWave: 0, escapedTh
     for (let i = 0; i < 60 * 5 && !rocket; i += 1) { g21.playerHitClock = 1; g21.update(1 / 60); rocket = g21.seekers.find((s) => s.fromWingman) ?? null; }
     check(Boolean(rocket), 'the tier-3 wingman never launched his heat-seeker');
     if (rocket) check(rocket.speed === 280 && rocket.speed > 235 && rocket.speed < 400, `his rocket flies ${rocket.speed} — Michael's spec: faster than enemy rockets (235), slower than the player's seeker (400)`);
-    // His explosion is bigger than the standard one.
+    // His explosion is his own: the green sheet, played bigger
+    // (round 24). Rounds 15–23 drew him signatures instead —
+    // rings, spokes, irregular sparks — and every one read on
+    // a phone as stray lines (Michael's play shots). Now a
+    // breakaway kill raises ONE burst flagged rck at scale
+    // 1.6, and an ordinary kill raises one unflagged burst.
     g21.spawnFormation('regulator_drone', false);
     const his = g21.drones[g21.drones.length - 1];
     his.lastHitByStrafe = true;
     const r0 = g21.rings.length;
     g21.registerKill(his);
-    const strafeRings = g21.rings.length - r0;
+    const hisBurst = g21.rings[g21.rings.length - 1];
+    check(g21.rings.length - r0 === 1 && hisBurst?.rck === true && (hisBurst?.scale ?? 1) > 1.5, 'a breakaway kill did not raise his big green burst — his kills still do not read as his');
     g21.spawnFormation('regulator_drone', false);
     const plain = g21.drones[g21.drones.length - 1];
     const r1 = g21.rings.length;
     g21.registerKill(plain);
-    check(strafeRings > g21.rings.length - r1, `a breakaway kill burst with ${strafeRings} rings vs a normal kill's ${g21.rings.length - r1} — his explosion is not his own`);
-    // Round 19: rings alone read as "a bigger green spark"
-    // (Grok) — a strafe kill also raises his signature
-    // star-flare, which no ordinary kill ever draws.
-    check(g21.strafeFlashes.length > 0, 'a breakaway kill raised no signature strafe flare — his kills still do not read as his');
-    const flashesAfterHis = g21.strafeFlashes.length;
-    g21.spawnFormation('regulator_drone', false);
-    const plain2 = g21.drones[g21.drones.length - 1];
-    g21.registerKill(plain2);
-    check(g21.strafeFlashes.length === flashesAfterHis, 'an ordinary kill raised the strafe flare — the signature must be his alone');
-    // Round 23: the flare's first cut drew eight equal spokes and
-    // a perfect ring — on a phone that read as a stray asterisk
-    // icon, not an explosion (Michael's play shots). The burst now
-    // carries irregular sparks rolled per kill: no two the same
-    // length, so the eye reads debris, not a diagram.
-    const sparks = g21.strafeFlashes[0]?.sparks ?? [];
-    check(sparks.length >= 8, `his burst carries ${sparks.length} sparks — too few to read as an explosion`);
-    const lengths = new Set(sparks.map((s) => s.length.toFixed(3)));
-    check(lengths.size > sparks.length / 2, 'his burst sparks are near-uniform — the asterisk is back');
+    const plainBurst = g21.rings[g21.rings.length - 1];
+    check(g21.rings.length - r1 === 1 && plainBurst?.rck !== true, 'an ordinary kill raised the green burst — the signature must be his alone');
+    // The drawn-line signatures are gone from the source, and
+    // a kill no longer sprays debris streaks.
+    const fsx = await import('node:fs');
+    const srcx = fsx.readFileSync(new URL('../src/game/core/Game2A.ts', import.meta.url), 'utf8');
+    check(!srcx.includes('strafeFlashes'), 'the drawn strafe flare is back in the source — round 24 replaced it with the green sheet');
+    check(!srcx.includes('drawStrafeFlashes'), 'drawStrafeFlashes is back — the asterisk maker must stay deleted');
+    const ringBody = srcx.slice(srcx.indexOf('private ring('), srcx.indexOf('private rckBlast('));
+    check(!ringBody.includes('spawnDebris'), 'ring() sprays debris again — the little green lines are back on kills');
+    check(srcx.includes('EXPLOSION_RCK'), 'drawRing no longer knows the green explosion sheet');
   }
 }
 {

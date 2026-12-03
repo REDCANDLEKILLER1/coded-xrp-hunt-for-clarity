@@ -35,7 +35,7 @@ import { availableEnemyKeys, selectEnemyKey, spawnInterval } from '../content/Wa
 import type { BossAttackKey, BossDef, BossPhaseDef, EnemyDef, EnemyDoctrine, HullClass, LadderWeaponDef, HazardDef, PickupDef, ProjectileDef, SpriteRef, StageDef, WeaponDef, WeaponShotDef } from '../content/types';
 
 type Mode = 'title' | 'play' | 'results' | 'victory';
-type Actor = { x: number; y: number; w: number; h: number; vx: number; vy: number; hp?: number; life?: number };
+type Actor = { x: number; y: number; w: number; h: number; vx: number; vy: number; hp?: number; life?: number; rck?: boolean; scale?: number; maxLife?: number };
 type EnemyStance = 'entering' | 'holding' | 'diving' | 'fleeing';
 type EnemyActor = Actor & {
   enemyKey: string;
@@ -304,12 +304,6 @@ const ENEMY_FIRE_ARC = 0.62;      // how closely aimed at the player, 0..1
 const ENEMY_FIRE_JITTER = 0.6;    // seconds of spread so volleys are not synced
 
 const BURST_LIFE = 0.45;
-/** Life of RCK's signature strafe-kill flare (round 19): the
- *  green star-burst only HIS breakaway kills draw, so a kill
- *  on his pass reads as his at a glance — Grok's re-play said
- *  the old blast (the standard burst sprite, bigger) read as
- *  "a bigger green spark," not as RCK's work. */
-const STRAFE_FLASH_LIFE = 0.5;
 const BURST_MAX_RADIUS = 72;
 const BURST_MIN_RADIUS = 6;
 const DEBRIS_MIN = 10;
@@ -683,6 +677,11 @@ const DEFAULT_ENEMY = ENEMIES.regulator_drone;
 const DEFAULT_HAZARD = HAZARDS.basic_turret;
 const BURST_RING = FX.burst_ring;
 const HIT_SPARK = FX.hit_spark;
+/** Real explosion sprite sheets (round 24, Michael's call: a kill
+ *  must look like an explosion, not little green lines). The plain
+ *  sheet plays on every kill; the green-shifted twin is RCK's. */
+const EXPLOSION = FX.explosion;
+const EXPLOSION_RCK = FX.explosion_rck;
 const CLARITY_PULSE = SPECIALS.clarity_pulse;
 const WEAPON_LADDER = Object.values(WEAPONS).sort((a, b) => a.tier - b.tier);
 /** The smallest thing you can be aiming at, which is what "on target" means. */
@@ -736,6 +735,13 @@ export class Game2A {
    *  update()), lines advance when the voice ends, on a tap,
    *  or on a reading-time backstop. */
   private talkScene: { lines: BanterLine[]; index: number; clock: number; bossKey: string | null } | null = null;
+  /** The boss line whose voice clip is playing right now
+   *  (round 24, Michael's call): while it plays, the boss's
+   *  head pops up at the top of the screen, animated talking —
+   *  his speech is never written out as dialogue text. Set by
+   *  VoiceDirector's coded:voice-started, cleared by the
+   *  matching coded:voice-ended or by his death. */
+  private bossTalk: { speaker: string; text: string } | null = null;
   /** The line whose voice clip most recently ended for real
    *  (VoiceDirector's coded:voice-ended names the line).
    *  Round 19: ends are OWNED — a scene advances only on its
@@ -862,9 +868,6 @@ export class Game2A {
   private bolts: ProjectileActor[] = [];
   private pickups: PickupActor[] = [];
   private rings: Actor[] = [];
-  /** RCK's strafe-kill signature flares (round 19, see
-   *  STRAFE_FLASH_LIFE). */
-  private strafeFlashes: { x: number; y: number; life: number; sparks: { angle: number; length: number; width: number }[] }[] = [];
   private debris: Particle[] = [];
   private score = 0;
   private wave = 1;
@@ -995,6 +998,19 @@ export class Game2A {
       const detail = (event as CustomEvent<{ speaker?: string; text?: string }>).detail;
       if (detail && typeof detail.speaker === 'string' && typeof detail.text === 'string') {
         this.talkEndedFor = { speaker: detail.speaker, text: detail.text };
+        // The talking head leaves when its own line ends.
+        if (this.bossTalk && this.bossTalk.speaker === detail.speaker && this.bossTalk.text === detail.text) {
+          this.bossTalk = null;
+        }
+      }
+    });
+    // The talking head arrives when a boss clip actually starts
+    // (round 24) — not when the line is staged, because the
+    // round-19 queue can hold a line behind another voice.
+    window.addEventListener('coded:voice-started', (event) => {
+      const detail = (event as CustomEvent<{ speaker?: string; text?: string }>).detail;
+      if (detail && detail.speaker === 'boss' && typeof detail.text === 'string') {
+        this.bossTalk = { speaker: detail.speaker, text: detail.text };
       }
     });
     // The faces for the talk scenes: XRPMan wears Michael's own
@@ -1276,6 +1292,12 @@ export class Game2A {
     if (this.upgradeArmClock > 0) this.upgradeArmClock = Math.max(0, this.upgradeArmClock - dt);
     this.update(dt);
     this.render();
+    // The boss's talking head rides on top of the world while
+    // his voice plays (round 24). Talk scenes draw their own,
+    // bigger one; a dead boss never gets one.
+    if (!this.talkScene && this.bossTalk && this.mode === 'play') {
+      this.drawBossTalkHead(false, this.clock);
+    }
   }
 
   private actions(): void {
@@ -3982,7 +4004,8 @@ export class Game2A {
       if (wb.hp <= 0) {
         this.actStats.wingmanLost = true;
         this.sayWingman(ejectWingman(this.wingman), 1);
-        this.ring(wb.x, wb.y);
+        // His own ship dies in his own green (round 24).
+        this.ring(wb.x, wb.y, { rck: true, scale: 1.3 });
         this.wingman = null;
         this.wingmanDown = true;
         // Reinforcements (round 11, Michael's ask): he is never
@@ -4078,8 +4101,6 @@ export class Game2A {
   private updateRings(dt: number): void {
     for (const item of this.rings) item.life = (item.life ?? 0) - dt;
     this.rings = this.rings.filter((item) => (item.life ?? 0) > 0);
-    for (const flash of this.strafeFlashes) flash.life -= dt;
-    this.strafeFlashes = this.strafeFlashes.filter((flash) => flash.life > 0);
     if (this.ringClock > 0) {
       this.ringClock -= dt;
       this.drones = this.drones.filter((drone) => {
@@ -4484,7 +4505,7 @@ export class Game2A {
       for (const seeker of this.seekers) this.drawSeeker(seeker);
       for (const shot of this.hostileShots) this.drawHostileShot(shot);
       for (const pickup of this.pickups) this.drawPickup(pickup);
-      this.drawPlayer();this.drawWingman();for(const item of this.rings)this.drawRing(item);this.drawStrafeFlashes();this.drawDebris();
+      this.drawPlayer();this.drawWingman();for(const item of this.rings)this.drawRing(item);this.drawDebris();
       if (this.ringClock > 0) this.drawPulse();
       if (this.bombClock > 0) this.drawBombWave();
       this.hud();
@@ -4515,7 +4536,6 @@ export class Game2A {
     for (const shot of this.hostileShots) this.drawHostileShot(shot);
     for (const pickup of this.pickups) this.drawPickup(pickup);
     for (const item of this.rings) this.drawRing(item);
-    this.drawStrafeFlashes();
     this.drawDebris();
     if (this.ringClock > 0) this.drawPulse();
     if (this.bombClock > 0) this.drawBombWave();
@@ -4738,6 +4758,81 @@ export class Game2A {
    * wears his, and a boss wears his own ship art — so whose
    * voice is whose is never a guessing game again. Drawn only
    * from frame()'s scene branch, over the frozen render. */
+  /** Whose head the talking-head draws: the boss of the
+   *  current talk scene before the fight, the live boss during
+   *  it, the warship while it holds the sky. A boss who is dead
+   *  resolves to nothing — he is never seen again (round 24). */
+  private bossTalkFace(): { image: HTMLImageElement | undefined; name: string } | null {
+    const key = this.talkScene?.bossKey ?? this.boss?.bossKey ?? (this.warship?.state === 'fight' ? 'regulatory_warship' : null);
+    if (!key) return null;
+    if (key === 'regulatory_warship') {
+      return { image: this.assets.getImage('bosses', 'regulatory_warship'), name: 'REGULATORY WARSHIP' };
+    }
+    const def = this.bossDef(key);
+    if (!def) return null;
+    return { image: this.assets.getImage(def.sprite.category, def.sprite.id), name: def.label };
+  }
+
+  /** The boss's talking head (round 24, Michael's call): a
+   *  little head at the very top of the screen, in a loop —
+   *  bobbing and breathing at a speech cadence while his voice
+   *  plays, the way an avatar loop talks. In a talk scene it
+   *  sits big at top-center; mid-fight it tucks under the STAR
+   *  MAP corner, clear of his health bar. Name only — his
+   *  words are never written on the screen. */
+  private drawBossTalkHead(big: boolean, t: number): void {
+    const face = this.bossTalkFace();
+    if (!face) return;
+    const ctx = this.ctx;
+    const radius = big ? 38 : 24;
+    const cx = big ? this.w / 2 : this.w - 42;
+    const cy = big ? 74 : 88;
+    // Speech cadence: two uneven rhythms layered, so the loop
+    // bobs like talking instead of ticking like a metronome.
+    const bob = Math.sin(t * 24) * 1.5 + Math.sin(t * 37 + 1.3) * 0.9;
+    const squash = 1 + Math.sin(t * 29 + 0.6) * 0.028;
+    const ringPulse = 0.62 + 0.38 * Math.sin(t * 9);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy + bob, radius + 5, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,40,40,${(0.14 * ringPulse).toFixed(3)})`;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy + bob, radius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(20,4,4,0.9)';
+    ctx.fill();
+    if (face.image && face.image.complete && face.image.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy + bob, radius, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.translate(cx, cy + bob);
+      ctx.scale(1, squash);
+      const side = Math.min(face.image.naturalWidth, face.image.naturalHeight);
+      const sx = (face.image.naturalWidth - side) / 2;
+      const sy = (face.image.naturalHeight - side) / 2;
+      ctx.drawImage(face.image, sx, sy, side, side, -radius, -radius, radius * 2, radius * 2);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#ff5252';
+      ctx.font = `800 ${Math.round(radius)}px ui-sans-serif,system-ui`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(face.name.charAt(0), cx, cy + bob + 1);
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy + bob, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255,82,82,${ringPulse.toFixed(3)})`;
+    ctx.lineWidth = big ? 3 : 2;
+    ctx.stroke();
+    ctx.fillStyle = '#ff5252';
+    ctx.font = `800 ${big ? 11 : 9}px ui-sans-serif,system-ui`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(face.name, cx, cy + bob + radius + (big ? 16 : 13));
+    ctx.restore();
+  }
+
   private drawTalkScene(): void {
     const scene = this.talkScene;
     if (!scene) return;
@@ -4765,6 +4860,21 @@ export class Game2A {
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     ctx.fillRect(0, 0, this.w, this.h);
+    // The bad guy never gets a dialogue box (round 24,
+    // Michael's call): when the boss speaks, his head pops up
+    // at the top of the screen, animated talking, and his
+    // words are heard, never written out. The heroes keep
+    // their panel below.
+    if (line.speaker === 'boss') {
+      this.drawBossTalkHead(true, scene.clock);
+      const pulse = 0.55 + 0.45 * Math.sin(scene.clock * 5);
+      ctx.fillStyle = `rgba(242,255,245,${pulse.toFixed(2)})`;
+      ctx.font = '800 11px ui-sans-serif,system-ui';
+      ctx.textAlign = 'right';
+      ctx.fillText('▼ TAP', this.w - 26, this.h - 24);
+      ctx.restore();
+      return;
+    }
     const panelH = Math.min(148, Math.max(104, this.h * 0.3));
     const panelY = this.h - panelH - 14;
     const panelX = 14;
@@ -5487,15 +5597,21 @@ export class Game2A {
   }
 
   private drawRing(item: Actor): void {
-    const alpha = Math.max(0, (item.life ?? 0) / BURST_LIFE);
-    const radius = (1 - alpha) * BURST_MAX_RADIUS + BURST_MIN_RADIUS;
+    const maxLife = item.maxLife ?? BURST_LIFE;
+    const alpha = Math.max(0, (item.life ?? 0) / maxLife);
+    const radius = ((1 - alpha) * BURST_MAX_RADIUS + BURST_MIN_RADIUS) * (item.scale ?? 1);
     this.ctx.save();
     this.ctx.globalAlpha = Math.min(1, alpha);
     // Each burst plays its OWN animation: the sheet is stepped by this ring's
     // age, not the global clock, or every burst on screen would show the same
     // frame regardless of when it started.
-    const age = BURST_LIFE - (item.life ?? 0);
-    const drawn = this.sprites.draw(HIT_SPARK.sprite.category, HIT_SPARK.sprite.id, item.x - radius, item.y - radius, radius * 2, radius * 2, age)
+    const age = maxLife - (item.life ?? 0);
+    // Round 24: the explosion sheet is the kill. RCK's kills
+    // play the green twin. The older spark/ring art stays as
+    // fallback so a missing asset never blanks a kill.
+    const sheet = item.rck ? EXPLOSION_RCK : EXPLOSION;
+    const drawn = this.sprites.draw(sheet.sprite.category, sheet.sprite.id, item.x - radius, item.y - radius, radius * 2, radius * 2, age)
+      || this.sprites.draw(HIT_SPARK.sprite.category, HIT_SPARK.sprite.id, item.x - radius, item.y - radius, radius * 2, radius * 2, age)
       || this.drawCentered(BURST_RING.sprite, item.x, item.y, radius * 2, radius * 2);
     this.ctx.restore();
     if (drawn) return;
@@ -6191,7 +6307,13 @@ export class Game2A {
     // the level the least interesting thing to finish.
     this.pendingUpgrades += BOSS_UPGRADE_REWARD;
     this.player.hp = Math.min(this.playerDef().hp, (this.player.hp ?? this.playerDef().hp) + 1);
-    this.ring(boss.x, boss.y);
+    // A boss dies like a boss (round 24): one big sheet burst
+    // and two smaller ones off his shoulders — and his talking
+    // head never appears again.
+    this.ring(boss.x, boss.y, { scale: 2.3 });
+    this.ring(boss.x - boss.w * 0.3, boss.y, { scale: 1.1 });
+    this.ring(boss.x + boss.w * 0.3, boss.y, { scale: 1.1 });
+    this.bossTalk = null;
     this.hostileShots = [];
     this.boss = null;
 
@@ -6370,65 +6492,25 @@ export class Game2A {
     window.dispatchEvent(new CustomEvent('coded:voice-line', { detail: { speaker, text, cut } }));
   }
 
-  private ring(x: number, y: number): void {
-    this.rings.push({ x, y, w: 1, h: 1, vx: 0, vy: 0, life: BURST_LIFE });
-    this.spawnDebris(x, y);
+  /** A kill burst. Round 24: the burst IS the explosion sprite
+   *  sheet now — the old green debris streaks that used to spray
+   *  from every kill are gone from this path (Michael's play
+   *  shots: "little green lines," not an explosion). Debris
+   *  survives only as damage sparks (a limping wingman trailing
+   *  orange at spawnDebris's other call site). */
+  private ring(x: number, y: number, opts?: { rck?: boolean; scale?: number }): void {
+    this.rings.push({ x, y, w: 1, h: 1, vx: 0, vy: 0, life: BURST_LIFE, maxLife: BURST_LIFE, rck: opts?.rck === true, scale: opts?.scale ?? 1 });
   }
 
-  /** RCK's own explosion (round 15): the standard ring, a second
-   *  longer-lived ring over it, and triple debris — visibly a
-   *  bigger event than a normal kill, in his green. */
+  /** RCK's own explosion: the green twin of the kill sheet,
+   *  played bigger than a normal kill, so the breakaway's work
+   *  is unmistakably his (round 24). Rounds 15–23 gave him a
+   *  drawn signature instead — spokes, then irregular sparks —
+   *  and every version read on a phone as stray lines, never
+   *  as an explosion; the sheet ends that argument. */
   private rckBlast(x: number, y: number): void {
-    this.ring(x, y);
-    this.rings.push({ x, y, w: 1, h: 1, vx: 0, vy: 0, life: BURST_LIFE * 1.6 });
-    this.spawnDebris(x, y);
-    this.spawnDebris(x, y);
-    // His signature (round 19): a green burst no other kill
-    // draws, so the breakaway's work is unmistakably his. Round
-    // 23: the burst is irregular sparks rolled per kill — the
-    // first cut drew eight equal spokes and a perfect ring,
-    // which read on a phone as a stray asterisk icon floating
-    // over the city (Michael's play shots), not an explosion.
-    const sparks = Array.from({ length: 12 }, (_, i) => ({
-      angle: (i / 12) * Math.PI * 2 + (Math.random() - 0.5) * 0.6,
-      length: 0.5 + Math.random() * 0.85,
-      width: 1.4 + Math.random() * 2.2,
-    }));
-    this.strafeFlashes.push({ x, y, life: STRAFE_FLASH_LIFE, sparks });
+    this.ring(x, y, { rck: true, scale: 1.6 });
     sfx.play('explode', 0.8);
-  }
-
-  private drawStrafeFlashes(): void {
-    for (const flash of this.strafeFlashes) {
-      const t = 1 - Math.max(0, flash.life) / STRAFE_FLASH_LIFE;
-      const radius = 14 + t * 44;
-      const alpha = 1 - t;
-      this.ctx.save();
-      this.ctx.globalAlpha = alpha;
-      this.ctx.lineCap = 'round';
-      // Uneven spark streaks thrown off the kill, each its own
-      // length and weight — an explosion's debris, not a diagram.
-      for (const spark of flash.sparks) {
-        const reach = radius * spark.length;
-        this.ctx.strokeStyle = '#00ff00';
-        this.ctx.lineWidth = spark.width;
-        this.ctx.beginPath();
-        this.ctx.moveTo(flash.x + Math.cos(spark.angle) * radius * 0.18, flash.y + Math.sin(spark.angle) * radius * 0.18);
-        this.ctx.lineTo(flash.x + Math.cos(spark.angle) * reach, flash.y + Math.sin(spark.angle) * reach);
-        this.ctx.stroke();
-        this.ctx.fillStyle = '#a8ffc4';
-        this.ctx.beginPath();
-        this.ctx.arc(flash.x + Math.cos(spark.angle) * reach, flash.y + Math.sin(spark.angle) * reach, 1.6, 0, Math.PI * 2);
-        this.ctx.fill();
-      }
-      // The hot core: a soft flash that shrinks as it cools.
-      this.ctx.fillStyle = '#eafff0';
-      this.ctx.globalAlpha = alpha * (1 - t * 0.6);
-      this.ctx.beginPath();
-      this.ctx.arc(flash.x, flash.y, 7 * (1 - t * 0.55), 0, Math.PI * 2);
-      this.ctx.fill();
-      this.ctx.restore();
-    }
   }
 
   /** The nearest live, non-fleeing drone to a point — the
@@ -6853,7 +6935,7 @@ export class Game2A {
     this.bossFacing = Math.PI / 2;
     this.pickups = [];
     this.rings = [];
-    this.strafeFlashes = [];
+    this.bossTalk = null;
     this.debris = [];
     this.special = 100;
     this.boltClock = 0;
