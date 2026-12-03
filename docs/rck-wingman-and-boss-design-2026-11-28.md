@@ -1435,3 +1435,71 @@ tier step-down; validate-rck-wingman-director pins the burst's
 irregular sparks; validate-checkpoints pins the conduit removal
 and the knockWeaponDown wiring. Full npm test exit 0, build
 exit 0.
+
+## 36. Round 24 — real explosions, and the boss talks from a head (2026-12-02 evening, Michael's play shots + voice notes)
+
+Two calls from Michael in one sitting, both about things drawn
+on the screen pretending to be something they're not.
+
+1. EXPLOSIONS ARE A SPRITE SHEET NOW. What a kill actually drew:
+   a 6-frame spark the size of a coin, plus spawnDebris — ten to
+   sixteen short line streaks, default hue 130–190 (green-cyan).
+   On a phone, the lines WERE the explosion. Michael: "instead
+   of explosions like animations it's got just little green
+   lines." No explosion sheet existed anywhere in his assets
+   (searched the repo, the vault, the packs — only the single
+   fx_explosion_impact still), so one was made: a 7-frame pixel
+   fireball sequence (flash → fireball ×3 → break-up with smoke
+   → embers → ash), generated on black, keyed off black the way
+   hit_spark was, boxed to 192px frames, each frame inspected at
+   zoom before acceptance. A second copy is hue-shifted to RCK
+   green. Both live at public/assets/vfx/explosion{,_rck}.png,
+   in the manifest as spritesheets (7 frames, 192×192, 16fps)
+   and in the FX registry. drawRing plays the sheet first
+   (hit_spark → burst_ring → ring stroke remain as fallbacks),
+   stepping frames by the burst's own age as before. ring() no
+   longer calls spawnDebris — debris survives only as the
+   wingman's orange damage-spark trail. rckBlast is now ONE
+   green burst at scale 1.6: the round-19 star flare and the
+   round-23 irregular sparks are both deleted (field, ticker,
+   draw, call sites, STRAFE_FLASH_LIFE) — three rounds of drawn
+   signatures all read as stray lines; the sheet ends it. RCK's
+   own ship death plays the green sheet at 1.3. A boss death
+   raises three bursts: scale 2.3 at center, 1.1 off each
+   shoulder. Ring items carry maxLife now, so per-item life
+   fractions are honest (the old BURST_LIFE*1.6 ring ran its
+   radius math negative for its first quarter-second).
+
+2. THE BAD GUY TALKS FROM A HEAD, NOT A DIALOGUE BOX. Michael:
+   "when the bad guy talks it shouldn't show like dialogue on
+   the screen — a little head needs to pop up somewhere at the
+   very top... animate it like it's a mouth that talks, in a
+   loop... once he's dead we don't see him again, we see the
+   next bad guy." Build: VoiceDirector now dispatches
+   coded:voice-started when a clip actually takes the stage
+   (a queued line announces at its real start, not at staging).
+   Game2A holds bossTalk {speaker, text} from that event,
+   cleared by the matching coded:voice-ended (round-19
+   ownership) or by the boss's death. drawBossTalkHead draws
+   the CURRENT boss's art (talk-scene bossKey → live boss →
+   warship, in that order) circle-cropped at the top: big
+   (r=38) top-center in talk scenes, small (r=24) tucked
+   top-right under the STAR MAP corner mid-fight, clear of his
+   health bar. The loop: two layered sine rhythms bob and
+   squash the head at a speech cadence, ring pulsing in boss
+   red; the only text is his NAME — the words are heard, never
+   written. In drawTalkScene, a boss line now routes to the
+   head (plus dim and the TAP hint) before any panel exists;
+   RCK and XRPMan keep their panel. A dead boss resolves to no
+   face at all — bossTalkFace returns null and the head simply
+   never appears for him again.
+
+Validators: new validate-boss-talk-head pins the sheets
+(manifest, files, registry, drawRing's rck choice, boss burst),
+the voice-started wiring, the head's no-line-text rule, the
+talk-scene boss branch ordering, and bossTalk clearing.
+validate-rck-wingman-director's signature block rewritten:
+breakaway kill = one rck burst at scale >1.5, ordinary kill =
+one unflagged burst, strafeFlashes/drawStrafeFlashes absent
+from source, ring() free of spawnDebris. Full npm test exit 0,
+build exit 0.

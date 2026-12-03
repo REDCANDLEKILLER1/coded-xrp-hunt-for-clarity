@@ -693,6 +693,19 @@ export const FX: Record<string, FxDef> = {
     key: 'hit_spark',
     sprite: { category: 'vfx', id: 'hit_spark' },
   },
+  // The real explosion (round 24): a 7-frame fireball sheet —
+  // flash, fireball, break-up, embers. hit_spark and burst_ring
+  // stay in the draw path as fallbacks under it.
+  explosion: {
+    key: 'explosion',
+    sprite: { category: 'vfx', id: 'explosion' },
+  },
+  // The same sheet hue-shifted to RCK's green: his kills, his
+  // breakaway blast and his own death play this one.
+  explosion_rck: {
+    key: 'explosion_rck',
+    sprite: { category: 'vfx', id: 'explosion_rck' },
+  },
 };
 
 export const SPECIALS: Record<string, SpecialDef> = {

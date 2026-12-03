@@ -148,6 +148,11 @@ export class VoiceDirector {
       }
     }
     this.element = element;
+    // Round 24: the game shows the boss's talking head while
+    // his clip plays, so it needs the real start, not the
+    // staging moment — a queued line announces itself only
+    // when it actually takes the stage here.
+    window.dispatchEvent(new CustomEvent('coded:voice-started', { detail: { speaker, text } }));
     const release = (): void => {
       if (this.element === element) this.element = null;
       this.setMusicDucked(false);

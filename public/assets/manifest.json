@@ -296,6 +296,38 @@
         "legacy_space",
         "legacy_onfoot"
       ]
+    },
+    "explosion": {
+      "src": "/assets/vfx/explosion.png",
+      "type": "spritesheet",
+      "sheet": {
+        "frames": 7,
+        "frameWidth": 192,
+        "frameHeight": 192,
+        "fps": 16
+      },
+      "notes": "Round 24: real explosion sheet (generated, keyed off black, boxed to 7x192px frames) \u2014 the kill burst; replaces drawn debris lines as the explosion",
+      "scenes": [
+        "flight",
+        "legacy_space",
+        "legacy_onfoot"
+      ]
+    },
+    "explosion_rck": {
+      "src": "/assets/vfx/explosion_rck.png",
+      "type": "spritesheet",
+      "sheet": {
+        "frames": 7,
+        "frameWidth": 192,
+        "frameHeight": 192,
+        "fps": 16
+      },
+      "notes": "Round 24: the explosion sheet hue-shifted to RCK green \u2014 his kills, his breakaway blast, his own death",
+      "scenes": [
+        "flight",
+        "legacy_space",
+        "legacy_onfoot"
+      ]
     }
   },
   "ui": {
