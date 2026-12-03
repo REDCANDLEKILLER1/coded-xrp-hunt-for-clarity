@@ -314,6 +314,11 @@ export interface BossDef {
   key: string;
   label: string;
   sprite: SpriteRef;
+  /** The boss's real FACE from his character sheet (round 25):
+   *  the talking head wears this when it exists; a boss
+   *  without one talks from his ship art until his sheet
+   *  is drawn. */
+  face?: SpriteRef;
   draw: Size;
   hitbox: Size;
   hp: number;

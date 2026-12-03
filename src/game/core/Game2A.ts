@@ -734,7 +734,18 @@ export class Game2A {
    *  holds still while a scene plays (frame() routes around
    *  update()), lines advance when the voice ends, on a tap,
    *  or on a reading-time backstop. */
-  private talkScene: { lines: BanterLine[]; index: number; clock: number; bossKey: string | null } | null = null;
+  private talkScene: { lines: BanterLine[]; index: number; clock: number; talkClock: number; bossKey: string | null } | null = null;
+  /** The line whose voice clip is playing right now, any
+   *  speaker (round 25, Michael's rule): a talking face
+   *  animates only while this names its line — when the
+   *  voice stops, the face stops. Set by VoiceDirector's
+   *  coded:voice-started, cleared by the matching
+   *  coded:voice-ended. */
+  private voiceLive: { speaker: string; text: string } | null = null;
+  /** Talk clock for the in-fight boss head: advances only
+   *  while his voice plays, so the head freezes with the
+   *  silence (round 25). */
+  private bossTalkClock = 0;
   /** The boss line whose voice clip is playing right now
    *  (round 24, Michael's call): while it plays, the boss's
    *  head pops up at the top of the screen, animated talking —
@@ -998,6 +1009,10 @@ export class Game2A {
       const detail = (event as CustomEvent<{ speaker?: string; text?: string }>).detail;
       if (detail && typeof detail.speaker === 'string' && typeof detail.text === 'string') {
         this.talkEndedFor = { speaker: detail.speaker, text: detail.text };
+        // The voice stopped: every talking face freezes.
+        if (this.voiceLive && this.voiceLive.speaker === detail.speaker && this.voiceLive.text === detail.text) {
+          this.voiceLive = null;
+        }
         // The talking head leaves when its own line ends.
         if (this.bossTalk && this.bossTalk.speaker === detail.speaker && this.bossTalk.text === detail.text) {
           this.bossTalk = null;
@@ -1009,8 +1024,13 @@ export class Game2A {
     // round-19 queue can hold a line behind another voice.
     window.addEventListener('coded:voice-started', (event) => {
       const detail = (event as CustomEvent<{ speaker?: string; text?: string }>).detail;
-      if (detail && detail.speaker === 'boss' && typeof detail.text === 'string') {
-        this.bossTalk = { speaker: detail.speaker, text: detail.text };
+      if (detail && typeof detail.speaker === 'string' && typeof detail.text === 'string') {
+        // Any speaker: this is the line whose face may move.
+        this.voiceLive = { speaker: detail.speaker, text: detail.text };
+        if (detail.speaker === 'boss') {
+          this.bossTalk = { speaker: detail.speaker, text: detail.text };
+          this.bossTalkClock = 0;
+        }
       }
     });
     // The faces for the talk scenes: XRPMan wears Michael's own
@@ -1296,7 +1316,10 @@ export class Game2A {
     // his voice plays (round 24). Talk scenes draw their own,
     // bigger one; a dead boss never gets one.
     if (!this.talkScene && this.bossTalk && this.mode === 'play') {
-      this.drawBossTalkHead(false, this.clock);
+      // His talk clock runs only while his voice plays
+      // (round 25) — the head is up exactly for the speech.
+      this.bossTalkClock += dt;
+      this.drawBossTalkHead(false, this.bossTalkClock);
     }
   }
 
@@ -2282,7 +2305,7 @@ export class Game2A {
    * voice starts at once. */
   private openTalkScene(lines: BanterLine[], bossKey: string | null = null): void {
     if (!lines || lines.length === 0) return;
-    this.talkScene = { lines: [...lines], index: 0, clock: 0, bossKey };
+    this.talkScene = { lines: [...lines], index: 0, clock: 0, talkClock: 0, bossKey };
     this.talkEndedFor = null;
     const line = this.talkScene.lines[0];
     // Scene lines cut deliberately: whatever was mid-sentence
@@ -2296,6 +2319,7 @@ export class Game2A {
     if (!scene) return;
     scene.index += 1;
     scene.clock = 0;
+    scene.talkClock = 0;
     this.talkEndedFor = null;
     if (scene.index >= scene.lines.length) { this.talkScene = null; return; }
     const line = scene.lines[scene.index];
@@ -2317,6 +2341,12 @@ export class Game2A {
     if (!scene) return;
     scene.clock += dt;
     const line = scene.lines[scene.index];
+    // Round 25: the talk clock runs only while this line's
+    // voice is actually playing — the speaker's face freezes
+    // the moment the voice stops (Michael's rule).
+    if (this.voiceLive && this.voiceLive.speaker === line.speaker && this.voiceLive.text === line.text) {
+      scene.talkClock += dt;
+    }
     const readTime = Math.min(11, 3.0 + line.text.length * 0.09);
     // Round 19: the end must be this line's OWN (see
     // talkEndedFor) — another line's end no longer advances.
@@ -4762,15 +4792,65 @@ export class Game2A {
    *  current talk scene before the fight, the live boss during
    *  it, the warship while it holds the sky. A boss who is dead
    *  resolves to nothing — he is never seen again (round 24). */
-  private bossTalkFace(): { image: HTMLImageElement | undefined; name: string } | null {
+  private bossTalkFace(): { image: HTMLImageElement | undefined; name: string; isFace: boolean; jawSplit: number } | null {
     const key = this.talkScene?.bossKey ?? this.boss?.bossKey ?? (this.warship?.state === 'fight' ? 'regulatory_warship' : null);
     if (!key) return null;
-    if (key === 'regulatory_warship') {
-      return { image: this.assets.getImage('bosses', 'regulatory_warship'), name: 'REGULATORY WARSHIP' };
+    // Round 25 (Michael: "That's not a head. That's a
+    // spaceship."): a boss with a real face — drawn from his
+    // character sheet — talks from the face. A boss whose
+    // sheet is not drawn yet talks from his ship art until
+    // it is.
+    const def = key === 'regulatory_warship' ? null : this.bossDef(key);
+    if (def?.face) {
+      return { image: this.assets.getImage(def.face.category, def.face.id), name: def.label, isFace: true, jawSplit: 0.6 };
     }
-    const def = this.bossDef(key);
+    if (key === 'regulatory_warship') {
+      return { image: this.assets.getImage('bosses', 'regulatory_warship'), name: 'REGULATORY WARSHIP', isFace: false, jawSplit: 0 };
+    }
     if (!def) return null;
-    return { image: this.assets.getImage(def.sprite.category, def.sprite.id), name: def.label };
+    return { image: this.assets.getImage(def.sprite.category, def.sprite.id), name: def.label, isFace: false, jawSplit: 0 };
+  }
+
+  /** A face in a circle that talks (round 25, Michael's
+   *  rule): the jaw works and the head bobs at a speech
+   *  cadence driven by talkT — a clock that advances only
+   *  while the speaker's voice is actually playing. When
+   *  the voice stops, talkT stops, and the face freezes
+   *  exactly where it was. The jaw is the lower face
+   *  stretched down a few pixels from a split just under
+   *  the mouth; pivoting at the split hides the seam. */
+  private drawTalkingFace(image: HTMLImageElement, cx: number, cy: number, radius: number, talkT: number, ringColor: string, jawSplit: number): void {
+    const ctx = this.ctx;
+    const bob = (Math.sin(talkT * 24) * 1.5 + Math.sin(talkT * 37 + 1.3) * 0.9) * (radius / 38);
+    const jaw = Math.max(0, Math.sin(talkT * 13) * 0.6 + Math.sin(talkT * 29) * 0.4) * Math.min(4, radius * 0.11);
+    const y = cy + bob;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(8,8,10,0.92)';
+    ctx.fill();
+    if (image.complete && image.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, y, radius, 0, Math.PI * 2);
+      ctx.clip();
+      const side = Math.min(image.naturalWidth, image.naturalHeight);
+      const sx = (image.naturalWidth - side) / 2;
+      const sy = (image.naturalHeight - side) / 2;
+      const splitSrc = side * jawSplit;
+      const splitDest = radius * 2 * jawSplit;
+      // Upper face: fixed. Lower face: stretched down by
+      // the jaw amount, pivoting at the split.
+      ctx.drawImage(image, sx, sy, side, splitSrc, cx - radius, y - radius, radius * 2, splitDest);
+      ctx.drawImage(image, sx, sy + splitSrc, side, side - splitSrc, cx - radius, y - radius + splitDest, radius * 2, radius * 2 - splitDest + jaw);
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.arc(cx, y, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = ringColor;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
   }
 
   /** The boss's talking head (round 24, Michael's call): a
@@ -4787,8 +4867,32 @@ export class Game2A {
     const radius = big ? 38 : 24;
     const cx = big ? this.w / 2 : this.w - 42;
     const cy = big ? 74 : 88;
-    // Speech cadence: two uneven rhythms layered, so the loop
-    // bobs like talking instead of ticking like a metronome.
+    if (face.isFace && face.image) {
+      // A real face talks the round-25 way: jaw and bob off
+      // the talk clock (frozen when his voice stops), the
+      // red halo breathing with it, his name under the
+      // circle — never his words.
+      const pulse = 0.62 + 0.38 * Math.sin(t * 9);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius + 5, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,40,40,${(0.14 * pulse).toFixed(3)})`;
+      ctx.fill();
+      ctx.restore();
+      this.drawTalkingFace(face.image, cx, cy, radius, t, '#ff5252', face.jawSplit);
+      ctx.save();
+      ctx.fillStyle = '#ff5252';
+      ctx.font = `800 ${big ? 11 : 9}px ui-sans-serif,system-ui`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(face.name, cx, cy + radius + (big ? 16 : 13));
+      ctx.restore();
+      return;
+    }
+    // Ship art (a boss whose face is not drawn yet): the
+    // round-24 hover — bobbing and breathing at a speech
+    // cadence, two uneven rhythms layered so it does not
+    // tick like a metronome.
     const bob = Math.sin(t * 24) * 1.5 + Math.sin(t * 37 + 1.3) * 0.9;
     const squash = 1 + Math.sin(t * 29 + 0.6) * 0.028;
     const ringPulse = 0.62 + 0.38 * Math.sin(t * 9);
@@ -4866,7 +4970,7 @@ export class Game2A {
     // words are heard, never written out. The heroes keep
     // their panel below.
     if (line.speaker === 'boss') {
-      this.drawBossTalkHead(true, scene.clock);
+      this.drawBossTalkHead(true, scene.talkClock);
       const pulse = 0.55 + 0.45 * Math.sin(scene.clock * 5);
       ctx.fillStyle = `rgba(242,255,245,${pulse.toFixed(2)})`;
       ctx.font = '800 11px ui-sans-serif,system-ui';
@@ -4886,36 +4990,31 @@ export class Game2A {
     ctx.roundRect(panelX, panelY, panelW, panelH, 14);
     ctx.fill();
     ctx.stroke();
-    // The face: a circle clipped portrait with the speaker's ring.
+    // The face: a circle portrait that TALKS while its
+    // owner's voice plays and freezes when the voice stops
+    // (round 25) — RCK and XRPMan get the same treatment
+    // as the boss.
     const radius = Math.min(36, panelH / 2 - 14);
     const cx = panelX + radius + 16;
     const cy = panelY + panelH / 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    ctx.fill();
     if (image && image.complete && image.naturalWidth > 0) {
-      ctx.save();
+      this.drawTalkingFace(image, cx, cy, radius, scene.talkClock, color, line.speaker === 'xrpman' ? 0.66 : 0.64);
+    } else {
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.clip();
-      const side = Math.min(image.naturalWidth, image.naturalHeight);
-      const sx = (image.naturalWidth - side) / 2;
-      const sy = (image.naturalHeight - side) / 2;
-      ctx.drawImage(image, sx, sy, side, side, cx - radius, cy - radius, radius * 2, radius * 2);
-      ctx.restore();
-    } else {
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fill();
       ctx.fillStyle = color;
       ctx.font = `800 ${Math.round(radius)}px ui-sans-serif,system-ui`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(name.charAt(0), cx, cy + 1);
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
     }
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 3;
-    ctx.stroke();
     // Name and the line being read.
     const textX = cx + radius + 14;
     const textW = panelX + panelW - textX - 14;
@@ -6950,6 +7049,8 @@ export class Game2A {
     this.wingman = null;
     this.wingmanDown = false;
     this.talkScene = null;
+    this.voiceLive = null;
+    this.bossTalkClock = 0;
     this.openingTalkDone = false;
     this.wingmanHitClock = 0;
     this.dialogue = [];
