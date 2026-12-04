@@ -2,7 +2,7 @@ import { AmbientLight, AnimationMixer, BoxGeometry, CanvasTexture, Color, Cylind
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { sfx } from '../audio/Sfx';
 import { BoardingQuest, type BoardingRoom, type BoardingStep } from './BoardingQuest';
-import { DECK, DECK_DOORS, DECK_LAYOUT, canCross, deckRoom, insideWallMargin, roomAt } from './BoardingLayout';
+import { DECK, DECK_DOORS, DECK_LAYOUT, VESSEL_EMPTY, canCross, deckRoom, insideWallMargin, roomAt } from './BoardingLayout';
 import { BOARDING_DIALOGUE, Dialogue, type DialogueScene } from './Dialogue';
 import { disposeObject } from './ModelAssets';
 import type { ManagedScene } from './SceneController';
@@ -12,7 +12,7 @@ import {bindFocusPolicy} from './FocusPolicy';
 
 interface Enemy { mesh: Group; tell: Mesh; barrier?: Mesh; supportBarrier?: Mesh; supportShield:boolean; room: BoardingRoom; hp: number; maxHp:number; clock: number; charge: number; target: Vector3; base: Vector3; tactic: number; kind: BoardingEnemyKind }
 interface Bolt { mesh: Mesh; velocity: Vector3; life: number; owner: 'hero' | 'crew' | 'enemy'; damage: number }
-interface SceneHost { renderer: WebGLRenderer; environment: Texture; root: HTMLElement; hud: HTMLElement; quest: BoardingQuest; hero: GLTF; crew: GLTF; fighter: GLTF; deck:GLTF; entryRoom?:BoardingRoom; onDeparture: () => void; onCivic:()=>void }
+interface SceneHost { renderer: WebGLRenderer; environment: Texture; root: HTMLElement; hud: HTMLElement; quest: BoardingQuest; hero: GLTF; crew: GLTF; fighter: GLTF; deck:GLTF; fleet?: GLTF[]; entryRoom?:BoardingRoom; onDeparture: () => void; onCivic:()=>void }
 
 /** Continuous deck prototype: real skinned actor, measured rooms and finite combat. */
 export class BoardingScene implements ManagedScene {
@@ -119,6 +119,23 @@ export class BoardingScene implements ManagedScene {
     }
     fighter.traverse(o=>{if(o instanceof Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.name.startsWith('Liquidity'))m.toneMapped=false;});
     this.obstacles.push({x:0,z:-28,w:1.85,d:8.8},{x:0,z:-30.4,w:7.1,d:2.8});
+    // Round 28: the rest of the flight line parked in the hangar —
+    // the captured vessel keeps her ships inside her, the way the
+    // Sep-6 docking design intended. Scenery only: no crews, no guns.
+    const fleetSpots: readonly { x: number; z: number; rot: number }[] = [
+      { x: -4.8, z: -33.5, rot: 0.35 },
+      { x: 4.8, z: -33.5, rot: -0.35 },
+    ];
+    (host.fleet ?? []).forEach((extra, index) => {
+      const spot = fleetSpots[index % fleetSpots.length];
+      const parked = extra.scene;
+      parked.position.set(spot.x, PARKED_HEIGHT, spot.z);
+      parked.rotation.y = spot.rot;
+      parked.updateMatrixWorld(true);
+      this.scene.add(parked);
+      parked.traverse(o=>{if(o instanceof Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.name.startsWith('Liquidity'))m.toneMapped=false;});
+      this.obstacles.push({ x: spot.x, z: spot.z, w: 5.5, d: 7.5 });
+    });
     this.scene.background=new Color(0x040911); this.scene.environment=host.environment; this.scene.environmentIntensity=.35;
     this.scene.add(this.hero,new AmbientLight(0xaec4db,.4));
     const liquidityLight=new PointLight(0x00ff00,7,7,2);liquidityLight.position.set(0,1.2,.25);this.hero.add(liquidityLight);
@@ -390,6 +407,9 @@ export class BoardingScene implements ManagedScene {
     this.ui.appendChild(panel);this.paused=true;this.clearInput();
   }
   private spawnRoom(room:BoardingRoom):void {
+    // Round 28: an empty vessel spawns nothing — no layout enemies
+    // (her data carries none), no wardens, no captain, no relays.
+    if(VESSEL_EMPTY)return;
     if(this.host.quest.isClear(room)||this.enemies.some(e=>e.room===room))return;
     if(room==='rescue'){
       const roles:readonly BoardingEnemyKind[]=['rifle','breacher','technician','ceiling'];

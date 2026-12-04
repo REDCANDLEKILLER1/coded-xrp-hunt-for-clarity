@@ -61,8 +61,8 @@ assert.deepEqual(resolveSupportedDamage(false,22),{supportShield:false,damage:22
 assert.deepEqual(boardingPressure('security'),{attackers:4,cadence:.72});assert.deepEqual(boardingPressure('rescue'),{attackers:4,cadence:.74});assert.deepEqual(boardingPressure('engineering'),{attackers:4,cadence:.8});assert.deepEqual(boardingPressure('bridge'),{attackers:3,cadence:1});
 assert.ok(Math.abs(campaignHeroDamage(12,4)-19.8)<1e-9);
 assert.equal(campaignHeroDamage(12,'corrupt'),12,'corrupt boarding weapon save falls back to base damage');
-assert.ok(DECK.every(room=>room.enemies.length>=3),'every deck room has a combat encounter');
-assert.ok(DECK.reduce((sum,room)=>sum+room.enemies.length,0)>=30,'boarding route has sustained enemy pressure');
+assert.ok(DECK.every(room=>room.enemies.length===0),'round 28: the starter vessel is EMPTY — no room carries enemies');
+assert.equal(DECK.reduce((sum,room)=>sum+room.enemies.length,0),0,'round 28: zero enemies on the whole deck');
 const data=new Map(); let fail=false;
 const storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>{if(fail)throw new Error('quota');data.set(key,value);}};
 let save=new CampaignSave(storage,'test:boarding'); let quest=new BoardingQuest(save);
@@ -71,7 +71,7 @@ const engineeringFixture=new CampaignSave(storage,'test:boarding-engineering');a
 const commandFixture=new CampaignSave(storage,'test:boarding-command');assert.ok(prepareBoardingRoomReview(commandFixture,'command').ok);assert.equal(commandFixture.snapshot.location.checkpoint,'boarding.command');assert.ok(commandFixture.snapshot.quests.includes('boarding.rescue_junction'));assert.ok(commandFixture.snapshot.recruits.includes('mr_zamn'));assert.equal(commandFixture.snapshot.heroUpgrades.boarding_weapon,3);assert.equal(commandFixture.snapshot.clearedRooms.includes('boarding.command'),false);
 assert.ok(quest.begin('xrpl_striker').ok);
 assert.equal(save.snapshot.fighterShipKey,'xrpl_striker');
-assert.ok(quest.lockReason('core'));
+assert.equal(quest.lockReason('core'),null,'round 28: the empty vessel locks nothing — not even the core');
 assert.equal(quest.complete('bridge_secured').ok,false);
 assert.equal(quest.complete('hangar_safe').ok,false,'arrival-bay clear required');
 assert.ok(quest.clear('hangar').ok);assert.ok(quest.complete('hangar_safe').ok);assert.equal(save.snapshot.heroUpgrades.boarding_weapon,2);

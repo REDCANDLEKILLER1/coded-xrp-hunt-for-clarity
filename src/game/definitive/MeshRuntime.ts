@@ -23,7 +23,7 @@ import {beginFogLanding} from './FogMoon';
 import {initialSpaceCheckpoint} from './SpaceCheckpoint';
 import {beginRevisit,revisitCheckpoint} from './RevisitTravel';
 import type {RevisitWorld} from './CampaignNavigation';
-import { fighterModel } from './LandingPlan';
+import { FIGHTER_MODELS, fighterModel } from './LandingPlan';
 import { BoardingQuest } from './BoardingQuest';
 import type { CampaignSave } from './CampaignSave';
 import {applyGraphicsQuality,GRAPHICS_QUALITY_KEY,type GraphicsQuality} from './GraphicsQuality';
@@ -240,16 +240,18 @@ export class MeshRuntime {
     const loaded = await this.controller.change(async signal => {
       const before=save.snapshot;
       const entryRoom=before.location.mode==='boarding'||before.location.mode==='hub'?quest.checkpoint:before.warshipOwned?'bridge':'hangar';
-      const [hero,crew,fighter,deck] = await loadModels(['xrpman','mr_zamn',fighterModel(save.snapshot.fighterShipKey),'boarding_deck'], signal);
+      const playerFighter = fighterModel(save.snapshot.fighterShipKey);
+      const fleetIds = Object.values(FIGHTER_MODELS).filter(id => id !== playerFighter);
+      const [hero,crew,fighter,deck,...fleet] = await loadModels(['xrpman','mr_zamn',playerFighter,'boarding_deck',...fleetIds], signal);
       let scene:BoardingScene|undefined;
       try {
-        scene=new BoardingScene({ renderer: this.renderer, environment: this.environment.texture, root: this.root, hud: this.hud, quest, hero, crew, fighter, deck, entryRoom, onDeparture: () => void this.showSpace(save),onCivic:()=>void this.showDistrictConnector(save,'civic') });
+        scene=new BoardingScene({ renderer: this.renderer, environment: this.environment.texture, root: this.root, hud: this.hud, quest, hero, crew, fighter, deck, fleet, entryRoom, onDeparture: () => void this.showSpace(save),onCivic:()=>void this.showDistrictConnector(save,'civic') });
         if(signal.aborted)throw new DOMException('Scene load cancelled','AbortError');
         if(save.snapshot.revision!==before.revision)throw new Error('The saved route changed while the bridge was loading');
         if(!quest.begin(before.fighterShipKey).ok)throw new Error('The boarding checkpoint could not be saved');
         return scene;
       }
-      catch (error) { if(scene)scene.dispose();else{disposeObject(hero.scene);disposeObject(crew.scene);disposeObject(fighter.scene);disposeObject(deck.scene);}throw error; }
+      catch (error) { if(scene)scene.dispose();else{disposeObject(hero.scene);disposeObject(crew.scene);disposeObject(fighter.scene);disposeObject(deck.scene);for(const extra of fleet)disposeObject(extra.scene);}throw error; }
     });
     if (loaded) this.hud.hidden = true;
     else if (this.controller.lastError) {

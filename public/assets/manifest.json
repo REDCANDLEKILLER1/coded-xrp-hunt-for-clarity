@@ -1408,8 +1408,8 @@
         "hub",
         "warship_district"
       ],
-      "bytes": 3682900,
-      "sha256": "f34cc6abfa191f73fe267f7656c2c9ce32483227c86dd14cab78210fad29b781",
+      "bytes": 4046020,
+      "sha256": "9cac259cbcf994f83590868c59ff106a13967c021b8e8f6205a47d656ffc14b1",
       "notes": "Blender-authored eight-sector cutaway architecture from shared metre layout. Security Atrium, Engineering and Command Access use a restyled and batched CC0 Kenney Space Station structural subset; see docs/definitive/BOARDING_ASSET_CREDITS.md. Embedded materials and BoardingScene consumer."
     },
     "space_regulator_drone": {
