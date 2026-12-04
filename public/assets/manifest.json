@@ -1813,9 +1813,9 @@
         "legacy_space",
         "legacy_onfoot"
       ],
-      "bytes": 289283,
-      "sha256": "8f04e950a983f85b153bb1fa70761d32b198c3ea2a0349b5eb84b7a241f00f37",
-      "notes": "Gary Fog FACE from his character sheet (round 25) \u2014 the talking head wears the man, not his ship."
+      "bytes": 252231,
+      "sha256": "dc64ecfcfe0d06f145087e7371d117d8627774b1611600a10e073d3db9c70af1",
+      "notes": "Gary Fog FACE \u2014 Gary Gensler, from his approved character sheet draft 2 (2026-12-03, round 26). The talking head wears the man, not his ship."
     }
   }
 }
