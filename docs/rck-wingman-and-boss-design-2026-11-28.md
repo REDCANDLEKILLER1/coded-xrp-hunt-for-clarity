@@ -1556,3 +1556,58 @@ Built on Michael's tap the same morning entry 40 was recorded. Archaeology confi
 - **Validators**: new `scripts/validate-empty-vessel.mjs` guards the empty law (data empty, GLB bytes/sha, VESSEL_EMPTY derivation, spawn/door gates, fleet wiring). `validate-boarding-quest.mjs` updated where it encoded the old law: rooms now assert ZERO enemies, and the core asserts UNLOCKED. The quest step machinery itself (clears, terminals, dialogue effects, defeatCore) is unchanged and still fully asserted.
 - Data-driven by design: the day the RPG build puts content back into a room's list, `VESSEL_EMPTY` flips false and the combat/door machinery returns without a code change — the empty state is a property of the vessel's data, not a mode bolted onto the game.
 - Build note: the first full build caught a tsc-only failure the node validators could not see — with every `enemies` array empty, TypeScript inferred `never[]` for the deck JSON and rejected the destructure in `BoardingLayout.ts`. Fixed with an explicit `[number, number][]` cast on the enemies map; build green after (tests were already green — the cast is type-level only).
+
+## 42. Round 29 — the walkthrough stack found, ported, and given to the campaign (2026-12-04)
+
+Michael rejected round 28's ship (right deck, wrong everything else)
+and pointed at the real one from memory: finger-steered XRPMan with
+real animations, pinch zoom, a huge hangar — built with Meshy. The
+archaeology landed in the unmerged Nov-9 GPT stack: PR #145 (deck
+map), #146 (peaceful free-roam: touch-the-floor steering, pinch/orbit
+camera, zero enemies, no combat chrome), #147 (the corrected Nov-08
+Meshy Neon Sentinel with a real Running clip, stored as 7
+integrity-checked fragments + a materialize script).
+
+Round 29 ports that stack by hand onto current main + round 28:
+
+- `WarshipDeckMap` + `DeckMapGeometry` ported; minimap click opens
+  the full deck map in every boarding mode; opening it holds the
+  simulation (combat included).
+- `BoardingScene` gains the peaceful mode: `walkthrough` (isolated
+  review, test-slot only, quest.begin skipped, zero quest writes —
+  machine-checked) OR any boarding while VESSEL_EMPTY. Peaceful =
+  Sentinel hero (scaled 1.9304/1.70), hold-and-drag floor steering
+  at 4.2 m/s with the Running clip, Idle on release, two-finger
+  pinch zoom + orbit, DECK MAP / RESET VIEW chrome, no jump, no
+  combat HUD.
+- The campaign door (Michael's requirement — his real save stands
+  in this ship): peaceful campaign keeps quest.begin, story
+  dialogue, terminals and the departure spine. Room entry routes
+  through `enterPeacefulRoom` — the ONLY quest-writing path in
+  peaceful mode: quest.enter (checkpoints) + clear-on-arrival (core
+  via defeatCore), so no fight gates a terminal. Mr Zamn follows
+  with a light companion follow; the bridge shop panel (DEPART /
+  CIVIC) stays reachable; the bridge-secured capture clock simply
+  runs out.
+- Sentinel pipeline ported whole: build-assets fragments,
+  materialize script wired into pretest/prebuild/predev (the GLB is
+  generated, gitignored, sha-verified de914398…), manifest entry.
+- Payload honesty: the swap (+853,800 over the legacy hero) plus
+  round 28's parked fleet measured showBoarding at 13,225,656
+  resident bytes — over the boarding district's 12 MiB budget. Per
+  the district guard's own doctrine the ceiling was raised
+  deliberately, in the open: boarding maxLiveBytes 12,582,912 →
+  13,500,000 in warship-districts.json, and validate-district-routing
+  now judges a district-carrying route against its own district's
+  declared budget (other routes keep the strictest).
+- Validators: validate-warship-walkthrough rewritten for the port
+  (isolated mode writes nothing; campaign writes only via room
+  entry), validate-deck-map + validate-sentinel-nov08 ported and
+  adapted, validate-empty-vessel unchanged. Full suite + build green.
+
+Acceptance is Michael's: export the campaign save from the live
+game, import it on the preview, and spawn standing in the restored
+ship wearing the Sentinel. The isolated `?review=walkthrough` link
+is the quick look. NOT merged — PR #165 carries rounds 28+29;
+production still runs rounds 8–26 (+27 on its own preview) until
+Michael taps the merge.

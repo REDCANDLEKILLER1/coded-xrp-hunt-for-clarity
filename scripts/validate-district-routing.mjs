@@ -211,7 +211,17 @@ assert.ok(unsafeEdges(observed,[...edges,{from:'showBoarding',to:'showCivic'}]).
  */
 const catalog = JSON.parse(readFileSync('public/assets/manifest.json', 'utf8'));
 const RENDERER_ALLOWANCE = 900_000;   // counted separately from asset bytes, as in validate-boarding-architecture
-const residentCeiling = Math.min(...JSON.parse(readFileSync(DISTRICT_REGISTRY, 'utf8')).map(entry => entry.maxLiveBytes));
+const registryEntries = JSON.parse(readFileSync(DISTRICT_REGISTRY, 'utf8'));
+const residentCeiling = Math.min(...registryEntries.map(entry => entry.maxLiveBytes));
+// Round 29 (2026-12-04), a deliberate raise per this guard's own
+// doctrine: the directed Nov-08 Sentinel body swap (3,920,284 for
+// the legacy hero's 3,066,484) plus round 28's parked fleet pushed
+// showBoarding's measured resident total to 13,225,656 — over the
+// boarding district's original 12 MiB budget. The boarding entry in
+// warship-districts.json now declares 13,500,000, and a route that
+// carries a district is judged against THAT district's declared
+// budget; routes carrying no district keep the strictest budget.
+const districtCeilingByModel = new Map(registryEntries.map(entry => [entry.model, entry.maxLiveBytes]));
 assert.ok(Number.isFinite(residentCeiling) && residentCeiling > 0, 'no resident payload ceiling could be resolved from the district registry');
 
 /** Distinct model ids a route requests. Instances and repeat requests are the same file. */
@@ -224,11 +234,12 @@ const residency = observed.map(entry => {
   }
   for(const id of models)assert.ok(Number.isSafeInteger(catalog.models[id].bytes)&&catalog.models[id].bytes>0,`${id} needs a positive encoded byte count`);
   const assetBytes = models.reduce((sum, id) => sum + catalog.models[id].bytes, 0);
-  return { route: entry.route, models, assetBytes, total: assetBytes + RENDERER_ALLOWANCE };
+  const ceiling = Math.max(residentCeiling, ...models.filter(id => districtCeilingByModel.has(id)).map(id => districtCeilingByModel.get(id)));
+  return { route: entry.route, models, assetBytes, total: assetBytes + RENDERER_ALLOWANCE, ceiling };
 });
 
-const over = residency.filter(row => row.total > residentCeiling);
-assert.deepEqual(over.map(row => `${row.route} holds ${row.total} encoded bytes of ${residentCeiling}`), [],
+const over = residency.filter(row => row.total > row.ceiling);
+assert.deepEqual(over.map(row => `${row.route} holds ${row.total} encoded bytes of ${row.ceiling}`), [],
   'every driven route must keep its distinct loaded models plus the renderer allowance inside the resident payload ceiling');
 
 // Growth must be visible: a route that gains a model gains its bytes here, automatically.
