@@ -1513,3 +1513,12 @@ Michael played round 24 and never saw the boss's head — then saw the demo and 
 - **All three speakers**: the boss's head (big in talk scenes, small mid-fight) routes real faces through `drawTalkingFace` with the red ring and halo; the talk-scene panel portraits for RCK (jaw split 0.64) and XRPMan (0.66) draw through the same helper in their own ring colors.
 - Validator: `validate-boss-talk-head.mjs` extended (face manifest + record + file, talk-clock gating on the line's own voice, panel and head both routing through the talking face). Full suite + build green.
 - Note for future voice work: ElevenLabs reported the account past due on 2026-12-02 (TTS refused, reads fine) — new clips wait on Michael settling the invoice; all existing lines are already rendered, so nothing in the game is blocked.
+
+## 38. Round 26 — Gary Fog is Gary Gensler; the face is swapped (2026-12-03, Michael's canon call)
+
+Michael, on the draft-1 sheet: "Wait, that looks like me. Change it a little... We don't want me to be the evil guy... **Gary is Gary Gensler. This is XRP.**" Canon, settled by the owner: Gary Fog IS Gary Gensler — the SEC chair who fogged XRP's lane; the whole Regulatory theme was always him.
+
+- **Draft-2 sheet**: bald, prominent ears, gaunt clean-shaven bureaucrat face, short gray stubble; same black regulator coat, green light-lines, red chest core, shoulder fog vents. Front/side/back full body + two head studies. Michael's verdict: "It definitely looks like that ugly bastard. Perfect."
+- **Swap**: `public/assets/portraits/gary_fog_face.png` now carries draft 2's front portrait (manifest bytes/sha256 re-stamped); the talking head in game wears Gensler, not the draft-1 face. Sheet filed as canon in the vault (`characters/12-gary-fog-gensler-character-sheet.png`, INDEX-stamped 2026-12-03).
+- **The talking loop** (Michael's spec: a dialogue fitted exactly to the loop's length, head turning back and forth while he talks, seamless loop): the line is written — "Let me be clear. Come into compliance. This lane is mine. Every token on it is a security. And I will fog it, end to end, before I let a single one of you fly through." — and the render is staged, but ElevenLabs is STILL past due (401 payment_required, re-checked 2026-12-03): Gary's voice cannot render until Michael settles the invoice. No substitute voice was used. The loop ships the moment the account clears.
+- Next in this lane: character sheets + faces for the Regulatory Behemoth, the Clarity Destroyer, and the Warship's commander, in Gary's approved style.
