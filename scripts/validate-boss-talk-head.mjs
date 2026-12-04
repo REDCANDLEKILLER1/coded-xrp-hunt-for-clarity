@@ -84,6 +84,19 @@ check(sceneBody.includes('this.drawTalkingFace('), 'the talk-scene panel portrai
 const headBody25 = game.slice(game.indexOf('private drawBossTalkHead('), game.indexOf('private drawTalkScene()'));
 check(headBody25.includes('face.isFace') && headBody25.includes('this.drawTalkingFace('), 'the boss head does not route real faces through drawTalkingFace');
 
+// ---- round 27: every Earth boss has a face ------------------------------
+// Michael played and met only ships in circles: his save was past
+// Gary, and the bosses ahead of him had no faces yet. Now every
+// boss he can meet talks from a man's face, the warship included
+// (she speaks through her captain).
+for (const fid of ['regulatory_behemoth_face', 'clarity_destroyer_face', 'regulatory_warship_face']) {
+  check(manifest.portraits?.[fid]?.src === `/assets/portraits/${fid}.png`, `manifest portraits.${fid} missing or wrong src`);
+  check(existsSync(new URL(`../public/assets/portraits/${fid}.png`, import.meta.url)), `public/assets/portraits/${fid}.png is missing`);
+}
+check(registry.includes("face: { category: 'portraits', id: 'regulatory_behemoth_face' }"), 'the Behemoth record carries no face ref');
+check(registry.includes("face: { category: 'portraits', id: 'clarity_destroyer_face' }"), 'the Clarity Destroyer record carries no face ref');
+check(game.includes("getImage('portraits', 'regulatory_warship_face')"), 'the warship never resolves her captain\u2019s face');
+
 // Death retires the head; a fresh run starts clean.
 check(game.includes('this.bossTalk = null;'), 'bossTalk is never cleared — a dead boss could keep talking');
 

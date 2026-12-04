@@ -623,6 +623,7 @@ export const BOSSES: Record<string, BossDef> = scaleCombatants({
     key: 'regulatory_behemoth',
     label: 'REGULATORY BEHEMOTH',
     sprite: { category: 'bosses', id: 'regulatory_behemoth_phase2' },
+    face: { category: 'portraits', id: 'regulatory_behemoth_face' },
     draw: { w: 108, h: 114 },
     hitbox: { w: 85, h: 78 },
     hp: 68,
@@ -649,6 +650,7 @@ export const BOSSES: Record<string, BossDef> = scaleCombatants({
     key: 'clarity_destroyer',
     label: 'CLARITY DESTROYER',
     sprite: { category: 'bosses', id: 'clarity_destroyer_phase3' },
+    face: { category: 'portraits', id: 'clarity_destroyer_face' },
     draw: { w: 114, h: 121 },
     hitbox: { w: 88, h: 84 },
     // Round 19 (Grok's re-play): the Destroyer shipped with NO

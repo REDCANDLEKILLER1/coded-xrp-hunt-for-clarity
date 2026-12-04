@@ -1816,6 +1816,42 @@
       "bytes": 252231,
       "sha256": "dc64ecfcfe0d06f145087e7371d117d8627774b1611600a10e073d3db9c70af1",
       "notes": "Gary Fog FACE \u2014 Gary Gensler, from his approved character sheet draft 2 (2026-12-03, round 26). The talking head wears the man, not his ship."
+    },
+    "regulatory_behemoth_face": {
+      "src": "/assets/portraits/regulatory_behemoth_face.png",
+      "type": "image",
+      "scenes": [
+        "flight",
+        "legacy_space",
+        "legacy_onfoot"
+      ],
+      "bytes": 266827,
+      "sha256": "88b40a0dc582b3d6fed2e9020a3e14ef756537e58d0da6e262328783b4d1a63b",
+      "notes": "Regulatory Behemoth FACE from his character sheet (round 27) \u2014 the talking head wears the man, not his ship."
+    },
+    "clarity_destroyer_face": {
+      "src": "/assets/portraits/clarity_destroyer_face.png",
+      "type": "image",
+      "scenes": [
+        "flight",
+        "legacy_space",
+        "legacy_onfoot"
+      ],
+      "bytes": 262758,
+      "sha256": "1a4e4fa08c9f90c29ef97ad91695e669ad0349610097a6ea3ef4cb39d40f68d0",
+      "notes": "Clarity Destroyer FACE from his character sheet (round 27) \u2014 the talking head wears the man, not his ship."
+    },
+    "regulatory_warship_face": {
+      "src": "/assets/portraits/regulatory_warship_face.png",
+      "type": "image",
+      "scenes": [
+        "flight",
+        "legacy_space",
+        "legacy_onfoot"
+      ],
+      "bytes": 263769,
+      "sha256": "38c1f8b466034e41fb55867bcaac7f8c69b7237d65cc8d8229449487f53c699b",
+      "notes": "Regulatory Warship COMMANDER face from his character sheet (round 27) \u2014 the warship talks through her captain now."
     }
   }
 }

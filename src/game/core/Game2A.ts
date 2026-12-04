@@ -4805,6 +4805,11 @@ export class Game2A {
       return { image: this.assets.getImage(def.face.category, def.face.id), name: def.label, isFace: true, jawSplit: 0.6 };
     }
     if (key === 'regulatory_warship') {
+      // The warship is a ship — but she has a captain, and
+      // since round 27 he has a face (his character sheet).
+      // The ship herself is the fallback until it loads.
+      const captain = this.assets.getImage('portraits', 'regulatory_warship_face');
+      if (captain) return { image: captain, name: 'REGULATORY WARSHIP', isFace: true, jawSplit: 0.6 };
       return { image: this.assets.getImage('bosses', 'regulatory_warship'), name: 'REGULATORY WARSHIP', isFace: false, jawSplit: 0 };
     }
     if (!def) return null;
