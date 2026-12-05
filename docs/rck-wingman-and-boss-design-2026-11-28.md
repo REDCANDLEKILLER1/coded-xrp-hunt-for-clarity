@@ -1661,3 +1661,66 @@ constants are the one-line fix. The claw/blade enemy ships in
 his screenshots are app-side Meshy models the API list does not
 carry; they join when he sends those GLBs. NOT merged — PR #165
 now carries rounds 28+29+30.
+
+## 44. Round 31 — the real capital hangar, found and ported (2026-12-05)
+
+Michael rejected round 30 ("still not the one... old style ships
+crammed in") and named the build from memory: sliding doors, our
+built ship parked inside, the ship warped at first and fixed, and
+XRPMan's shoulder warped and fixed. The full branch list (183 —
+earlier sweeps were filtered samples; that miss is on Muse) holds
+the GPT lane's Nov 10–15 continuation, integrated at
+gpt/warship-capital-hangar-neutral-idle-qa (30f2143): striker-hangar-
+replacement ("symmetric full-detail Striker geometry" — the warp
+fix), all-sliding-doors, door-v2-visible-aperture, meshy-door-frame-
+stage, capital-hangar-preview, and the xrpman-neutral-idle-shoulder-
+repair line whose regression the QA branch runs. Round 31 ports
+that build's walkthrough systems onto PR #165, gated on `peaceful`
+(isolated walkthrough OR the empty campaign vessel), replacing
+round 30's improvised berthing wholesale:
+
+- Capital hangar: CapitalHangarPreview.ts (new) — CAPITAL_HANGAR
+  74 x 92 m at (0,-65), REVIEW_DECK swaps only the hangar. Peaceful
+  rooms render as clean procedural shells (buildEmptyWalkthroughRoom:
+  tiled floor, walls cut at the seven door apertures, perimeter
+  gantries in the hangar); the GLB architecture groups hide in
+  peaceful mode and return with combat content.
+- The ship: xrpl_striker_landed_optimized (8,248,980 B, sha
+  d305c217..., 1,067,330 triangles, meshopt) via 27 build-assets
+  fragments + materialize-striker-glb.mjs (pretest/prebuild/predev).
+  In peaceful mode the fighter hierarchy stays (Pilot_Exit /
+  Canopy_Hinge), its geometry hides, and the Striker berths in its
+  place at the capital hangar's heart (scale 4.5, nose +Z, ~8.56 m).
+  ModelAssets gains the MeshoptDecoder the GLB requires.
+- Sliding doors: two leaves per door slide along the doorway on
+  proximity (updateWalkthroughDoors, 2.5/s), hold open while the
+  actor is in the aperture, and a room crossing waits for openness
+  >= .85 (doorIsPassable). The Meshy blast-door frame
+  (warship_door_frame_v2, 261,156 B) clones into every doorway;
+  wall art now respects the door apertures. Combat HUD keeps the
+  locked-leaf semantics.
+- The shoulder: CharacterNeutralIdle.ts (new) — makeNeutralXRPManIdle
+  builds an Idle clip from the rig's own neutral bind pose, swapped
+  in for the sampled walking-stride Idle in peaceful mode only; the
+  GLB is untouched.
+- Deck map: QA's WarshipDeckMap (mappedRooms/bounds), adapted —
+  the capital geometry follows a new capitalHangar host flag set
+  from peaceful, so the campaign map shows the big hangar too.
+- Retired: round 30's meshy_striker_landed + meshy_cruiser models,
+  manifest entries, parkShip and the hangarShips host shape.
+- Runtime: peaceful loads the Striker in the loadModels array and
+  the door frame behind a catalog gate; a failed catalog read now
+  degrades to no frame instead of failing the scene (the return-
+  travel harness caught the ungated fetch).
+- Validators: validate-striker-hangar ported from QA (real GLB
+  decode through the real loader: 1 mesh, 1,067,330 triangles);
+  validate-empty-vessel rewritten for the capital hangar;
+  walkthrough + sentinel validators re-pinned to the peaceful
+  spelling and the door/neutral-idle systems. Full suite (59
+  validators) + build green; boarding payload stays under the
+  20,750,000 ceiling set in round 30.
+
+Acceptance is Michael's, same save-file bridge: spawn inside the
+74 x 92 capital hangar, Striker berthed at its heart, doors sliding
+as he approaches, Sentinel standing neutral. NOT merged — PR #165
+now carries rounds 28+29+30+31.

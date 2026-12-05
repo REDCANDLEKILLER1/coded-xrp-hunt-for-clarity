@@ -3,6 +3,7 @@ import { ACESFilmicToneMapping, AmbientLight, AnimationMixer, Box3, Color, Direc
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { disposeObject, loadModel, loadModels } from './ModelAssets';
+import { loadAssetCatalog } from '../core/AssetCatalog';
 import { SceneController, type ManagedScene } from './SceneController';
 import { BoardingScene } from './BoardingScene';
 import {CivicScene} from './CivicScene';
@@ -246,18 +247,25 @@ export class MeshRuntime {
       // Round 29: the peaceful ship (isolated walkthrough, or any
       // boarding while the vessel is empty) wears the Nov-08 Meshy
       // Sentinel. The legacy body returns with the combat content.
-      // Round 30: the hangar berths Michael's Meshy ships — the XRPL
-      // Striker Landed and the cruiser — in place of the small fleet.
-      const [hero,crew,fighter,deck,striker,cruiser] = await loadModels([walkthrough||VESSEL_EMPTY ? 'xrpman_sentinel_nov08' : 'xrpman','mr_zamn',playerFighter,'boarding_deck','meshy_striker_landed','meshy_cruiser'], signal);
+      // Round 31: the peaceful ship also berths the GPT lane's
+      // optimized Meshy Striker in the capital hangar and frames
+      // her doors with the Meshy blast-door frame.
+      const peaceful = walkthrough||VESSEL_EMPTY;
+      const [hero,crew,fighter,deck,striker] = await loadModels([peaceful ? 'xrpman_sentinel_nov08' : 'xrpman','mr_zamn',playerFighter,'boarding_deck',...(peaceful?['xrpl_striker_landed_optimized']:[])], signal);
+      // Stage-only gate: use the approved Meshy frame only after its
+      // immutable GLB has been added to the manifest and the exact
+      // binary is present in the repo.
+      const catalog=peaceful?await loadAssetCatalog().catch(()=>undefined):undefined;
+      const doorFrame=peaceful&&catalog?.models?.['warship_door_frame_v2']?await loadModel('warship_door_frame_v2',signal):undefined;
       let scene:BoardingScene|undefined;
       try {
-        scene=new BoardingScene({ renderer: this.renderer, environment: this.environment.texture, root: this.root, hud: this.hud, quest, hero, crew, fighter, deck, hangarShips: { striker, cruiser }, walkthrough, entryRoom, onDeparture: () => void this.showSpace(save),onCivic:()=>void this.showDistrictConnector(save,'civic') });
+        scene=new BoardingScene({ renderer: this.renderer, environment: this.environment.texture, root: this.root, hud: this.hud, quest, hero, crew, fighter, deck, striker, doorFrame, walkthrough, entryRoom, onDeparture: () => void this.showSpace(save),onCivic:()=>void this.showDistrictConnector(save,'civic') });
         if(signal.aborted)throw new DOMException('Scene load cancelled','AbortError');
         if(save.snapshot.revision!==before.revision)throw new Error('The saved route changed while the bridge was loading');
         if(!walkthrough&&!quest.begin(before.fighterShipKey).ok)throw new Error('The boarding checkpoint could not be saved');
         return scene;
       }
-      catch (error) { if(scene)scene.dispose();else{disposeObject(hero.scene);disposeObject(crew.scene);disposeObject(fighter.scene);disposeObject(deck.scene);disposeObject(striker.scene);disposeObject(cruiser.scene);}throw error; }
+      catch (error) { if(scene)scene.dispose();else{disposeObject(hero.scene);disposeObject(crew.scene);disposeObject(fighter.scene);disposeObject(deck.scene);if(striker)disposeObject(striker.scene);if(doorFrame)disposeObject(doorFrame.scene);}throw error; }
     });
     if (loaded) this.hud.hidden = true;
     else if (this.controller.lastError) {

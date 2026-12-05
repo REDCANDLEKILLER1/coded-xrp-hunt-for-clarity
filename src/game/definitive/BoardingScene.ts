@@ -1,4 +1,4 @@
-import { AmbientLight, AnimationMixer, Box3, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Plane, PlaneGeometry, PointLight, Raycaster, Scene, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3, WebGLRenderer } from 'three';
+import { AmbientLight, AnimationMixer, Box3, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Plane, PlaneGeometry, PointLight, Raycaster, RepeatWrapping, Scene, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3, WebGLRenderer } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { sfx } from '../audio/Sfx';
 import { BoardingQuest, type BoardingRoom, type BoardingStep } from './BoardingQuest';
@@ -10,10 +10,12 @@ import { boardingObstacleBlocksMove, boardingEnemyDamage, boardingEnemyHealth, b
 import { PARKED_HEIGHT } from './LandingPlan';
 import {bindFocusPolicy} from './FocusPolicy';
 import {WarshipDeckMap} from './WarshipDeckMap';
+import { CAPITAL_HANGAR, REVIEW_DECK, reviewDeckRoom, reviewRoomAt } from './CapitalHangarPreview';
+import { makeNeutralXRPManIdle } from './CharacterNeutralIdle';
 
 interface Enemy { mesh: Group; tell: Mesh; barrier?: Mesh; supportBarrier?: Mesh; supportShield:boolean; room: BoardingRoom; hp: number; maxHp:number; clock: number; charge: number; target: Vector3; base: Vector3; tactic: number; kind: BoardingEnemyKind }
 interface Bolt { mesh: Mesh; velocity: Vector3; life: number; owner: 'hero' | 'crew' | 'enemy'; damage: number }
-interface SceneHost { renderer: WebGLRenderer; environment: Texture; root: HTMLElement; hud: HTMLElement; quest: BoardingQuest; hero: GLTF; crew: GLTF; fighter: GLTF; deck:GLTF; hangarShips?: { striker: GLTF; cruiser: GLTF }; walkthrough?:boolean; entryRoom?:BoardingRoom; onDeparture: () => void; onCivic:()=>void }
+interface SceneHost { renderer: WebGLRenderer; environment: Texture; root: HTMLElement; hud: HTMLElement; quest: BoardingQuest; hero: GLTF; crew: GLTF; fighter: GLTF; deck:GLTF; striker?:GLTF; doorFrame?:GLTF; walkthrough?:boolean; entryRoom?:BoardingRoom; onDeparture: () => void; onCivic:()=>void }
 
 /** Continuous deck prototype: real skinned actor, measured rooms and finite combat. */
 export class BoardingScene implements ManagedScene {
@@ -60,7 +62,8 @@ export class BoardingScene implements ManagedScene {
   private readonly roomLights = new Map<BoardingRoom, Mesh[]>();
   private factionRevision = -1;
   private readonly terminals = new Map<BoardingRoom, Mesh>();
-  private readonly doorPanels: { door: typeof DECK_DOORS[number]; mesh: Mesh }[] = [];
+  private readonly doorPanels: { door: typeof DECK_DOORS[number]; mesh: Mesh; other: Mesh; indicator: Mesh; openness: number }[] = [];
+  private walkthroughFloorMaterial: MeshStandardMaterial|null=null;
   private readonly enemies: Enemy[] = [];
   private readonly bolts: Bolt[] = [];
   private readonly obstacles: {x:number;z:number;w:number;d:number;cover?:boolean}[]=[];
@@ -124,6 +127,12 @@ export class BoardingScene implements ManagedScene {
       // The Nov-08 Meshy Sentinel stands 1.70m native; CODED
       // frames its actors at ~1.93m (PR #147's measured scale).
       this.hero.scale.setScalar(1.9304/1.70);
+      // Round 31 (GPT lane's neutral-idle repair): the Nov-08
+      // "Idle" was sampled from a walking stride and holds an
+      // asymmetric shoulder swing. Swap in the rig's own neutral
+      // bind pose as Idle — in memory only; the GLB is untouched.
+      const neutral=makeNeutralXRPManIdle(this.hero);
+      host.hero.animations=[...host.hero.animations.filter(clip=>clip.name!=='Idle'),neutral];
     }
     this.crew=host.crew.scene;this.crewMixer=new AnimationMixer(this.crew);
     this.playCrew('Idle');
@@ -132,48 +141,42 @@ export class BoardingScene implements ManagedScene {
     this.crew.traverse(object=>{if(object instanceof Mesh)for(const material of Array.isArray(object.material)?object.material:[object.material])if(material.name==='TruFi blue')material.toneMapped=false;});
     this.room = host.entryRoom ?? host.quest.checkpoint;
     this.walkthroughVisited.add(this.room);
-    this.deckMap=new WarshipDeckMap({root:host.root,quest:host.quest,position:()=>({x:this.hero.position.x,z:this.hero.position.z}),current:()=>this.room,walkthrough:this.walkthrough});
-    const start=deckRoom(this.room);
+    this.deckMap=new WarshipDeckMap({root:host.root,quest:host.quest,position:()=>({x:this.hero.position.x,z:this.hero.position.z}),current:()=>this.room,walkthrough:this.walkthrough,capitalHangar:this.peaceful});
+    const start=this.peaceful?reviewDeckRoom(this.room):deckRoom(this.room);
     this.hero.position.set(start.x,0,start.z-(this.room==='hangar'?5:this.room==='bridge'?start.depth*.5-.55:start.depth*.3));
     const fighter=host.fighter.scene;
-    fighter.position.set(DECK_LAYOUT.landing.center[0],PARKED_HEIGHT,DECK_LAYOUT.landing.center[1]);
+    const fighterZ=this.peaceful?CAPITAL_HANGAR.z:DECK_LAYOUT.landing.center[1];
+    fighter.position.set(DECK_LAYOUT.landing.center[0],PARKED_HEIGHT,fighterZ);
     const canopy=fighter.getObjectByName('Canopy_Hinge');if(canopy)canopy.rotation.x=-1.15;
     fighter.updateMatrixWorld(true);this.scene.add(fighter);
+    if(this.peaceful&&host.striker){
+      // Round 31 (GPT lane's Striker hangar): keep the fighter
+      // hierarchy for Pilot_Exit and Canopy_Hinge, hide only its
+      // geometry, and berth the real Meshy Striker in its place at
+      // the capital hangar's heart. Combat boarding (a populated
+      // vessel) keeps the original fighter model.
+      fighter.traverse(node=>{if(node instanceof Mesh)node.visible=false;});
+      const visual=host.striker.scene;
+      visual.name='XRPL_Striker_Landed_Optimized';
+      visual.scale.setScalar(4.5); // 1.90 m Meshy long-axis span -> ~8.56 m landed craft
+      visual.rotation.y=Math.PI/2; // Meshy nose -X -> deck +Z: same heading as boarding approach
+      const sourceFoot=new Box3().setFromObject(visual).min.y;
+      visual.position.set(0,-PARKED_HEIGHT-sourceFoot+.015,0);
+      fighter.add(visual);
+    }
     if(this.room==='hangar'){
       const exit=fighter.getObjectByName('Pilot_Exit');if(exit)exit.getWorldPosition(this.hero.position);
       this.hero.position.y=0;
     }
     fighter.traverse(o=>{if(o instanceof Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.name.startsWith('Liquidity'))m.toneMapped=false;});
-    this.obstacles.push({x:0,z:-28,w:1.85,d:8.8},{x:0,z:-30.4,w:7.1,d:2.8});
-    // Round 30: the Meshy ships berth in the hangar — the XRPL
-    // Striker Landed to port, the cruiser to starboard. Each hull is
-    // measured from its real bounds, scaled to fit its berth with its
-    // long axis along the bay, floored, and fenced with an obstacle
-    // from the same measurement. Scenery only: no crews, no guns.
-    const parkShip = (ship: Object3D, cx: number, cz: number, targetLength: number, maxWidth: number, yaw: number): void => {
-      const raw = new Box3().setFromObject(ship);
-      const size = raw.getSize(new Vector3());
-      const longIsX = size.x >= size.z;
-      const long = Math.max(size.x, size.z), minor = Math.min(size.x, size.z);
-      ship.scale.setScalar(Math.min(targetLength / long, maxWidth / minor));
-      ship.rotation.y = (longIsX ? Math.PI / 2 : 0) + yaw;
-      ship.position.set(cx, 0, cz);
-      ship.updateMatrixWorld(true);
-      ship.position.y = -new Box3().setFromObject(ship).min.y + 0.02;
-      ship.updateMatrixWorld(true);
-      this.scene.add(ship);
-      ship.traverse(o=>{if(o instanceof Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.name.startsWith('Liquidity'))m.toneMapped=false;});
-      const fit = new Box3().setFromObject(ship);
-      const fitSize = fit.getSize(new Vector3()), fitCenter = fit.getCenter(new Vector3());
-      this.obstacles.push({ x: fitCenter.x, z: fitCenter.z, w: fitSize.x + 0.3, d: fitSize.z + 0.3 });
-    };
-    if (host.hangarShips) {
-      parkShip(host.hangarShips.striker.scene, -5.75, -25.5, 8.2, 5.2, -0.12);
-      parkShip(host.hangarShips.cruiser.scene, 5.8, -29.5, 9.0, 4.2, 0.1);
-    }
+    this.obstacles.push({x:0,z:fighterZ,w:1.85,d:8.8},{x:0,z:fighterZ-2.4,w:7.1,d:2.8});
     this.scene.background=new Color(0x040911); this.scene.environment=host.environment; this.scene.environmentIntensity=.35;
     this.scene.add(this.hero,new AmbientLight(0xaec4db,.4));
-    const liquidityLight=new PointLight(0x00ff00,7,7,2);liquidityLight.position.set(0,1.2,.25);this.hero.add(liquidityLight);
+    const liquidityLight=new PointLight(0x00ff00,this.peaceful?3.1:7,7,2);liquidityLight.position.set(0,1.2,.25);this.hero.add(liquidityLight);
+    if(this.peaceful){
+      const faceFill=new PointLight(0xcfe8dc,.7,2.8,2);
+      faceFill.position.set(0,1.85,.9);this.hero.add(faceFill);
+    }
     this.heroShield.scale.set(.78,1.1,.78);this.heroShield.visible=false;this.scene.add(this.heroShield);
     this.exitField.position.set(0,.025,DECK_LAYOUT.core.exitFieldZ);this.exitField.scale.set(9,.025,.45);this.scene.add(this.exitField);
     const key=this.keyLight;key.castShadow=true;key.shadow.mapSize.set(1024,1024);
@@ -187,7 +190,7 @@ export class BoardingScene implements ManagedScene {
     });
     this.buildDeck(); this.buildUI(); this.bindInput();
     if(!this.walkthrough)this.spawnRoom(this.room);
-    else{this.crew.visible=false;this.crewMarker.visible=false;for(const panel of this.doorPanels)panel.mesh.visible=false;}
+    else{this.crew.visible=false;this.crewMarker.visible=false;}
     if(this.peaceful&&!this.walkthrough)this.enterPeacefulRoom(this.room);
     this.scene.traverse(object=>{if(object instanceof Mesh&&!(object.material instanceof MeshBasicMaterial)){object.castShadow=true;object.receiveShadow=true;}});
     // Flat plates and trim receive contact shadows; only the pressure walls need
@@ -211,8 +214,25 @@ export class BoardingScene implements ManagedScene {
     };
     const wallTexture=new TextureLoader().load(backgrounds[room.id]);wallTexture.colorSpace=SRGBColorSpace;
     const wallMaterial=new MeshBasicMaterial({map:wallTexture,color:0xff8c86,side:DoubleSide,toneMapped:false});this.wallMaterials.push(wallMaterial);
-    const panel=new Mesh(new PlaneGeometry(Math.min(12,room.width*.8),2.7),wallMaterial);
-    panel.position.set(room.x,1.62,room.z+room.depth/2-.08);panel.rotation.y=Math.PI;parent.add(panel);
+    // Wall graphics respect the same clear apertures as the deck
+    // architecture — a full texture plane formerly masked the real
+    // moving doors (most visibly in Arrival Bay).
+    const artWidth=Math.min(12,room.width*.8), rearZ=room.z+room.depth/2-.08;
+    const rearDoor=DECK_DOORS.find(d=>d.axis==='z'&&Math.abs(d.z-(room.z+room.depth/2))<.15);
+    const drawWallArt=(minX:number,maxX:number):void=>{
+      if(maxX-minX<.05)return;
+      const geometry=new PlaneGeometry(maxX-minX,2.7);
+      const uv=geometry.getAttribute('uv');
+      for(let i=0;i<uv.count;i++)uv.setX(i,(minX-room.x+artWidth/2)/(artWidth)+uv.getX(i)*(maxX-minX)/artWidth);
+      const panel=new Mesh(geometry,wallMaterial);
+      panel.position.set((minX+maxX)/2,1.62,rearZ);panel.rotation.y=Math.PI;parent.add(panel);
+    };
+    const minX=room.x-artWidth/2,maxX=room.x+artWidth/2;
+    if(rearDoor){
+      drawWallArt(minX,Math.max(minX,rearDoor.x-rearDoor.width/2-.18));
+      drawWallArt(Math.min(maxX,rearDoor.x+rearDoor.width/2+.18),maxX);
+    }else drawWallArt(minX,maxX);
+    if(this.peaceful)return; // No old floor decals/graphics in the empty-vessel review.
     const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;const ctx=canvas.getContext('2d');if(!ctx)return;
     ctx.fillStyle='#07111c';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#ffffff';ctx.lineWidth=18;ctx.strokeRect(12,12,488,232);
     ctx.strokeStyle='#ffffff';ctx.lineWidth=5;for(let x=-80;x<560;x+=64){ctx.beginPath();ctx.moveTo(x,232);ctx.lineTo(x+46,24);ctx.stroke();}
@@ -271,7 +291,91 @@ export class BoardingScene implements ManagedScene {
   private addCover(parent:Object3D,x:number,z:number,w:number,d:number):void {
     this.part(parent,[x,.36,z],[w,.72,d]);this.part(parent,[x,.74,z],[w*.9,.05,d*.86],this.blue);
     this.obstacles.push({x,z,w,d,cover:true});
-  }  private buildDeck():void {
+  }
+  /** One repeating, seamless texture for all eight floors: no decals, text or glowing lane art. */
+  private getWalkthroughFloorMaterial():MeshStandardMaterial{
+    if(this.walkthroughFloorMaterial)return this.walkthroughFloorMaterial;
+    const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
+    const ctx=canvas.getContext('2d');
+    if(ctx){
+      ctx.fillStyle='#141d25';ctx.fillRect(0,0,256,256);
+      for(let row=0;row<2;row++)for(let column=0;column<2;column++){
+        const x=column*128,y=row*128;
+        ctx.fillStyle=(row+column)%2?'#27343e':'#2b3944';
+        ctx.fillRect(x+3,y+3,122,122);
+        ctx.fillStyle='#35454f';ctx.fillRect(x+8,y+8,112,2);
+        ctx.fillStyle='#1b252d';ctx.fillRect(x+8,y+118,112,2);
+        ctx.fillStyle='#202c35';ctx.fillRect(x+8,y+11,2,106);
+        ctx.fillStyle='#394a53';ctx.fillRect(x+118,y+11,2,106);
+        ctx.fillStyle='#53616a';
+        for(const dx of [13,113])for(const dy of [14,112]){
+          ctx.beginPath();ctx.arc(x+dx,y+dy,2.1,0,Math.PI*2);ctx.fill();
+        }
+        // Subtle brushed steel grain, no painted symbols or logos.
+        ctx.strokeStyle='rgba(174,195,206,.055)';ctx.lineWidth=1;
+        for(let v=22;v<111;v+=13){ctx.beginPath();ctx.moveTo(x+16,y+v);ctx.lineTo(x+112,y+v);ctx.stroke();}
+      }
+    }
+    const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;
+    texture.wrapS=RepeatWrapping;texture.wrapT=RepeatWrapping;
+    texture.anisotropy=4;
+    this.walkthroughFloorMaterial=new MeshStandardMaterial({map:texture,color:0xaab8c4,roughness:.77,metalness:.35});
+    return this.walkthroughFloorMaterial;
+  }
+  /** Empty preview shell: preserve the room footprint and all seven door apertures,
+   * but omit both runtime furnishings and Blender-baked decorative modules. */
+  private buildEmptyWalkthroughRoom(room:typeof DECK[number]):void {
+    const group=new Group();group.name='Empty_Deck_'+room.id;this.scene.add(group);
+    this.roomGroups.set(room.id,group);
+    const {x,z,width:w,depth:d}=room;
+    // Permanent architectural surfaces only; no consoles, cover, machinery or collision props.
+    this.part(group,[x,-.13,z],[w,.25,d],this.metal);
+    const floorGeometry=new PlaneGeometry(w,d);
+    floorGeometry.rotateX(-Math.PI/2);
+    const uv=floorGeometry.getAttribute('uv');
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/3,uv.getY(i)*d/3);
+    const tileFloor=new Mesh(floorGeometry,this.getWalkthroughFloorMaterial());
+    tileFloor.name='Walkthrough_Ceramic_Tile_Floor';
+    tileFloor.position.set(x,.012,z);tileFloor.receiveShadow=true;
+    group.add(tileFloor);
+    const height=room.id==='hangar'?2.8:1.25,thickness=.24;
+    const wall=(axis:'x'|'z',fixed:number,lo:number,hi:number):void=>{
+      const cut=DECK_DOORS.filter(door=>door.axis===axis&&
+        Math.abs((axis==='x'?door.x:door.z)-fixed)<.22&&
+        (door.a===room.id||door.b===room.id))
+        .map(door=>[Math.max(lo,(axis==='x'?door.z:door.x)-door.width/2-.10),
+                    Math.min(hi,(axis==='x'?door.z:door.x)+door.width/2+.10)] as [number,number])
+        .filter(([a,b])=>b>a)
+        .sort((a,b)=>a[0]-b[0]);
+      let cursor=lo;
+      const segment=(a:number,b:number):void=>{
+        if(b-a<.12)return;
+        const mid=(a+b)/2,length=b-a;
+        if(axis==='x')this.part(group,[fixed,height/2,mid],[thickness,height,length],this.metal);
+        else this.part(group,[mid,height/2,fixed],[length,height,thickness],this.metal);
+      };
+      for(const [a,b] of cut){segment(cursor,a);cursor=Math.max(cursor,b);}
+      segment(cursor,hi);
+    };
+    wall('x',x-w/2,z-d/2,z+d/2);wall('x',x+w/2,z-d/2,z+d/2);
+    wall('z',z-d/2,x-w/2,x+w/2);wall('z',z+d/2,x-w/2,x+w/2);
+    // Long, low-cost perimeter gantries convey the scale of a capital carrier.
+    // No duplicate ships, console furniture, or bright painted floor decals.
+    if(room.id==='hangar'){
+      const gantryLight=new MeshBasicMaterial({color:0x376d69,toneMapped:false});
+      for(const side of [-1,1])for(const zOffset of [-36,-18,0,18,36]){
+        const pillarX=x+side*(w/2-.65),pillarZ=z+zOffset;
+        this.part(group,[pillarX,2.05,pillarZ],[.9,4.1,1.3],this.trim);
+        this.part(group,[pillarX-side*.52,3.6,pillarZ],[.08,.22,1.05],gantryLight);
+      }
+    }
+    // Wall art remains; floor decals and bright lane stripes are deliberately omitted.
+    this.buildRoomArt(group,room);
+    const alarm=new PointLight(0xff2418,3,Math.max(w,d)*1.1,2);
+    alarm.position.set(x,2.7,z);group.add(alarm);this.factionLights.push(alarm);
+    this.roomLights.set(room.id,[]);
+  }
+  private buildDeck():void {
     this.scene.add(this.host.deck.scene);
     const replacedLights = new Set<MeshStandardMaterial>();
     const cover:Partial<Record<BoardingRoom,readonly [number,number,number,number][]>>={
@@ -282,6 +386,16 @@ export class BoardingScene implements ManagedScene {
     for(const room of DECK){
       const group=this.host.deck.scene.getObjectByName('Deck_'+room.id) as Group;
       if(!group)throw new Error('Missing architecture room: '+room.id);
+      if(this.peaceful){
+        // The imported GLB batches Blender props with structural
+        // plates by material: hiding individual baked consoles is
+        // impossible without corrupting its geometry. Keep the
+        // original scene graph as rollback, but render a clean
+        // room shell instead — the capital hangar for the hangar.
+        group.visible=false;
+        this.buildEmptyWalkthroughRoom(room.id==='hangar'?CAPITAL_HANGAR:room);
+        continue;
+      }
       this.roomGroups.set(room.id,group);
       const serviceLights:Mesh[]=[];
       group.traverse(object=>{if(object instanceof Mesh&&object.material instanceof MeshStandardMaterial&&object.material.name==='Deck warm working light'){replacedLights.add(object.material);object.material=this.red;serviceLights.push(object);}});
@@ -313,14 +427,38 @@ export class BoardingScene implements ManagedScene {
     }
     for(const material of replacedLights)material.dispose();
     this.refreshFactionLighting();
-    const frames=new InstancedMesh(this.box,this.trim,DECK_DOORS.length*3);const matrix=new Matrix4();let frameIndex=0;this.scene.add(frames);
+    const frames=new InstancedMesh(this.box,this.trim,DECK_DOORS.length*3);const matrix=new Matrix4();let frameIndex=0;
+    if(!this.peaceful||!this.host.doorFrame)this.scene.add(frames);
     for(const door of DECK_DOORS){
       const frame=new Group();this.scene.add(frame);
+      if(this.peaceful&&this.host.doorFrame){
+        // All seven placements reuse the one optimized, embedded-texture GLB geometry.
+        // The asset is an OPEN frame. Moving door leaves remain separate runtime meshes.
+        const visual=this.host.doorFrame.scene.clone(true);
+        visual.name='Regulatory_Blast_Door_Frame_V2';
+        visual.scale.set(7.2,5,.8); // Meshy native extents 1 x .6554 x .5133; clear opening ~3.6m.
+        visual.position.set(door.x,1.65,door.z);
+        visual.rotation.y=door.axis==='x'?Math.PI/2:0;
+        frame.add(visual);
+      }
       for(const sign of [-1,1]){matrix.makeScale(.35,3.4,.35);matrix.setPosition(door.x+(door.axis==='z'?sign*2:0),1.7,door.z+(door.axis==='x'?sign*2:0));frames.setMatrixAt(frameIndex++,matrix);}
       matrix.makeScale(door.axis==='z'?4.4:.4,.25,door.axis==='x'?4.4:.4);matrix.setPosition(door.x,3.3,door.z);frames.setMatrixAt(frameIndex++,matrix);
-      const panel=this.part(frame,[door.x,1.45,door.z],[door.axis==='z'?door.width:.16,2.9,door.axis==='x'?door.width:.16],this.metal);
-      const indicator=new Mesh(this.box,this.red);indicator.scale.set(door.axis==='z'?.82:1.2,.025,door.axis==='x'?.82:1.2);indicator.position.y=.4;panel.add(indicator);
-      this.doorPanels.push({door,mesh:panel});
+      // Both leaves share the canonical doorway. Slide along its width, never through a wall.
+      const halfWidth=door.width/2;
+      const leafSize:[number,number,number]=door.axis==='z'?[halfWidth,2.9,.16]:[.16,2.9,halfWidth];
+      const panel=this.part(frame,[door.x-(door.axis==='z'?door.width/4:0),1.45,door.z-(door.axis==='x'?door.width/4:0)],leafSize,this.metal);
+      const other=this.part(frame,[door.x+(door.axis==='z'?door.width/4:0),1.45,door.z+(door.axis==='x'?door.width/4:0)],leafSize,this.metal);
+      const indicator=this.part(frame,[door.x,3.43,door.z],[door.axis==='z'?1.1:.2,.12,door.axis==='x'?1.1:.2],this.red);
+      // Add inexpensive hard-surface detailing to each moving leaf; it travels with its parent.
+      for(const leaf of [panel,other]){
+        const verticalTrim=this.part(leaf,[0,0,door.axis==='z'?.55:0],[door.axis==='z'?.08:.5,.74,door.axis==='x'?.08:.5],this.trim);
+        verticalTrim.position.set(0,0,0.55);
+        this.part(leaf,[0,.30,door.axis==='z'?.55:0],[door.axis==='z'?.70:.12,.055,door.axis==='x'?.70:.12],this.green);
+        this.part(leaf,[0,-.40,door.axis==='z'?.55:0],[door.axis==='z'?.75:.12,.05,door.axis==='x'?.75:.12],this.bossMetal);
+      }
+      // Door sill and overhead status remain stationary while the leaves retract.
+      this.part(frame,[door.x,.04,door.z],[door.axis==='z'?door.width+.6:.35,.08,door.axis==='x'?door.width+.6:.35],this.trim);
+      this.doorPanels.push({door,mesh:panel,other,indicator,openness:0});
     }
   }
   private refreshFactionLighting():void {
@@ -509,8 +647,35 @@ export class BoardingScene implements ManagedScene {
   }
   /** The peaceful ship never spawns, targets, damages, or fights.
    * In the isolated walkthrough it never writes the quest either. */
+  private doorAccessAllowed(door: typeof DECK_DOORS[number]):boolean {
+    return this.peaceful || !this.host.quest.lockReason(door.a) && !this.host.quest.lockReason(door.b);
+  }
+  private updateWalkthroughDoors(dt:number):void {
+    for(const entry of this.doorPanels){
+      const {door,mesh,other,indicator}=entry;
+      const lateral=Math.abs(door.axis==='z'?this.hero.position.x-door.x:this.hero.position.z-door.z);
+      const normal=Math.abs(door.axis==='z'?this.hero.position.z-door.z:this.hero.position.x-door.x);
+      // Keep doors open while the actor is in the aperture so they cannot close on XRPMan.
+      const sensed=lateral<door.width/2+.45 && normal<2.8;
+      const target=this.doorAccessAllowed(door)&&sensed?1:0;
+      entry.openness+=Math.sign(target-entry.openness)*Math.min(Math.abs(target-entry.openness),dt*2.5);
+      const shift=door.width/2*entry.openness;
+      const lower=-door.width/4-shift,upper=door.width/4+shift;
+      if(door.axis==='z'){mesh.position.x=door.x+lower;other.position.x=door.x+upper;}
+      else{mesh.position.z=door.z+lower;other.position.z=door.z+upper;}
+      mesh.visible=true;other.visible=true;
+      indicator.material=this.doorAccessAllowed(door)?(entry.openness>.85?this.green:this.red):this.red;
+    }
+  }
+  private doorIsPassable(from:BoardingRoom,to:BoardingRoom):boolean {
+    if(from===to)return true;
+    return this.doorPanels.some(entry=>
+      ((entry.door.a===from&&entry.door.b===to)||(entry.door.a===to&&entry.door.b===from))
+      &&entry.openness>=.85&&this.doorAccessAllowed(entry.door));
+  }
   private updateWalkthrough(dt:number):void{
     if(this.deckMap.isOpen){this.paintWalkthroughHUD();this.deckMap.render();return;}
+    this.updateWalkthroughDoors(dt);
     if(!this.walkthrough){
       this.dialog.update(dt);
       this.dialoguePanel.hidden=!this.dialog.active;this.dialogueSpeaker.textContent=this.dialog.speaker;
@@ -534,8 +699,8 @@ export class BoardingScene implements ManagedScene {
       const distance=Math.min(dt*4.2,this.walkthroughTarget?this.hero.position.distanceTo(this.walkthroughTarget):Infinity);
       for(const axis of ['x','z'] as const){
         const next=this.hero.position.clone();next[axis]+=direction[axis]*distance;
-        const room=roomAt(next.x,next.z);
-        if(!room||!insideWallMargin(room,next.x,next.z)||!canCross(this.room,room.id,next.x,next.z))continue;
+        const room=reviewRoomAt(next.x,next.z);
+        if(!room||!insideWallMargin(room,next.x,next.z)||!canCross(this.room,room.id,next.x,next.z)||!this.doorIsPassable(this.room,room.id))continue;
         if(boardingObstacleBlocksMove(this.obstacles,this.hero.position,next))continue;
         this.hero.position.copy(next);
         if(room.id!==this.room){this.room=room.id;this.walkthroughVisited.add(room.id);if(!this.walkthrough)this.enterPeacefulRoom(room.id);}
@@ -557,17 +722,22 @@ export class BoardingScene implements ManagedScene {
     this.statsClock+=dt;if(this.statsClock>.08){this.paintWalkthroughHUD();this.statsClock=0;}
   }
   private paintWalkthroughHUD():void{
-    this.health.textContent=deckRoom(this.room).title+'   ·   FREE ROAM / NO COMBAT';
+    this.health.textContent=reviewDeckRoom(this.room).title+'   ·   FREE ROAM / NO COMBAT';
     this.hint.textContent=this.messageClock>0?this.message:'HOLD + DRAG TO RUN  ·  TWO FINGERS TO ZOOM / ROTATE  ·  MAP TO INSPECT';
-    for(const {mesh} of this.doorPanels)mesh.visible=false;
-    for(const [id,group] of this.roomGroups)group.visible=Math.hypot(deckRoom(id).x-this.hero.position.x,deckRoom(id).z-this.hero.position.z)<35;
+    for(const [id,group] of this.roomGroups)group.visible=id==='hangar'||Math.hypot(reviewDeckRoom(id).x-this.hero.position.x,reviewDeckRoom(id).z-this.hero.position.z)<35;
     const ctx=this.map.getContext('2d');if(!ctx)return;
     ctx.clearRect(0,0,130,170);ctx.fillStyle='#07101bd9';ctx.fillRect(0,0,130,170);
-    for(const room of DECK){
+    // Fixed 130x170 thumbnail fits the enlarged capital hangar and all other rooms.
+    const all=REVIEW_DECK,minX=Math.min(...all.map(r=>r.x-r.width/2)),maxX=Math.max(...all.map(r=>r.x+r.width/2));
+    const minZ=Math.min(...all.map(r=>r.z-r.depth/2)),maxZ=Math.max(...all.map(r=>r.z+r.depth/2));
+    const scale=Math.min(114/(maxX-minX),154/(maxZ-minZ));
+    const mx=(x:number)=>65+(x-(minX+maxX)/2)*scale;
+    const my=(z:number)=>85-(z-(minZ+maxZ)/2)*scale;
+    for(const room of all){
       ctx.fillStyle=room.id===this.room?'#00b828':this.walkthroughVisited.has(room.id)?'#20594d':'#263849';
-      ctx.fillRect(65+(room.x-room.width/2)*2.2,159-(room.z+room.depth/2+37)*1.8,room.width*2.2-1,room.depth*1.8-1);
+      ctx.fillRect(mx(room.x-room.width/2),my(room.z+room.depth/2),room.width*scale-1,room.depth*scale-1);
     }
-    ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(65+this.hero.position.x*2.2,159-(this.hero.position.z+37)*1.8,3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(mx(this.hero.position.x),my(this.hero.position.z),3,0,Math.PI*2);ctx.fill();
   }
   private mouseAim(event:PointerEvent):void {
     const bounds=this.host.renderer.domElement.getBoundingClientRect();
@@ -924,7 +1094,7 @@ export class BoardingScene implements ManagedScene {
     const q=this.host.quest,weapon=boardingWeapon(q.save.snapshot.heroUpgrades.boarding_weapon),core=this.enemies.find(e=>e.kind==='core'&&e.hp>0),elite=this.enemies.find(e=>e.room===this.room&&['warden','captain'].includes(e.kind)&&e.hp>0);
     this.health.textContent=deckRoom(this.room).title+'   VITALS '+Math.ceil(this.life)+'   '+weapon.label+(q.save.snapshot.heroUpgrades.ledger_shield?'   SHIELD '+Math.ceil(this.shield)+(this.shieldOn?' · ACTIVE':''):'')+(this.paused?'   PAUSED':'')+(this.captureClock>0?'   CAPTURE':'')+(this.room==='core'&&core?'   CORE '+Math.ceil(core.hp)+' · '+(this.coreExposed()?'EXPOSED':'SHIELDED'):elite?'   '+(elite.kind==='captain'?'BRIDGE CAPTAIN':'WARDEN')+' '+Math.ceil(elite.hp)+'/'+elite.maxHp:'');
     this.hint.textContent=this.messageClock>0?this.message:q.objective;
-    for(const {door,mesh} of this.doorPanels)mesh.visible=!!q.lockReason(door.b);
+    for(const {door,mesh,other,indicator} of this.doorPanels){const locked=!!q.lockReason(door.b);mesh.visible=locked;other.visible=locked;indicator.material=locked?this.red:this.green;}
     for(const [id,group] of this.roomGroups)group.visible=Math.hypot(deckRoom(id).x-this.hero.position.x,deckRoom(id).z-this.hero.position.z)<35;
     const ctx=this.map.getContext('2d');if(!ctx)return;ctx.clearRect(0,0,130,170);ctx.fillStyle='#07101bd9';ctx.fillRect(0,0,130,170);
     for(const room of DECK){ctx.fillStyle=room.id===this.room?'#00a822':q.lockReason(room.id)?'#70241f':'#243a4c';ctx.fillRect(65+(room.x-room.width/2)*2.2,159-(room.z+room.depth/2+37)*1.8,room.width*2.2-1,room.depth*1.8-1);}

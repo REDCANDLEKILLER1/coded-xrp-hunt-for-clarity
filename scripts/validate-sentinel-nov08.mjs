@@ -32,7 +32,8 @@ assert.ok(doc.images.every(image=>Number.isInteger(image.bufferView)&&!image.uri
 assert.ok(doc.buffers.every(buffer=>!buffer.uri));
 const source=readFileSync('src/game/definitive/MeshRuntime.ts','utf8');
 const game=readFileSync('src/game/definitive/BoardingScene.ts','utf8');
-assert.match(source,/walkthrough\|\|VESSEL_EMPTY \? 'xrpman_sentinel_nov08' : 'xrpman'/,'corrected model in the peaceful ship only (round 29 port: walkthrough + empty-vessel campaign)');
+assert.match(source,/peaceful \? 'xrpman_sentinel_nov08' : 'xrpman'/,'corrected model in the peaceful ship only (round 29 port: walkthrough + empty-vessel campaign)');
+assert.match(game,/makeNeutralXRPManIdle\(this\.hero\)/,'the warped sampled idle is replaced by the neutral bind pose (round 31 shoulder repair)');
 assert.match(game,/this\.play\(walking\?'Running':'Idle'\)/,'actual running and idle animations');
 assert.match(game,/this\.hero\.scale\.setScalar\(1\.9304\/1\.70\)/,'adjust native Meshy scale');
 assert.ok(!game.includes("this.play(walking?'Walk':'Idle')"),'old walk clip not selected for new hero');

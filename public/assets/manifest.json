@@ -1655,23 +1655,25 @@
       "sha256": "a11b7ce6fbd20c589584926b974f610753d78b71c04da326099cd4e459b934db",
       "notes": "Original civilian vendor geometry derived from Claude f3baab9 proof rig, reusing owned XRPMan skeletal hierarchy and animation. Two independent runtime skeletons share one asset. No external textures."
     },
-    "meshy_striker_landed": {
-      "src": "/assets/models/meshy_striker_landed.glb",
+    "xrpl_striker_landed_optimized": {
+      "src": "/assets/models/xrpl_striker_landed_optimized.glb",
+      "type": "model",
       "scenes": [
         "boarding"
       ],
-      "bytes": 3766048,
-      "sha256": "8cd150a0afd6c2f9550f9b52dcee7f3593cf3c3bf70c84af11d979f66d818981",
-      "notes": "Meshy XRPL Striker Landed (task 2b7b4257), optimized: weld, simplify 0.12, textures 1024, quantize. Master 56.9MB on file with Michael."
+      "bytes": 8248980,
+      "sha256": "d305c217eddfe314c17c84f4de65634f0573b6c4329924a1b088cb8c31763aff",
+      "notes": "Review-only symmetrical wing repair derived from untouched Meshy XRPL Striker Landed, retaining 1,067,330 triangles/566,879 vertices. Meshopt-compressed 8.25MB GLB with 3 embedded 2K WebP PBR textures; original 56.85MB master archived privately. Round 31: berthed in the capital hangar of the peaceful vessel (isolated walkthrough and the empty campaign ship alike). XRPMan visual phone acceptance still required."
     },
-    "meshy_cruiser": {
-      "src": "/assets/models/meshy_cruiser.glb",
+    "warship_door_frame_v2": {
+      "src": "/assets/models/warship_door_frame_v2.glb",
+      "type": "model",
       "scenes": [
         "boarding"
       ],
-      "bytes": 4418336,
-      "sha256": "917b0e88402e136351de04af85c0cdb40383546ddf2c3ecf844a74d3618cad5c",
-      "notes": "Meshy cruiser/warship (Oct-26 download, Meshy_AI_Coded_XRP_The_Hunt_f texture build), optimized: weld, simplify 0.08, textures 1024, quantize. Master 63.8MB in browser downloads."
+      "bytes": 261156,
+      "sha256": "e41ddf94d0bd76effc841e4c05f92cae5df105808264df8879fb46082984f02e",
+      "notes": "Approved Meshy open blast-doorframe with embedded 512px PBR maps, reused by all seven Warship doors of the peaceful vessel. Textured master retained separately."
     }
   },
   "audio": {

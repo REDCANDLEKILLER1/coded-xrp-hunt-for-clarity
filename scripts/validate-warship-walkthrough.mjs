@@ -29,14 +29,18 @@ assert.match(main, /meshRuntime\.showBoarding\(definitiveSave, true\)/, 'review 
 assert.match(runtime, /if\(walkthrough&&!save\.testSlot\)throw new Error/, 'walkthrough requires an isolated save');
 assert.match(runtime, /if\(!walkthrough&&!quest\.begin\(/, 'no quest begin in walkthrough');
 assert.match(runtime, /walkthrough, entryRoom/, 'walkthrough explicitly passed into boarding scene');
-assert.match(runtime, /walkthrough\|\|VESSEL_EMPTY \? 'xrpman_sentinel_nov08' : 'xrpman'/, 'the peaceful ship wears the Nov-08 Sentinel');
+assert.match(runtime, /const peaceful = walkthrough\|\|VESSEL_EMPTY/, 'the runtime derives peaceful from the walkthrough flag or the empty vessel');
+assert.match(runtime, /peaceful \? 'xrpman_sentinel_nov08' : 'xrpman'/, 'the peaceful ship wears the Nov-08 Sentinel');
 assert.match(scene, /this\.peaceful=this\.walkthrough\|\|VESSEL_EMPTY/, 'peaceful = isolated walkthrough OR the empty vessel');
 assert.match(scene, /if\(!this\.walkthrough\)this\.spawnRoom\(this\.room\)/, 'no initial enemies in walkthrough');
 assert.match(scene, /if\(this\.peaceful\)\{this\.updateWalkthrough\(dt\);return;\}/, 'peaceful mode bypasses the combat simulation');
 assert.match(scene, /if\(this\.peaceful\)\{this\.paintWalkthroughHUD\(\);return;\}/, 'peaceful mode does not use the combat HUD');
 assert.match(scene, /if\(this\.peaceful\)\{this\.bindWalkthroughInput\(\);return;\}/, 'no virtual-stick combat input in peaceful mode');
 assert.match(scene, /this\.play\(walking\?'Running':'Idle'\)/, 'the Sentinel runs or idles — no grasshopper jump in peaceful mode');
-assert.match(scene, /for\(const \{mesh\} of this\.doorPanels\)mesh\.visible=false/, 'door blockers hidden in the peaceful ship');
+assert.match(scene, /this\.updateWalkthroughDoors\(dt\)/, 'the peaceful ship animates her sliding doors');
+assert.match(scene, /!this\.doorIsPassable\(this\.room,room\.id\)/, 'a crossing waits for its door to slide open');
+assert.match(scene, /from '\.\/CapitalHangarPreview'/, 'the capital hangar geometry rides along');
+assert.match(runtime, /warship_door_frame_v2/, 'the runtime stages the Meshy blast-door frame');
 assert.match(scene, /this\.hero\.scale\.setScalar\(1\.9304\/1\.70\)/, 'Sentinel scaled to CODED actor framing');
 assert.match(map, /if\(this\.host\.walkthrough\)return 'discovered'/, 'map previews all sectors in the isolated walkthrough');
 // The isolated walkthrough's update must never mutate gameplay.
