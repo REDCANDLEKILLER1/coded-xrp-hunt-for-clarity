@@ -1531,3 +1531,254 @@ Michael played production and never saw a boss's face: his saved campaign was al
 - **Faces wired**: crops at `public/assets/portraits/{regulatory_behemoth,clarity_destroyer,regulatory_warship}_face.png`, manifest-registered; Behemoth/Destroyer carry `BossDef.face`; the warship's face resolves in `bossTalkFace` before her ship-art fallback. No Earth boss talks from a ship anymore.
 - The scripted boss lines were already voiced (63 boss clips in the manifest) and the head already keyed to real clip starts (rounds 24–25) — the missing piece was only ever the faces. Text-only director taunts remain voiceless by design until ElevenLabs clears (past due since 2026-12-02); no face will ever move without a voice behind it (Michael's law).
 - Validator extended (all three faces: manifest + file + record/draw-site refs). Sheets to the vault as canon (characters 13–15).
+
+## 40. The mothership decision — empty starter vessel, turn-based RPG later (2026-12-04, Michael)
+
+Michael played production and found the old road: fly up in the 2D sprite ship (not the new 3D model), into the old six rooms full of the same enemies, with the old sprite XRPMan ("jumps backwards, looks like a grasshopper"). The new work exists in the build — `regulatory_warship.glb`, the district mothership, the skinned 3D XRPMan (`xrpman.glb`, 3f25b36) — but the flight path never takes the player there.
+
+His direction, settled 2026-12-04:
+- **Base = the first, big deck.** The Sep 6 state (130690f → 263099c): the authored boarding deck inside the hull at its biggest (boarding_deck.glb 4.05 MB, vs 3.1–3.7 MB after later rebuilds), fighter docking (ships parked inside), doors in the deck data, and the captured-ship mesh flight connected (263099c). Enemy population then: a token capture trio in one room — vs every room stuffed after the Sep 13 tactical chapter (7833425/358c806) and the Sep 15 sector rebuilds that shrank the deck.
+- **Empty, completely.** The restore strips ALL enemies out of the mothership. It is a starter vessel, on purpose.
+- **Kept, untouched:** the capture trigger, getting to the front of the ship / the deck, and flying the captured ship in 3D (still in the game; worked on later).
+- **The interior's future is an RPG:** turn-based battles in the ship (per the 2026-11-28 interior-battles design), with decks and floors built using GPT the way the Legend of Silka castle floors were built — pieces on an empty shell. That is why the vessel starts empty and big.
+- Round 28 (next build): on a branch off current main — restore the big deck model, empty the deck data, park the fighters, keep the flight handoff; the current game's flight campaign (rounds 8–27) is NOT rolled back. The legacy 2D on-foot path stays as-is until the RPG build replaces it.
+
+## 41. Round 28 — the empty mothership, restored (2026-12-04, branch muse/rck-empty-mothership)
+
+Built on Michael's tap the same morning entry 40 was recorded. Archaeology confirmed the base: the Sep-6 deck (model at 130690f, layout at 263099c) shares today's schema exactly (frame/rooms/doors/core/landing/crew, 8 rooms, 7 doors), so the restore is a data swap plus three small code gates, not a rewrite.
+
+- **Deck model**: `boarding_deck.glb` restored to the 130690f bytes (4,046,020 — the biggest deck ever authored; the live one had shrunk to 3,682,900). Manifest bytes/sha256 re-stamped; asset-integrity green.
+- **Deck layout**: the 263099c `boarding-deck.json` (Sep-6 room sizes/positions, terminals, doors, core relays, landing, crew) with `enemies: []` in all eight rooms. Note for the record: even the Sep-6 data carried 7 holdouts (security 3, engineering 4) — Michael's "completely empty" is a deliberate strip on top of the pinned version, exactly as he ordered it.
+- **Scripted spawns gated**: `BoardingScene.spawnRoom()` also hard-spawned a warden per room, the bridge captain, and the core relays regardless of data. New `VESSEL_EMPTY` in `BoardingLayout.ts` — derived from the data itself (`DECK.every(room => room.enemies.length === 0)`) — makes spawnRoom return immediately. No guards, no minibosses, no relays.
+- **Doors unlocked**: `BoardingQuest.lockReason()` returns null while the vessel is empty — every door panel hides (open) and every room is enterable; the step gates wake back up automatically when RPG content repopulates the data. The objective line tells the truth meanwhile: "The captured Warship is yours — an empty vessel. Walk her decks."
+- **Fleet parked**: the Sep-6 code only ever parked the player's fighter; the other two (whichever of fighter_player / fighter_xrpl_striker / fighter_ledger_warden the player didn't fly) are now loaded by `MeshRuntime.showBoarding` and parked by `BoardingScene` on the hangar's back row (x ±4.8, z −33.5, angled toward the ramp), with walk-collision boxes. Three ships in the bay, as designed in September.
+- **Untouched**: the capture trigger, the landing/docking flow, the captured-ship 3D flight (MeshRuntime space/hub/districts), the whole flight campaign, and the legacy 2D on-foot path (the RPG build replaces it later).
+- **Validators**: new `scripts/validate-empty-vessel.mjs` guards the empty law (data empty, GLB bytes/sha, VESSEL_EMPTY derivation, spawn/door gates, fleet wiring). `validate-boarding-quest.mjs` updated where it encoded the old law: rooms now assert ZERO enemies, and the core asserts UNLOCKED. The quest step machinery itself (clears, terminals, dialogue effects, defeatCore) is unchanged and still fully asserted.
+- Data-driven by design: the day the RPG build puts content back into a room's list, `VESSEL_EMPTY` flips false and the combat/door machinery returns without a code change — the empty state is a property of the vessel's data, not a mode bolted onto the game.
+- Build note: the first full build caught a tsc-only failure the node validators could not see — with every `enemies` array empty, TypeScript inferred `never[]` for the deck JSON and rejected the destructure in `BoardingLayout.ts`. Fixed with an explicit `[number, number][]` cast on the enemies map; build green after (tests were already green — the cast is type-level only).
+
+## 42. Round 29 — the walkthrough stack found, ported, and given to the campaign (2026-12-04)
+
+Michael rejected round 28's ship (right deck, wrong everything else)
+and pointed at the real one from memory: finger-steered XRPMan with
+real animations, pinch zoom, a huge hangar — built with Meshy. The
+archaeology landed in the unmerged Nov-9 GPT stack: PR #145 (deck
+map), #146 (peaceful free-roam: touch-the-floor steering, pinch/orbit
+camera, zero enemies, no combat chrome), #147 (the corrected Nov-08
+Meshy Neon Sentinel with a real Running clip, stored as 7
+integrity-checked fragments + a materialize script).
+
+Round 29 ports that stack by hand onto current main + round 28:
+
+- `WarshipDeckMap` + `DeckMapGeometry` ported; minimap click opens
+  the full deck map in every boarding mode; opening it holds the
+  simulation (combat included).
+- `BoardingScene` gains the peaceful mode: `walkthrough` (isolated
+  review, test-slot only, quest.begin skipped, zero quest writes —
+  machine-checked) OR any boarding while VESSEL_EMPTY. Peaceful =
+  Sentinel hero (scaled 1.9304/1.70), hold-and-drag floor steering
+  at 4.2 m/s with the Running clip, Idle on release, two-finger
+  pinch zoom + orbit, DECK MAP / RESET VIEW chrome, no jump, no
+  combat HUD.
+- The campaign door (Michael's requirement — his real save stands
+  in this ship): peaceful campaign keeps quest.begin, story
+  dialogue, terminals and the departure spine. Room entry routes
+  through `enterPeacefulRoom` — the ONLY quest-writing path in
+  peaceful mode: quest.enter (checkpoints) + clear-on-arrival (core
+  via defeatCore), so no fight gates a terminal. Mr Zamn follows
+  with a light companion follow; the bridge shop panel (DEPART /
+  CIVIC) stays reachable; the bridge-secured capture clock simply
+  runs out.
+- Sentinel pipeline ported whole: build-assets fragments,
+  materialize script wired into pretest/prebuild/predev (the GLB is
+  generated, gitignored, sha-verified de914398…), manifest entry.
+- Payload honesty: the swap (+853,800 over the legacy hero) plus
+  round 28's parked fleet measured showBoarding at 13,225,656
+  resident bytes — over the boarding district's 12 MiB budget. Per
+  the district guard's own doctrine the ceiling was raised
+  deliberately, in the open: boarding maxLiveBytes 12,582,912 →
+  13,500,000 in warship-districts.json, and validate-district-routing
+  now judges a district-carrying route against its own district's
+  declared budget (other routes keep the strictest).
+- Validators: validate-warship-walkthrough rewritten for the port
+  (isolated mode writes nothing; campaign writes only via room
+  entry), validate-deck-map + validate-sentinel-nov08 ported and
+  adapted, validate-empty-vessel unchanged. Full suite + build green.
+
+Acceptance is Michael's: export the campaign save from the live
+game, import it on the preview, and spawn standing in the restored
+ship wearing the Sentinel. The isolated `?review=walkthrough` link
+is the quick look. NOT merged — PR #165 carries rounds 28+29;
+production still runs rounds 8–26 (+27 on its own preview) until
+Michael taps the merge.
+
+## 43. Round 30 — the GPT deck and the Meshy ships (2026-12-04, Michael's playtest verdict)
+
+Michael played the round-29 preview: the Sentinel body is RIGHT
+("Xrpman looks good though") — but "the hangar was much bigger.
+And the new meshy ships where there." He sent his Meshy library
+screenshots and the canon: "We have 3d meshy models of the cruiser
+and 3 enemy ships." Round 28 had restored the wrong era's deck and
+parked the small game fighters; both are corrected here.
+
+- Deck: the GPT-era layout (the walkthrough stack's own data —
+  hangar 16 wide, security 14, rescue 24, command 18, core 16)
+  with its matched deck model (3,682,900 bytes; the blob is
+  identical to the Sep-15 Command Access era model). Enemies
+  stripped — the empty law holds; VESSEL_EMPTY unchanged.
+- Ships: two Meshy originals, optimized with gltf-transform
+  (weld → simplify → 1024 textures → quantize → prune):
+  `meshy_striker_landed` (XRPL Striker Landed, Meshy task
+  2b7b4257; 56.9 MB master → 3,766,048 bytes, 83K verts) and
+  `meshy_cruiser` (the Oct-26 Meshy warship download; 63.8 MB
+  master → 4,418,336 bytes, 109K verts). Masters stay on file
+  with Michael; the Meshy API's signed asset URLs refuse this
+  sandbox's plain HTTP clients (403), so the cruiser came from
+  the on-disk master and the Space Destroyer tasks remain
+  downloadable later if he wants that hull instead.
+- Berthing: BoardingScene.parkShip measures each hull's real
+  bounds, scales it to its berth with the long axis along the
+  bay, floors it, and fences it with an obstacle from the same
+  measurement. Striker to port (-5.75, -25.5) at 8.2 m; cruiser
+  to starboard (5.8, -29.5), width-capped at 4.2 m (5.5 m long,
+  ~5 m tall — escort scale: a full capital scale cannot share a
+  16 m bay with the player's fighter; a bigger bay is a future
+  deck-authoring job, the GPT-decks plan Michael already named).
+  The round-28 small-fleet parking is retired.
+- Payload honesty: showBoarding now measures 20,301,632 resident
+  bytes; the boarding ceiling was raised deliberately, in the
+  open: 13,500,000 → 20,750,000 in warship-districts.json.
+- Validators: validate-empty-vessel rewritten for the GPT deck
+  and the Meshy berths (dims, deck bytes/sha, both ship manifest
+  entries, parkShip wiring, fleet retired). Full suite + build
+  green (recorded at ship time).
+
+Acceptance is Michael's: same save-file bridge onto the preview —
+spawn in the bigger hangar with the Striker and the cruiser
+berthed beside his fighter. Ship orientation (nose direction in
+the raw Meshy exports) is a playtest call: parkShip's yaw
+constants are the one-line fix. The claw/blade enemy ships in
+his screenshots are app-side Meshy models the API list does not
+carry; they join when he sends those GLBs. NOT merged — PR #165
+now carries rounds 28+29+30.
+
+## 44. Round 31 — the real capital hangar, found and ported (2026-12-05)
+
+Michael rejected round 30 ("still not the one... old style ships
+crammed in") and named the build from memory: sliding doors, our
+built ship parked inside, the ship warped at first and fixed, and
+XRPMan's shoulder warped and fixed. The full branch list (183 —
+earlier sweeps were filtered samples; that miss is on Muse) holds
+the GPT lane's Nov 10–15 continuation, integrated at
+gpt/warship-capital-hangar-neutral-idle-qa (30f2143): striker-hangar-
+replacement ("symmetric full-detail Striker geometry" — the warp
+fix), all-sliding-doors, door-v2-visible-aperture, meshy-door-frame-
+stage, capital-hangar-preview, and the xrpman-neutral-idle-shoulder-
+repair line whose regression the QA branch runs. Round 31 ports
+that build's walkthrough systems onto PR #165, gated on `peaceful`
+(isolated walkthrough OR the empty campaign vessel), replacing
+round 30's improvised berthing wholesale:
+
+- Capital hangar: CapitalHangarPreview.ts (new) — CAPITAL_HANGAR
+  74 x 92 m at (0,-65), REVIEW_DECK swaps only the hangar. Peaceful
+  rooms render as clean procedural shells (buildEmptyWalkthroughRoom:
+  tiled floor, walls cut at the seven door apertures, perimeter
+  gantries in the hangar); the GLB architecture groups hide in
+  peaceful mode and return with combat content.
+- The ship: xrpl_striker_landed_optimized (8,248,980 B, sha
+  d305c217..., 1,067,330 triangles, meshopt) via 27 build-assets
+  fragments + materialize-striker-glb.mjs (pretest/prebuild/predev).
+  In peaceful mode the fighter hierarchy stays (Pilot_Exit /
+  Canopy_Hinge), its geometry hides, and the Striker berths in its
+  place at the capital hangar's heart (scale 4.5, nose +Z, ~8.56 m).
+  ModelAssets gains the MeshoptDecoder the GLB requires.
+- Sliding doors: two leaves per door slide along the doorway on
+  proximity (updateWalkthroughDoors, 2.5/s), hold open while the
+  actor is in the aperture, and a room crossing waits for openness
+  >= .85 (doorIsPassable). The Meshy blast-door frame
+  (warship_door_frame_v2, 261,156 B) clones into every doorway;
+  wall art now respects the door apertures. Combat HUD keeps the
+  locked-leaf semantics.
+- The shoulder: CharacterNeutralIdle.ts (new) — makeNeutralXRPManIdle
+  builds an Idle clip from the rig's own neutral bind pose, swapped
+  in for the sampled walking-stride Idle in peaceful mode only; the
+  GLB is untouched.
+- Deck map: QA's WarshipDeckMap (mappedRooms/bounds), adapted —
+  the capital geometry follows a new capitalHangar host flag set
+  from peaceful, so the campaign map shows the big hangar too.
+- Retired: round 30's meshy_striker_landed + meshy_cruiser models,
+  manifest entries, parkShip and the hangarShips host shape.
+- Runtime: peaceful loads the Striker in the loadModels array and
+  the door frame behind a catalog gate; a failed catalog read now
+  degrades to no frame instead of failing the scene (the return-
+  travel harness caught the ungated fetch).
+- Validators: validate-striker-hangar ported from QA (real GLB
+  decode through the real loader: 1 mesh, 1,067,330 triangles);
+  validate-empty-vessel rewritten for the capital hangar;
+  walkthrough + sentinel validators re-pinned to the peaceful
+  spelling and the door/neutral-idle systems. Full suite (59
+  validators) + build green; boarding payload stays under the
+  20,750,000 ceiling set in round 30.
+
+Acceptance is Michael's, same save-file bridge: spawn inside the
+74 x 92 capital hangar, Striker berthed at its heart, doors sliding
+as he approaches, Sentinel standing neutral. NOT merged — PR #165
+now carries rounds 28+29+30+31.
+
+## 45. Round 32 — three decks, one elevator, a map page per deck (2026-12-05, Michael's draft approved)
+
+Michael approved the deck-plan draft the morning it was drawn
+(docs/deck-plan-draft-2026-12-05.md): Deck 1 keeps the capital
+hangar; its old bridge room (08, north tip of the spine) becomes the
+ELEVATOR LOBBY; Deck 2 (crew deck) and Deck 3 (bridge deck) stack
+above on the same spine grid; the map gets a page per deck, Silka
+style. Built on PR #165's branch, peaceful mode only — combat
+boarding never leaves Deck 1.
+
+- DeckPlans.ts (new): VESSEL_DECKS — three decks of VesselRoom /
+  VesselDoor data. Deck 1 mirrors REVIEW_DECK with the bridge room
+  renamed '08 · ELEVATOR LOBBY'. Deck 2 mirrors Deck 1's door graph:
+  Mess Hall (0,-28), The Brig (0,-14), Crew Atrium, Med Bay,
+  Crew Quarters, Armory, RCK Core (0,27), Elevator Lobby (0,40).
+  Deck 3 is small and tiled edge-to-edge: Chart Room (0,-1) 12x8,
+  The Bridge (0,15) 24x24, Captain's Ready Room (0,31) 12x8,
+  Elevator Lobby (0,40). DECK_LEVEL = 6 m between floors;
+  ELEVATOR_ROOM_IDS = bridge / d2_elevator / d3_elevator, the shaft
+  at (0,40) on every deck. vesselRoomAt / vesselCanCross /
+  vesselInsideMargin parameterize the canonical rules by deck.
+- BoardingScene: deckIndex + vesselRoomId state alongside the
+  Deck-1 quest `room` (quest writes still flow only through
+  enterPeacefulRoom, Deck 1 only). Upper decks are built by the same
+  buildEmptyWalkthroughRoom with their own door lists at
+  deck*DECK_LEVEL, no art plates yet; buildVesselDoor clones the
+  sliding-door construction (Meshy frame included) per upper door.
+  Doors sense and pass per deck (doorPanels carry a deck tag);
+  movement resolves rooms/crossings/margins per deck; the
+  floor-pick ray plane rides at the hero's deck level
+  (ground.constant) — without that, finger steering from Deck 2
+  would aim through the floor. The elevator panel (DECK 1/2/3)
+  appears only inside a lobby; rideToDeck lands the hero in the
+  target lobby facing into the deck, announces the deck, and on
+  return to Deck 1 routes through enterPeacefulRoom('bridge') like
+  walking in. Crew follows only on Deck 1. HUD title, room-group
+  visibility and the minimap all read the current deck.
+- WarshipDeckMap: vessel mode adds DECK 1/2/3 tabs; page 0 keeps
+  the legacy quest-driven rendering exactly; upper pages draw their
+  own rooms/doors, read the scene's vesselVisited set, and never
+  touch quest locks. hereId() means the player marker and HERE
+  status appear only on the page of the deck he stands on; opening
+  the map lands on his deck's page.
+- Validators: new validate-three-decks pins the structure (three
+  decks, shaft at (0,40) everywhere, deck-scoped doors/movement,
+  pick-plane level, tabs); validate-warship-walkthrough re-pinned
+  for the vesselRoomId routing (the laws are unchanged). Full suite
+  green (60 validators) and build green.
+
+Acceptance is Michael's: walk the spine to the elevator lobby at
+the far end of Deck 1, ride to Deck 2, walk the crew deck (the brig
+is on the spine, RCK's Core under the shaft), ride to Deck 3 and
+stand on the bridge. The rooms are empty shells — the FF battle
+scene, encounter tables and the staged bosses (Warden at the Deck-1
+core, Chief Jailer at the brig, the Captain on the bridge) are the
+next rounds, now with somewhere to live. NOT merged — PR #165 now
+carries rounds 28-32.

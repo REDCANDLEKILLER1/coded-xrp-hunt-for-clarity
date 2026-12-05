@@ -1,4 +1,5 @@
 import { CampaignSave, type DefinitiveSave, type SaveResult } from './CampaignSave';
+import { VESSEL_EMPTY } from './BoardingLayout';
 import {recordPlanetCleared} from '../content/CampaignProgress';
 
 export const BOARDING_STEPS = ['hangar_safe', 'security_relay', 'engineering_power', 'rescue_junction', 'command_access', 'core_defeated', 'bridge_secured', 'departure_ready'] as const;
@@ -24,7 +25,7 @@ export const BOARDING_OBJECTIVES: Record<BoardingStep, string> = {
 export class BoardingQuest {
   constructor(readonly save: CampaignSave) {}
   get step(): BoardingStep | null { return BOARDING_STEPS.find(step => !this.has(step)) ?? null; }
-  get objective(): string { return this.step ? BOARDING_OBJECTIVES[this.step] : 'Warship captured. Use the bridge terminal for ship services and flight.'; }
+  get objective(): string { return this.step ? (VESSEL_EMPTY ? 'The captured Warship is yours — an empty vessel. Walk her decks.' : BOARDING_OBJECTIVES[this.step]) : 'Warship captured. Use the bridge terminal for ship services and flight.'; }
   has(step: BoardingStep): boolean { return this.save.snapshot.quests.includes(questFlag(step)); }
   isClear(room: BoardingRoom): boolean { return this.save.snapshot.clearedRooms.includes(roomFlag(room)); }
   get checkpoint(): BoardingRoom {
@@ -53,6 +54,9 @@ export class BoardingQuest {
   }
 
   lockReason(room: BoardingRoom): string | null {
+    // Round 28: an empty vessel locks nothing — her doors open as
+    // you walk her. The step gates return with the RPG content.
+    if (VESSEL_EMPTY) return null;
     const requirements: Partial<Record<BoardingRoom, BoardingStep>> = {
       security: 'hangar_safe', rescue: 'security_relay', engineering: 'security_relay',
       command: 'rescue_junction', core: 'command_access', bridge: 'core_defeated', cache: 'rescue_junction',
