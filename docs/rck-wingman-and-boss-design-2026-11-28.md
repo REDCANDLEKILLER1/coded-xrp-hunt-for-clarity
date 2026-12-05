@@ -1724,3 +1724,61 @@ Acceptance is Michael's, same save-file bridge: spawn inside the
 74 x 92 capital hangar, Striker berthed at its heart, doors sliding
 as he approaches, Sentinel standing neutral. NOT merged — PR #165
 now carries rounds 28+29+30+31.
+
+## 45. Round 32 — three decks, one elevator, a map page per deck (2026-12-05, Michael's draft approved)
+
+Michael approved the deck-plan draft the morning it was drawn
+(docs/deck-plan-draft-2026-12-05.md): Deck 1 keeps the capital
+hangar; its old bridge room (08, north tip of the spine) becomes the
+ELEVATOR LOBBY; Deck 2 (crew deck) and Deck 3 (bridge deck) stack
+above on the same spine grid; the map gets a page per deck, Silka
+style. Built on PR #165's branch, peaceful mode only — combat
+boarding never leaves Deck 1.
+
+- DeckPlans.ts (new): VESSEL_DECKS — three decks of VesselRoom /
+  VesselDoor data. Deck 1 mirrors REVIEW_DECK with the bridge room
+  renamed '08 · ELEVATOR LOBBY'. Deck 2 mirrors Deck 1's door graph:
+  Mess Hall (0,-28), The Brig (0,-14), Crew Atrium, Med Bay,
+  Crew Quarters, Armory, RCK Core (0,27), Elevator Lobby (0,40).
+  Deck 3 is small and tiled edge-to-edge: Chart Room (0,-1) 12x8,
+  The Bridge (0,15) 24x24, Captain's Ready Room (0,31) 12x8,
+  Elevator Lobby (0,40). DECK_LEVEL = 6 m between floors;
+  ELEVATOR_ROOM_IDS = bridge / d2_elevator / d3_elevator, the shaft
+  at (0,40) on every deck. vesselRoomAt / vesselCanCross /
+  vesselInsideMargin parameterize the canonical rules by deck.
+- BoardingScene: deckIndex + vesselRoomId state alongside the
+  Deck-1 quest `room` (quest writes still flow only through
+  enterPeacefulRoom, Deck 1 only). Upper decks are built by the same
+  buildEmptyWalkthroughRoom with their own door lists at
+  deck*DECK_LEVEL, no art plates yet; buildVesselDoor clones the
+  sliding-door construction (Meshy frame included) per upper door.
+  Doors sense and pass per deck (doorPanels carry a deck tag);
+  movement resolves rooms/crossings/margins per deck; the
+  floor-pick ray plane rides at the hero's deck level
+  (ground.constant) — without that, finger steering from Deck 2
+  would aim through the floor. The elevator panel (DECK 1/2/3)
+  appears only inside a lobby; rideToDeck lands the hero in the
+  target lobby facing into the deck, announces the deck, and on
+  return to Deck 1 routes through enterPeacefulRoom('bridge') like
+  walking in. Crew follows only on Deck 1. HUD title, room-group
+  visibility and the minimap all read the current deck.
+- WarshipDeckMap: vessel mode adds DECK 1/2/3 tabs; page 0 keeps
+  the legacy quest-driven rendering exactly; upper pages draw their
+  own rooms/doors, read the scene's vesselVisited set, and never
+  touch quest locks. hereId() means the player marker and HERE
+  status appear only on the page of the deck he stands on; opening
+  the map lands on his deck's page.
+- Validators: new validate-three-decks pins the structure (three
+  decks, shaft at (0,40) everywhere, deck-scoped doors/movement,
+  pick-plane level, tabs); validate-warship-walkthrough re-pinned
+  for the vesselRoomId routing (the laws are unchanged). Full suite
+  green (60 validators) and build green.
+
+Acceptance is Michael's: walk the spine to the elevator lobby at
+the far end of Deck 1, ride to Deck 2, walk the crew deck (the brig
+is on the spine, RCK's Core under the shaft), ride to Deck 3 and
+stand on the bridge. The rooms are empty shells — the FF battle
+scene, encounter tables and the staged bosses (Warden at the Deck-1
+core, Chief Jailer at the brig, the Captain on the bridge) are the
+next rounds, now with somewhere to live. NOT merged — PR #165 now
+carries rounds 28-32.

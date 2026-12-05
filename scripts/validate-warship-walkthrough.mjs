@@ -38,7 +38,7 @@ assert.match(scene, /if\(this\.peaceful\)\{this\.paintWalkthroughHUD\(\);return;
 assert.match(scene, /if\(this\.peaceful\)\{this\.bindWalkthroughInput\(\);return;\}/, 'no virtual-stick combat input in peaceful mode');
 assert.match(scene, /this\.play\(walking\?'Running':'Idle'\)/, 'the Sentinel runs or idles — no grasshopper jump in peaceful mode');
 assert.match(scene, /this\.updateWalkthroughDoors\(dt\)/, 'the peaceful ship animates her sliding doors');
-assert.match(scene, /!this\.doorIsPassable\(this\.room,room\.id\)/, 'a crossing waits for its door to slide open');
+assert.match(scene, /!this\.doorIsPassable\(this\.vesselRoomId,room\.id\)/, 'a crossing waits for its door to slide open');
 assert.match(scene, /from '\.\/CapitalHangarPreview'/, 'the capital hangar geometry rides along');
 assert.match(runtime, /warship_door_frame_v2/, 'the runtime stages the Meshy blast-door frame');
 assert.match(scene, /this\.hero\.scale\.setScalar\(1\.9304\/1\.70\)/, 'Sentinel scaled to CODED actor framing');
@@ -51,5 +51,5 @@ for (const prohibited of ['this.enemy(', 'this.updateEnemies(', 'this.updateBolt
 // Campaign peaceful writes flow through enterPeacefulRoom alone.
 assert.match(scene, /private enterPeacefulRoom\(room:BoardingRoom\):void\{\s+const q=this\.host\.quest;\s+q\.enter\(room\);/, 'campaign room entry is the single peaceful quest path');
 assert.match(scene, /if\(room==='core'\)q\.defeatCore\(\);else q\.clear\(room\);/, 'arriving clears the room — no fight gates the terminals');
-assert.match(scene, /if\(!this\.walkthrough\)this\.enterPeacefulRoom\(room\.id\)/, 'room changes route through the peaceful entry hook');
+assert.match(scene, /if\(!this\.walkthrough\)this\.enterPeacefulRoom\(this\.room\)/, 'room changes route through the peaceful entry hook');
 console.log('warship-walkthrough: 8 rooms connected, peaceful port verified — isolated walkthrough writes nothing, campaign writes only via room entry');
