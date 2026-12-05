@@ -1,4 +1,4 @@
-import { AmbientLight, AnimationMixer, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Plane, PlaneGeometry, PointLight, Raycaster, Scene, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3, WebGLRenderer } from 'three';
+import { AmbientLight, AnimationMixer, Box3, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Plane, PlaneGeometry, PointLight, Raycaster, Scene, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3, WebGLRenderer } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { sfx } from '../audio/Sfx';
 import { BoardingQuest, type BoardingRoom, type BoardingStep } from './BoardingQuest';
@@ -13,7 +13,7 @@ import {WarshipDeckMap} from './WarshipDeckMap';
 
 interface Enemy { mesh: Group; tell: Mesh; barrier?: Mesh; supportBarrier?: Mesh; supportShield:boolean; room: BoardingRoom; hp: number; maxHp:number; clock: number; charge: number; target: Vector3; base: Vector3; tactic: number; kind: BoardingEnemyKind }
 interface Bolt { mesh: Mesh; velocity: Vector3; life: number; owner: 'hero' | 'crew' | 'enemy'; damage: number }
-interface SceneHost { renderer: WebGLRenderer; environment: Texture; root: HTMLElement; hud: HTMLElement; quest: BoardingQuest; hero: GLTF; crew: GLTF; fighter: GLTF; deck:GLTF; fleet?: GLTF[]; walkthrough?:boolean; entryRoom?:BoardingRoom; onDeparture: () => void; onCivic:()=>void }
+interface SceneHost { renderer: WebGLRenderer; environment: Texture; root: HTMLElement; hud: HTMLElement; quest: BoardingQuest; hero: GLTF; crew: GLTF; fighter: GLTF; deck:GLTF; hangarShips?: { striker: GLTF; cruiser: GLTF }; walkthrough?:boolean; entryRoom?:BoardingRoom; onDeparture: () => void; onCivic:()=>void }
 
 /** Continuous deck prototype: real skinned actor, measured rooms and finite combat. */
 export class BoardingScene implements ManagedScene {
@@ -145,23 +145,32 @@ export class BoardingScene implements ManagedScene {
     }
     fighter.traverse(o=>{if(o instanceof Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.name.startsWith('Liquidity'))m.toneMapped=false;});
     this.obstacles.push({x:0,z:-28,w:1.85,d:8.8},{x:0,z:-30.4,w:7.1,d:2.8});
-    // Round 28: the rest of the flight line parked in the hangar —
-    // the captured vessel keeps her ships inside her, the way the
-    // Sep-6 docking design intended. Scenery only: no crews, no guns.
-    const fleetSpots: readonly { x: number; z: number; rot: number }[] = [
-      { x: -4.8, z: -33.5, rot: 0.35 },
-      { x: 4.8, z: -33.5, rot: -0.35 },
-    ];
-    (host.fleet ?? []).forEach((extra, index) => {
-      const spot = fleetSpots[index % fleetSpots.length];
-      const parked = extra.scene;
-      parked.position.set(spot.x, PARKED_HEIGHT, spot.z);
-      parked.rotation.y = spot.rot;
-      parked.updateMatrixWorld(true);
-      this.scene.add(parked);
-      parked.traverse(o=>{if(o instanceof Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.name.startsWith('Liquidity'))m.toneMapped=false;});
-      this.obstacles.push({ x: spot.x, z: spot.z, w: 5.5, d: 7.5 });
-    });
+    // Round 30: the Meshy ships berth in the hangar — the XRPL
+    // Striker Landed to port, the cruiser to starboard. Each hull is
+    // measured from its real bounds, scaled to fit its berth with its
+    // long axis along the bay, floored, and fenced with an obstacle
+    // from the same measurement. Scenery only: no crews, no guns.
+    const parkShip = (ship: Object3D, cx: number, cz: number, targetLength: number, maxWidth: number, yaw: number): void => {
+      const raw = new Box3().setFromObject(ship);
+      const size = raw.getSize(new Vector3());
+      const longIsX = size.x >= size.z;
+      const long = Math.max(size.x, size.z), minor = Math.min(size.x, size.z);
+      ship.scale.setScalar(Math.min(targetLength / long, maxWidth / minor));
+      ship.rotation.y = (longIsX ? Math.PI / 2 : 0) + yaw;
+      ship.position.set(cx, 0, cz);
+      ship.updateMatrixWorld(true);
+      ship.position.y = -new Box3().setFromObject(ship).min.y + 0.02;
+      ship.updateMatrixWorld(true);
+      this.scene.add(ship);
+      ship.traverse(o=>{if(o instanceof Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.name.startsWith('Liquidity'))m.toneMapped=false;});
+      const fit = new Box3().setFromObject(ship);
+      const fitSize = fit.getSize(new Vector3()), fitCenter = fit.getCenter(new Vector3());
+      this.obstacles.push({ x: fitCenter.x, z: fitCenter.z, w: fitSize.x + 0.3, d: fitSize.z + 0.3 });
+    };
+    if (host.hangarShips) {
+      parkShip(host.hangarShips.striker.scene, -5.75, -25.5, 8.2, 5.2, -0.12);
+      parkShip(host.hangarShips.cruiser.scene, 5.8, -29.5, 9.0, 4.2, 0.1);
+    }
     this.scene.background=new Color(0x040911); this.scene.environment=host.environment; this.scene.environmentIntensity=.35;
     this.scene.add(this.hero,new AmbientLight(0xaec4db,.4));
     const liquidityLight=new PointLight(0x00ff00,7,7,2);liquidityLight.position.set(0,1.2,.25);this.hero.add(liquidityLight);

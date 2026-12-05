@@ -1611,3 +1611,53 @@ ship wearing the Sentinel. The isolated `?review=walkthrough` link
 is the quick look. NOT merged — PR #165 carries rounds 28+29;
 production still runs rounds 8–26 (+27 on its own preview) until
 Michael taps the merge.
+
+## 43. Round 30 — the GPT deck and the Meshy ships (2026-12-04, Michael's playtest verdict)
+
+Michael played the round-29 preview: the Sentinel body is RIGHT
+("Xrpman looks good though") — but "the hangar was much bigger.
+And the new meshy ships where there." He sent his Meshy library
+screenshots and the canon: "We have 3d meshy models of the cruiser
+and 3 enemy ships." Round 28 had restored the wrong era's deck and
+parked the small game fighters; both are corrected here.
+
+- Deck: the GPT-era layout (the walkthrough stack's own data —
+  hangar 16 wide, security 14, rescue 24, command 18, core 16)
+  with its matched deck model (3,682,900 bytes; the blob is
+  identical to the Sep-15 Command Access era model). Enemies
+  stripped — the empty law holds; VESSEL_EMPTY unchanged.
+- Ships: two Meshy originals, optimized with gltf-transform
+  (weld → simplify → 1024 textures → quantize → prune):
+  `meshy_striker_landed` (XRPL Striker Landed, Meshy task
+  2b7b4257; 56.9 MB master → 3,766,048 bytes, 83K verts) and
+  `meshy_cruiser` (the Oct-26 Meshy warship download; 63.8 MB
+  master → 4,418,336 bytes, 109K verts). Masters stay on file
+  with Michael; the Meshy API's signed asset URLs refuse this
+  sandbox's plain HTTP clients (403), so the cruiser came from
+  the on-disk master and the Space Destroyer tasks remain
+  downloadable later if he wants that hull instead.
+- Berthing: BoardingScene.parkShip measures each hull's real
+  bounds, scales it to its berth with the long axis along the
+  bay, floors it, and fences it with an obstacle from the same
+  measurement. Striker to port (-5.75, -25.5) at 8.2 m; cruiser
+  to starboard (5.8, -29.5), width-capped at 4.2 m (5.5 m long,
+  ~5 m tall — escort scale: a full capital scale cannot share a
+  16 m bay with the player's fighter; a bigger bay is a future
+  deck-authoring job, the GPT-decks plan Michael already named).
+  The round-28 small-fleet parking is retired.
+- Payload honesty: showBoarding now measures 20,301,632 resident
+  bytes; the boarding ceiling was raised deliberately, in the
+  open: 13,500,000 → 20,750,000 in warship-districts.json.
+- Validators: validate-empty-vessel rewritten for the GPT deck
+  and the Meshy berths (dims, deck bytes/sha, both ship manifest
+  entries, parkShip wiring, fleet retired). Full suite + build
+  green (recorded at ship time).
+
+Acceptance is Michael's: same save-file bridge onto the preview —
+spawn in the bigger hangar with the Striker and the cruiser
+berthed beside his fighter. Ship orientation (nose direction in
+the raw Meshy exports) is a playtest call: parkShip's yaw
+constants are the one-line fix. The claw/blade enemy ships in
+his screenshots are app-side Meshy models the API list does not
+carry; they join when he sends those GLBs. NOT merged — PR #165
+now carries rounds 28+29+30.

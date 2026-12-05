@@ -11,10 +11,10 @@
       "title": "01 \u00b7 ARRIVAL BAY",
       "x": 0,
       "z": -28,
-      "width": 14,
+      "width": 16,
       "depth": 18,
       "terminal": [
-        4,
+        5,
         -23
       ],
       "enemies": []
@@ -24,23 +24,23 @@
       "title": "02 \u00b7 SECURITY RELAY",
       "x": 0,
       "z": -14,
-      "width": 12,
+      "width": 14,
       "depth": 10,
       "terminal": [
-        -3,
+        -4,
         -11
       ],
       "enemies": []
     },
     {
       "id": "rescue",
-      "title": "03 \u00b7 CREW JUNCTION",
+      "title": "03 \u00b7 SECURITY ATRIUM",
       "x": 0,
       "z": 0,
-      "width": 22,
+      "width": 24,
       "depth": 18,
       "terminal": [
-        5,
+        7,
         2
       ],
       "enemies": []
@@ -53,7 +53,7 @@
       "width": 14,
       "depth": 12,
       "terminal": [
-        -21,
+        -22,
         3.8
       ],
       "enemies": []
@@ -66,7 +66,7 @@
       "width": 14,
       "depth": 12,
       "terminal": [
-        22,
+        23,
         0
       ],
       "enemies": []
@@ -76,10 +76,10 @@
       "title": "06 \u00b7 COMMAND ACCESS",
       "x": 0,
       "z": 14,
-      "width": 16,
+      "width": 18,
       "depth": 10,
       "terminal": [
-        -4,
+        -5,
         16
       ],
       "enemies": []
@@ -89,7 +89,7 @@
       "title": "07 \u00b7 LEDGER DEFENSE CORE",
       "x": 0,
       "z": 27,
-      "width": 14,
+      "width": 16,
       "depth": 16,
       "terminal": [
         0,
@@ -99,7 +99,7 @@
     },
     {
       "id": "bridge",
-      "title": "08 \u00b7 CAPTURED BRIDGE",
+      "title": "08 \u00b7 WARSHIP BRIDGE",
       "x": 0,
       "z": 40,
       "width": 10,
@@ -131,7 +131,7 @@
     {
       "a": "rescue",
       "b": "engineering",
-      "x": -11,
+      "x": -12,
       "z": 0,
       "axis": "x",
       "width": 3.6
@@ -139,7 +139,7 @@
     {
       "a": "rescue",
       "b": "cache",
-      "x": 11,
+      "x": 12,
       "z": 0,
       "axis": "x",
       "width": 3.6
@@ -176,11 +176,11 @@
     ],
     "relays": [
       [
-        -4,
+        -5,
         26
       ],
       [
-        4,
+        5,
         26
       ]
     ],

@@ -1418,8 +1418,8 @@
         "hub",
         "warship_district"
       ],
-      "bytes": 4046020,
-      "sha256": "9cac259cbcf994f83590868c59ff106a13967c021b8e8f6205a47d656ffc14b1",
+      "bytes": 3682900,
+      "sha256": "f34cc6abfa191f73fe267f7656c2c9ce32483227c86dd14cab78210fad29b781",
       "notes": "Blender-authored eight-sector cutaway architecture from shared metre layout. Security Atrium, Engineering and Command Access use a restyled and batched CC0 Kenney Space Station structural subset; see docs/definitive/BOARDING_ASSET_CREDITS.md. Embedded materials and BoardingScene consumer."
     },
     "space_regulator_drone": {
@@ -1654,6 +1654,24 @@
       "bytes": 192004,
       "sha256": "a11b7ce6fbd20c589584926b974f610753d78b71c04da326099cd4e459b934db",
       "notes": "Original civilian vendor geometry derived from Claude f3baab9 proof rig, reusing owned XRPMan skeletal hierarchy and animation. Two independent runtime skeletons share one asset. No external textures."
+    },
+    "meshy_striker_landed": {
+      "src": "/assets/models/meshy_striker_landed.glb",
+      "scenes": [
+        "boarding"
+      ],
+      "bytes": 3766048,
+      "sha256": "8cd150a0afd6c2f9550f9b52dcee7f3593cf3c3bf70c84af11d979f66d818981",
+      "notes": "Meshy XRPL Striker Landed (task 2b7b4257), optimized: weld, simplify 0.12, textures 1024, quantize. Master 56.9MB on file with Michael."
+    },
+    "meshy_cruiser": {
+      "src": "/assets/models/meshy_cruiser.glb",
+      "scenes": [
+        "boarding"
+      ],
+      "bytes": 4418336,
+      "sha256": "917b0e88402e136351de04af85c0cdb40383546ddf2c3ecf844a74d3618cad5c",
+      "notes": "Meshy cruiser/warship (Oct-26 download, Meshy_AI_Coded_XRP_The_Hunt_f texture build), optimized: weld, simplify 0.08, textures 1024, quantize. Master 63.8MB in browser downloads."
     }
   },
   "audio": {

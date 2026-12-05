@@ -23,7 +23,7 @@ import {beginFogLanding} from './FogMoon';
 import {initialSpaceCheckpoint} from './SpaceCheckpoint';
 import {beginRevisit,revisitCheckpoint} from './RevisitTravel';
 import type {RevisitWorld} from './CampaignNavigation';
-import { FIGHTER_MODELS, fighterModel } from './LandingPlan';
+import { fighterModel } from './LandingPlan';
 import { BoardingQuest } from './BoardingQuest';
 import { VESSEL_EMPTY } from './BoardingLayout';
 import type { CampaignSave } from './CampaignSave';
@@ -243,20 +243,21 @@ export class MeshRuntime {
       const before=save.snapshot;
       const entryRoom=before.location.mode==='boarding'||before.location.mode==='hub'?quest.checkpoint:before.warshipOwned?'bridge':'hangar';
       const playerFighter = fighterModel(save.snapshot.fighterShipKey);
-      const fleetIds = Object.values(FIGHTER_MODELS).filter(id => id !== playerFighter);
       // Round 29: the peaceful ship (isolated walkthrough, or any
       // boarding while the vessel is empty) wears the Nov-08 Meshy
       // Sentinel. The legacy body returns with the combat content.
-      const [hero,crew,fighter,deck,...fleet] = await loadModels([walkthrough||VESSEL_EMPTY ? 'xrpman_sentinel_nov08' : 'xrpman','mr_zamn',playerFighter,'boarding_deck',...fleetIds], signal);
+      // Round 30: the hangar berths Michael's Meshy ships — the XRPL
+      // Striker Landed and the cruiser — in place of the small fleet.
+      const [hero,crew,fighter,deck,striker,cruiser] = await loadModels([walkthrough||VESSEL_EMPTY ? 'xrpman_sentinel_nov08' : 'xrpman','mr_zamn',playerFighter,'boarding_deck','meshy_striker_landed','meshy_cruiser'], signal);
       let scene:BoardingScene|undefined;
       try {
-        scene=new BoardingScene({ renderer: this.renderer, environment: this.environment.texture, root: this.root, hud: this.hud, quest, hero, crew, fighter, deck, fleet, walkthrough, entryRoom, onDeparture: () => void this.showSpace(save),onCivic:()=>void this.showDistrictConnector(save,'civic') });
+        scene=new BoardingScene({ renderer: this.renderer, environment: this.environment.texture, root: this.root, hud: this.hud, quest, hero, crew, fighter, deck, hangarShips: { striker, cruiser }, walkthrough, entryRoom, onDeparture: () => void this.showSpace(save),onCivic:()=>void this.showDistrictConnector(save,'civic') });
         if(signal.aborted)throw new DOMException('Scene load cancelled','AbortError');
         if(save.snapshot.revision!==before.revision)throw new Error('The saved route changed while the bridge was loading');
         if(!walkthrough&&!quest.begin(before.fighterShipKey).ok)throw new Error('The boarding checkpoint could not be saved');
         return scene;
       }
-      catch (error) { if(scene)scene.dispose();else{disposeObject(hero.scene);disposeObject(crew.scene);disposeObject(fighter.scene);disposeObject(deck.scene);for(const extra of fleet)disposeObject(extra.scene);}throw error; }
+      catch (error) { if(scene)scene.dispose();else{disposeObject(hero.scene);disposeObject(crew.scene);disposeObject(fighter.scene);disposeObject(deck.scene);disposeObject(striker.scene);disposeObject(cruiser.scene);}throw error; }
     });
     if (loaded) this.hud.hidden = true;
     else if (this.controller.lastError) {
