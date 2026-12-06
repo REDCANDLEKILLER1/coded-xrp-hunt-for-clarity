@@ -50,6 +50,7 @@ assert.ok(/boarding-deck-tabs/.test(map), 'the deck map has a tab per deck');
 assert.ok(/private refreshPage\(\)/.test(map) && /private hereId\(\)/.test(map), 'the map pages decks and knows where the hero is');
 assert.ok(/\(this\.host\.heroDeck\?\.\(\)\?\?0\)===this\.page/.test(map), 'the player marker draws only on the hero deck page');
 assert.ok(/DECK 1 · HANGAR DECK MAP/.test(map), 'the first page is Deck 1 in vessel mode');
+assert.ok(!/deckMapBounds\(\[\]\)/.test(map), 'map bounds never initialize from an empty deck — deckMapBounds throws on one (round 32 shipped this crash: every boarding load failed)');
 
 const css = readFileSync('src/style.css', 'utf8');
 assert.ok(/\.boarding-deck-tabs/.test(css) && /\.boarding-elevator/.test(css), 'tabs and elevator panel are styled');

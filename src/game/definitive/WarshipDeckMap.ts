@@ -43,7 +43,7 @@ export class WarshipDeckMap {
   private readonly view:DeckMapView={width:320,height:440,zoom:1,panX:0,panY:0};
   private selected:string|null=null;
   private mappedRooms:readonly (DeckMapRoomRect&{title:string})[]=[];
-  private bounds:ReturnType<typeof deckMapBounds>=deckMapBounds([]);
+  private bounds:ReturnType<typeof deckMapBounds>=deckMapBounds(DECK);
   private page=0;
   private readonly tabs=document.createElement('div');
   private pinchDistance:number|null=null;
