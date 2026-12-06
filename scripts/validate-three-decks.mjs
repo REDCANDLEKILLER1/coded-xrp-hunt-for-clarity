@@ -44,6 +44,20 @@ assert.ok(/this\.hero\.position\.set\(target\.x,deck\*DECK_LEVEL,target\.z-3\)/.
 assert.ok(/this\.elevatorPanel\.hidden=this\.vesselRoomId!==ELEVATOR_ROOM_IDS\[this\.deckIndex\]/.test(scene),
   'the elevator panel shows only inside a lobby');
 assert.ok(/vesselDecks:this\.peaceful\?VESSEL_DECKS:undefined/.test(scene), 'combat boarding never sees the upper decks');
+// Michael's visibility rule (2026-12-06): you see ONLY the deck you
+// stand on. As shipped, rooms were deck-scoped but door frames were
+// not — a Deck 3 frame rendered over Deck 2 read as a door floating
+// in the air, and Deck 1 stayed visible looking down over an edge.
+assert.ok(/private readonly doorGroups/.test(scene)
+  && /this\.doorGroups\.push\(\{deck:0,group:frame\}\)/.test(scene)
+  && /this\.doorGroups\.push\(\{deck,group:frame\}\)/.test(scene),
+  'every door frame group is registered with its deck — Deck 1 and upper decks alike');
+assert.ok(/entry\.group\.visible=entry\.deck===this\.deckIndex/.test(scene),
+  'door frames render only on the hero deck — no upstairs door floats over the deck below');
+assert.ok(/this\.doorPosts\.visible=this\.deckIndex===0/.test(scene)
+  && /this\.berthedShip\.visible=this\.deckIndex===0/.test(scene)
+  && /this\.exitField\.visible=this\.deckIndex===0/.test(scene),
+  'Deck-1 dressing (door posts, berthed ship, exit field) stays on Deck 1 — no seeing down into the lower deck');
 
 const map = readFileSync('src/game/definitive/WarshipDeckMap.ts', 'utf8');
 assert.ok(/boarding-deck-tabs/.test(map), 'the deck map has a tab per deck');

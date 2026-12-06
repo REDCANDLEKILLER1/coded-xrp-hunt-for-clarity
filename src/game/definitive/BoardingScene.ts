@@ -64,6 +64,14 @@ export class BoardingScene implements ManagedScene {
   private factionRevision = -1;
   private readonly terminals = new Map<BoardingRoom, Mesh>();
   private readonly doorPanels: { door: VesselDoor; deck: number; mesh: Mesh; other: Mesh; indicator: Mesh; openness: number }[] = [];
+  // Round 32 fix (Michael, 2026-12-06): door frames and the Deck-1
+  // set dressing join the rooms in deck-scoped visibility — from any
+  // deck you see ONLY your deck. An upper deck's frame left in the
+  // scene read as a door floating in the air from the deck below,
+  // and the lower deck stayed visible looking down over an edge.
+  private readonly doorGroups: { deck: number; group: Group }[] = [];
+  private doorPosts: InstancedMesh | null = null;
+  private berthedShip: Object3D | null = null;
   // Round 32: the three-deck vessel (DeckPlans). Peaceful mode only —
   // combat boarding never leaves Deck 1. `room` stays the Deck-1 quest
   // room; `vesselRoomId` is where XRPMan actually stands, per deck.
@@ -164,7 +172,7 @@ export class BoardingScene implements ManagedScene {
     const fighterZ=this.peaceful?CAPITAL_HANGAR.z:DECK_LAYOUT.landing.center[1];
     fighter.position.set(DECK_LAYOUT.landing.center[0],PARKED_HEIGHT,fighterZ);
     const canopy=fighter.getObjectByName('Canopy_Hinge');if(canopy)canopy.rotation.x=-1.15;
-    fighter.updateMatrixWorld(true);this.scene.add(fighter);
+    fighter.updateMatrixWorld(true);this.scene.add(fighter);this.berthedShip=fighter;
     if(this.peaceful&&host.striker){
       // Round 31 (GPT lane's Striker hangar): keep the fighter
       // hierarchy for Pilot_Exit and Canopy_Hinge, hide only its
@@ -456,10 +464,10 @@ export class BoardingScene implements ManagedScene {
         }
       }
     }
-    const frames=new InstancedMesh(this.box,this.trim,DECK_DOORS.length*3);const matrix=new Matrix4();let frameIndex=0;
+    const frames=new InstancedMesh(this.box,this.trim,DECK_DOORS.length*3);this.doorPosts=frames;const matrix=new Matrix4();let frameIndex=0;
     if(!this.peaceful||!this.host.doorFrame)this.scene.add(frames);
     for(const door of DECK_DOORS){
-      const frame=new Group();this.scene.add(frame);
+      const frame=new Group();this.scene.add(frame);this.doorGroups.push({deck:0,group:frame});
       if(this.peaceful&&this.host.doorFrame){
         // All seven placements reuse the one optimized, embedded-texture GLB geometry.
         // The asset is an OPEN frame. Moving door leaves remain separate runtime meshes.
@@ -496,7 +504,7 @@ export class BoardingScene implements ManagedScene {
    * asset is loaded), lifted to the deck's level. The instanced post
    * set stays a Deck-1 detail; the frame visual carries these. */
   private buildVesselDoor(door:VesselDoor,deck:number):void {
-    const frame=new Group();frame.position.y=deck*DECK_LEVEL;this.scene.add(frame);
+    const frame=new Group();frame.position.y=deck*DECK_LEVEL;this.scene.add(frame);this.doorGroups.push({deck,group:frame});
     if(this.host.doorFrame){
       const visual=this.host.doorFrame.scene.clone(true);
       visual.name='Regulatory_Blast_Door_Frame_V2';
@@ -815,9 +823,9 @@ export class BoardingScene implements ManagedScene {
     this.statsClock+=dt;if(this.statsClock>.08){this.paintWalkthroughHUD();this.statsClock=0;}
   }
   /** Round 32: the elevator. One shaft at (0,40) on every deck; step
-   * into any lobby and the panel offers the other decks. Riding is a
-   * move between stacked floors — the camera follows the hero, so the
-   * ship reads as one vessel with three levels. */
+   * into any lobby and the panel offers the other decks. Riding swaps
+   * which deck renders: Michael's rule (2026-12-06) — you see only
+   * the deck you stand on, never down into the one below. */
   private rideToDeck(deck:number):void {
     if(deck===this.deckIndex||deck<0||deck>=VESSEL_DECKS.length)return;
     this.clearWalkthroughInput();
@@ -845,6 +853,15 @@ export class BoardingScene implements ManagedScene {
       const room=this.vesselRoomById.get(id);
       group.visible=(this.roomDeck.get(id)??0)===this.deckIndex&&!!room&&(id==='hangar'||Math.hypot(room.x-this.hero.position.x,room.z-this.hero.position.z)<35);
     }
+    // Michael's rule (2026-12-06): you see only the deck you stand
+    // on. Door frames follow their deck like the rooms do, and the
+    // Deck-1 dressing — door posts, the berthed ship, the exit
+    // field — stays on Deck 1, so nothing floats and no deck shows
+    // through into another.
+    for(const entry of this.doorGroups)entry.group.visible=entry.deck===this.deckIndex;
+    if(this.doorPosts)this.doorPosts.visible=this.deckIndex===0;
+    if(this.berthedShip)this.berthedShip.visible=this.deckIndex===0;
+    this.exitField.visible=this.deckIndex===0;
     this.elevatorPanel.hidden=this.vesselRoomId!==ELEVATOR_ROOM_IDS[this.deckIndex];
     for(const [index,button] of this.elevatorButtons.entries())button.disabled=index===this.deckIndex;
     const ctx=this.map.getContext('2d');if(!ctx)return;
