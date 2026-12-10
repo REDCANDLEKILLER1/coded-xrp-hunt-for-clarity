@@ -1,5 +1,7 @@
 # Grok playtest findings — CODED: XRP, RCK wingman + director build
 
+> **On-foot RPG battle spec (783608c, 2026-12-09):** [grok/rpg-battle-spec-2026-12-09.md](rpg-battle-spec-2026-12-09.md) — FF7-style random encounters + ATB menu battles for the warship decks; pilot + RCK; separate on-foot save; narrow-victory tuning.
+
 > **Elevator animation spec (783608c, 2026-12-09):** [grok/elevator-animation-spec-2026-12-09.md](elevator-animation-spec-2026-12-09.md) — current ride is a cut + camera slide; spec for an animated ride with the swap hidden behind closed lobby doors.
 
 Branch under test: `muse/rck-wingman-boss` @ `c5b7264` (the packet says 431f101 / 4d8223d; the branch has since gained c5b7264).
