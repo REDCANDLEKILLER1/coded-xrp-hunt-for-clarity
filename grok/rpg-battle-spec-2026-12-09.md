@@ -12,6 +12,21 @@
 
 Earlier canon this builds on: `docs/deck-plan-draft-2026-12-05.md` (approved: FF7/8 scene battles, random encounters with per-deck tables, staged bosses, levels 1→99, boss level checks ~5 / ~12 / ~20) and design-doc entry 40 (the interior's future is an RPG; the vessel starts empty and big). Author: Grok. For Remy to implement. Nothing committed to `muse/*`, `astra/*` or `main`; no Vercel changes.
 
+## Michael's decisions 2026-12-09
+
+Michael answered all 8 open questions. These override anything earlier in this spec or in Silka's plan.
+
+| # | Question | Michael's decision | Where it lands in this spec |
+|---|---|---|---|
+| 1 | Brig prisoner | **Mr Zamn** is the prisoner in the Deck 2 brig. Canon has him rescued on Deck 1, so that rescue beat moves to the D2 brig. | §17 (every code/text spot that changes) |
+| 2 | Forward on the ship | **The bridge end is the front of the ship.** | §16.3 note; addendum `grok/deck-rooms-plan-decisions-2026-12-09.md` |
+| 3 | Deck 3 level span | **Lower the Captain's level** so Deck 3 is a shorter climb. | §6, §7.1, §9.5: Captain check **L16** (was ~20) |
+| 4 | D2 RCK Core | **Confirmed:** a safe room where RCK plugs in and unlocks an ability. Not a join point. | §16.5 |
+| 5 | RCK in battle | **RCK acts on AUTO.** His AI helps but never beats the fight for the player. | §5.1 (limits), §9.6 (sim) |
+| 6 | ATB mode | **Wait mode:** bars pause while a menu is open. | §4 |
+| 7 | Healing | **Scarce:** one starting Patch Kit (UI name **Liquidity Cell**); save points heal 25%. | §7.2 |
+| 8 | Item names | **UI uses Silka's flavour names** (Liquidity Cell, Drop Vial, …). | §7.2, §16.1 |
+
 ## 0. What exists to plug into (783608c)
 
 | Area | Where | What matters for the RPG |
@@ -131,7 +146,7 @@ A beaten boss room reports tag `safe` at runtime (`afterBoss`).
 
 ## 4. ATB rules and commands
 - **Bar:** 0–100. Fill rate = `20 × SPD/10` per second → SPD 10 fills in 5.0 s, SPD 12 in 4.2 s. Uses the capped dt from `SceneController`.
-- **Mode:** **Active** by default (FF7 default): bars keep filling while menus are open. A **Wait** option (bars pause while a target/list menu is open) is a settings toggle for accessibility. Michael can choose.
+- **Mode: Wait (Michael, 2026-12-09).** All bars (party, RCK auto, enemies) pause while any command, skill, item or target menu is open, and while the battle-start swirl and boss entrance talk scene play. Bars resume when the menu closes or the chosen action starts. There is no Active option in the slice. Wait mode means the player can take as long as they like to choose; it does not change damage or turn order, so the sims below (which step time continuously) still apply.
 - When a party member's bar is full, their command menu becomes available. Only one menu is open at a time, in ATB-ready order.
 - After a command is chosen, the actor's bar resets to 0 and the action plays (animation + sfx + damage number), about 0.8 s. Other bars keep filling.
 - **Commands:**
@@ -162,7 +177,26 @@ A beaten boss room reports tag `safe` at runtime (`afterBoss`).
 | Jam Signal | 2 | Target enemy ATB −40% and −20% ATK for 2 turns |
 | Rally | 3 | Pilot's next action +30% damage |
 
-RCK's AI (when not player-controlled): default **player controls both**. Option: RCK auto with priority Scan → Patch Up if an ally < 30% → Cover Fire. RCK's damage share is tuned to about 35% of party damage (see section 9), so he never wins it alone.
+RCK's control: **AUTO (Michael, 2026-12-09).** The player commands only the pilot; RCK picks his own actions. Rules and limits in 5.1. In the three-boss sim RCK deals about **23–26%** of party damage (§9.6), and with the pilot passive the party wins **0%** of boss fights, so the player decides the outcome.
+
+### 5.1 RCK auto AI (Michael: RCK acts on AUTO)
+The player never opens a menu for RCK. When RCK's ATB fills he acts at once (in Wait mode his bar also pauses while the pilot's menu is open).
+
+**Priority each RCK turn:**
+1. **Patch Up** (12 HP, 2 Focus) only if: a living ally is below **40% HP**, RCK has ≥ 2 Focus, and his **Patch Up cooldown is 0**. Cooldown: **3 RCK turns** after each Patch Up.
+2. **Jam Signal** (2 Focus) on the strongest enemy, at most once per battle, only in boss fights.
+3. **Scan** (1 Focus) on the boss at the start of a boss fight, once.
+4. Otherwise **Cover Fire** (power 70) on the lowest-HP enemy.
+
+**Limits (so RCK helps but never wins it):**
+- **No revives.** RCK cannot use Ledger Restore and has no revive move. If the pilot goes down, RCK cannot bring them back.
+- **No items.** RCK never uses the party's items (Liquidity Cell etc.); items are the pilot's command only.
+- **Patch Up cooldown** 3 RCK turns and a 12 HP cap (24 HP after the RCK Core upgrade, same cooldown).
+- **Damage cap:** Cover Fire stays at power 70, about 60% of the pilot's basic hit.
+- **Focus** is shared per character; RCK's auto never spends the pilot's Focus.
+- **Down pilot = loss pressure:** if the pilot is down, RCK keeps fighting but cannot heal or revive the pilot, so a downed pilot is only saved by the player's own earlier choices (items, Defend, fleeing random fights).
+
+**Upgrade (RCK Core, §16.5):** one new auto behaviour, e.g. Overclock, still under the same limits.
 
 ## 6. Enemies (warship crew) and deck boss
 
@@ -182,16 +216,16 @@ Stats at the level the deck expects. Damage formula in section 9.
 - Visible in the room: Warden at (0, 31.5) with guards at (-4.5, 29.5) and (4.5, 29.5) (Silka §4.3). Walking within the **6 m trigger** (Silka; `z ≈ 25`) starts the entrance talk scene (section 10), then the battle.
 - BOSS ROOM: no randoms until beaten, then SAFE.
 
-**Three staged bosses (Silka §4.3 positions; stats for decks 2–3 are first-pass and need their own sims):**
+**Three staged bosses (Silka §4.3 positions; stats re-tuned with the three-boss sim in §9.6):**
 
 | Boss | Room | Guards | Trigger | Level check | Boss stats HP / ATK / DEF / SPD | XP |
 |---|---|---|---|---|---|---|
 | **Ledger Warden** | `core` (D1) | 2: Trooper + Drone | 6 m | ≈ L5 | 320 / 16 / 9 / 8 | 60 |
-| **Chief Jailer** | `d2_brig` (D2) | 3: Enforcer + Security Hound + Compliance Caster | 6 m | ≈ L12 | 900 / 34 / 20 / 10 | 400 |
-| **The Captain** | `d3_bridge` (D3) | 4: 2 Elite Bridge Guard + 2 Elite Warden-Caster | 7 m (Silka) | ≈ L20 | 1,900 / 52 / 32 / 11 | 1,200 |
+| **Chief Jailer** | `d2_brig` (D2) | 3: Enforcer + Security Hound + Compliance Caster | 6 m | ≈ L12 | **600** / **27** / 20 / 10 | 400 |
+| **The Captain** | `d3_bridge` (D3) | 4: 2 Elite Bridge Guard + 2 Elite Warden-Caster | 7 m (Silka) | **≈ L16** (Michael: lower; was ~20) | **650** / **30** / 26 / 11 | 700 |
 
 - Group layout: boss on a 0.15 m dais, guards in an arc, about 10 m wide × 5 m deep, standing between the player and the next door (Silka §3.4).
-- Deck 3 elites (first pass): **Elite Bridge Guard** 150 / 30 / 22 / 10, XP 360; **Elite Warden-Caster** 120 / 22 / 18 / 12, XP 340 (XP set by the level-span math in 7.1).
+- Deck 3 elites (re-tuned for the L16 Captain): **Elite Bridge Guard** 108 / 18 / 14 / 6, XP 200; **Elite Warden-Caster** 53 / 7 / 6 / 9, XP 160. These are 1.2× the Deck 2 Enforcer / Caster stats. The earlier first-pass elites (150/30/22 and 120/22/18) plus Captain 1,900/52/32 lost **0 of 300** at every level from L14 to L20, so they were unusable.
 - Deck 2 and Deck 3 enemy XP is raised so Silka's battle counts hit the level checks; values in 7.1.
 
 ## 7. XP, levels, stats, items, chests
@@ -206,34 +240,36 @@ Stats at the level the deck expects. Damage formula in section 9.
 
 - **XP to next level** = `round(20 × L^1.6)`: L1→2: 20, 2→3: 61, 3→4: 116, 4→5: 184, 5→6: 263. Cumulative to reach L5: **381 XP**.
 - Levels 1→99 (design draft). Cap growth linearly as above; revisit past L20.
-- **Aligned with Silka §6.2** (suggested battles to reach each boss on level): **D1 ~8–10** (L1→L5), **D2 ~16–22** (L5→L12), **D3 ~14–20** (L12→L20). The earlier draft said 20–24 deck-1 fights, which was too many.
-- Cumulative XP (curve above): L5 = 381, L12 = 4,399, L20 = 17,376. So the spans are: D1 381 XP over 8–10 battles → **~40 XP/battle**; D2 4,018 XP over 16–22 → **~200 XP/battle**; D3 12,977 XP over 14–20 → **~750 XP/battle**.
+- **Aligned with Silka §6.2** (suggested battles to reach each boss on level): **D1 ~8–10** (L1→L5), **D2 ~16–22** (L5→L12). **D3 re-tuned (Michael: lower the Captain):** Captain check **L16**, span L12→L16, target **~8–10 battles** (was L12→L20 over 14–20 battles). The earlier draft said 20–24 deck-1 fights, which was too many.
+- Cumulative XP (curve above): L5 = 381, L12 = 4,399, L20 = 17,376. So the spans are: D1 381 XP over 8–10 battles → **~40 XP/battle**; D2 4,018 XP over 16–22 → **~200 XP/battle**; D3 (to L16) 5,165 XP over ~8–10 → **~520–650 XP/battle** (was 12,977 XP to L20).
 - Enemy XP per deck (raised from the first draft's 5–22 flat):
 
 | Deck | Enemy XP | Typical group (2 enemies) |
 |---|---|---|
 | 1 | Drone 18, Trooper 22, Maintenance Bot 26 | ~40–48 |
 | 2 | Hound 90, Caster 100, Enforcer 120 | ~190–220 |
-| 3 | Elite Bridge Guard 360, Elite Warden-Caster 340 | ~680–720 |
+| 3 | Elite Bridge Guard 300, Elite Warden-Caster 250 | ~550 (two guards) |
 
 - The Warden's 60 XP lands after the level check, so it helps Deck 2 rather than Deck 1.
 - Boss drops (Silka placeholders): Warden → Ledger Shield + Authority Chip; Jailer → Jailer's Clearance Tag (+ frees the prisoner); Captain → Route Ledger.
 
 ### 7.2 Items (on-foot inventory, separate from flight `inventory`)
-| Item (this spec) | Silka's placeholder | Effect | Scarcity |
+**UI names are Silka's flavour names (Michael, 2026-12-09).** The "internal id" column is only for code.
+
+| UI name (Silka) | Internal id | Effect | Scarcity |
 |---|---|---|---|
-| **Patch Kit** | LIQUIDITY CELL | Heal 30 HP, one ally | Start with **1**. Chests give 1–3. No shop in the slice. |
-| **Patch Kit+** | CELL+ | Heal 80 HP, one ally | Chests |
-| **Full Restore** | FULL RESERVE | Heal one ally to full | Rare chest; post-boss chest |
-| **Antidote** | TRUSTLINE PATCH | Cure one status | Chests |
-| **Reviver** | LEDGER RESTORE | Revive a downed ally at 25% HP | Rare (med bay chest) |
-| **Charge** | ESCROW CHARGE | Throwable, power 180, single enemy | Chests |
-| **Focus Cell** | DROP VIAL | +2 Focus in battle | Chests |
+| **LIQUIDITY CELL** | `patch_kit` | Heal 30 HP, one ally | Start with **1** (Michael). Chests give 1–3. No shop in the slice. |
+| **CELL+** | `patch_kit_plus` | Heal 80 HP, one ally | Chests |
+| **FULL RESERVE** | `full_restore` | Heal one ally to full | Rare chest; post-boss chest |
+| **TRUSTLINE PATCH** | `antidote` | Cure one status | Chests |
+| **LEDGER RESTORE** | `reviver` | Revive a downed ally at 25% HP; pilot only, never RCK auto | Rare (med bay chest) |
+| **ESCROW CHARGE** | `charge` | Throwable, power 180, single enemy | Chests |
+| **DROP VIAL** | `focus_cell` | +2 Focus in battle | Chests |
 | *(currency)* | DROPS | On-foot currency only; never flight `credits` | |
 
 On-foot gear in Silka's list (Clawback Gauntlet, No-Ripple Boots, Freeze-Proof Visor, Reserve Plate, Ledger Shield, Elite Plate, Genesis Reserve) is a later phase; it lives in the on-foot inventory only.
 
-Healing is scarce by design: the med bay (deck 2) fully heals once per visit-cycle (cooldown: after 3 battles), and save points restore 25% HP.
+Healing is scarce (Michael, 2026-12-09): **one starting Liquidity Cell**, and **save points (Ledger Close Beacons) restore 25% HP**. The med bay pod (SP-2B) does not give a free full heal.
 
 ### 7.3 Chests
 - Chest positions and contents come from Silka §5 per-room lists (2.2 counts: D1 8 chests + 4 pickups, D2 9 + 5, D3 6 + 2). Silka's "Seizure Lockbox" is this spec's **chest**; her floor "pickup" is a **pickup**.
@@ -297,6 +333,36 @@ The sim gives the pilot a skill (power 150) every 3rd turn, RCK a 12 HP Patch Up
 | 5 | 75% | 89 (18%) | 7.5% | 2% |
 
 **Reading:** at the draft's level check (~5), arriving full gives a hard but winnable fight that ends around a quarter HP. Arriving worn down (75%) mostly loses, and level 3 never wins. That matches "possible but not easy" and makes the safe lobby / save point before the core matter. These numbers come from a simplified AI (focus weakest enemy, heal under 35%). Real play with skills and Scan will shift them; retune after the first playtest.
+
+### 9.5 Three-boss sim (Warden, Jailer, Captain), RCK on AUTO, Wait mode
+Script: `/workspace/pwdeck/sims2/boss3.py` + `final2.py` (copied to `grok/playtest-logs/rpg-spec/`). 500 seeds per cell. Same damage formula (§9.1, no crits in the sim). Pilot: attacks, uses Pulse Strike (power 150) every 3rd turn, uses the one starting Liquidity Cell (30 HP) when someone is below 35%. RCK auto per §5.1 (Patch Up 12 HP, cooldown 3 RCK turns, only below 40%; otherwise Cover Fire 70). Win = boss down. Party stats scale per §7.1.
+
+| Boss (guards) | Party level | Win %, full HP at entry | Median party HP % left (wins) | Win %, 75% HP at entry | Pilot passive (does nothing) | No RCK in party |
+|---|---|---|---|---|---|---|
+| **Warden** 320/16/9 + Trooper, Drone | 3 | 1.6% | 4.8 | 0% | 0% | 0% |
+| | 4 | 94.0% | 22.3 | 24.6% | 0% | 0% |
+| | **5 (check)** | **100%** | **42.0** | 96.8% | 0% | 15.8% |
+| | 6 | 100% | 50.2 | 100% | 0% | 87.4% |
+| **Jailer** 600/27/20 + Enforcer, Hound, Caster | 10 | 0% | — | 0% | 0% | 0% |
+| | 11 | 55.6% | 9.8 | 0% | 0% | 0% |
+| | **12 (check)** | **98.4%** | **21.4** | 19.0% | 0% | 0% |
+| | 13 | 100% | 31.5 | 82.4% | 0% | 5.6% |
+| **Captain** 650/30/26 + 4 elites (1.2× D2 stats) | 13 | 0% | — | 0% | 0% | 0% |
+| | 14 | 7.2% | 3.4 | 0% | 0% | 0% |
+| | 15 | 88.0% | 13.3 | 1.2% | 0% | 0% |
+| | **16 (new check)** | **99.8%** | **24.2** | 30.4% | 0% | 0% |
+
+**Reading:**
+- **Level checks hold:** each boss is a wall one level below its check (Warden L3 1.6%, Jailer L10 0%, Captain L14 7.2%) and winnable at the check when the party arrives at full HP. Arriving at 75% HP mostly loses for the Jailer (19%) and Captain (30%), so saving and healing before a boss matters.
+- **Warden at L5 is easier in this sim** (100%, 42% left) than in the earlier §9.4 table (79%, 25%). Differences: this sim ends the fight when the boss falls, counts no crits, and RCK patches only below 40% with a cooldown. Treat §9.4 as the harsher reading; playtest decides.
+- **Captain L16 vs L15:** L16 gives 99.8% / 24% left; L15 gives 88% / 13% left. L16 is the proposed lowered check; L15 is the narrower option if Michael wants Deck 3 tighter.
+- **Jailer re-tune:** the first-pass Jailer (900/34) won 0% at L12; 600/27 gives the narrow curve above.
+
+### 9.6 Does the player decide the outcome with RCK on auto?
+- **Pilot passive** (pilot takes no action; RCK auto keeps acting): **0% wins on all three bosses at every level tested.** RCK alone never wins a boss fight.
+- **No RCK** (pilot alone): Warden L5 15.8%, Jailer L12 0%, Captain L16 0%. RCK's help matters, but it is not the deciding factor except as support.
+- **RCK damage share:** 23–26% of party damage across the three bosses (lower than the ~35% deck-1 estimate in §9.2 because bosses have high DEF and RCK's Cover Fire is power 70).
+- Conclusion: with the §5.1 limits (no revives, no items, Patch Up on a 3-turn cooldown, damage cap), RCK helps but the outcome follows the pilot's play.
 
 ## 10. Voice and line hooks (living pools)
 - Reuse the talk-scene machinery: `BanterLine { speaker, text }`, speakers `'wingman' | 'boss' | 'xrpman'`. Lines advance on their **own** `coded:voice-ended`, with the reading-time backstop. Extract the talk-scene runner from `Game2A` into a shared `TalkSceneRunner.ts` so the RPG battle and boss entrance can use it without the flight loop. Don't copy it.
@@ -410,19 +476,19 @@ Silka left two explicit `[TERM?]` marks and a set of placeholder item names "to 
 | SAFE / ENCOUNTER / BOSS ROOM | Same tags | BOSS ROOM → SAFE after the boss (`afterBoss`). |
 | "SEIZURE LOCKBOX" | **Chest** | One-time, INTERACT, `chestsOpened`. |
 | Floor glint | **Pickup** | Walk-over. |
-| LIQUIDITY CELL | **Patch Kit** (heal 30) | |
-| CELL+ | **Patch Kit+** (heal 80) | |
-| FULL RESERVE | **Full Restore** (full HP) | |
-| TRUSTLINE PATCH | **Antidote** (cure status) | |
-| LEDGER RESTORE | **Reviver** (revive at 25%) | |
-| ESCROW CHARGE | **Charge** (throwable, power 180) | |
-| DROP VIAL | **Focus Cell** (+2 Focus) | Silka calls it "the resource item"; Focus is the on-foot battle resource. |
+| LIQUIDITY CELL | Liquidity Cell (heal 30); internal id `patch_kit` | UI name = Silka's name (Michael) |
+| CELL+ | Cell+ (heal 80); `patch_kit_plus` | |
+| FULL RESERVE | Full Reserve (full HP); `full_restore` | |
+| TRUSTLINE PATCH | Trustline Patch (cure status); `antidote` | |
+| LEDGER RESTORE | Ledger Restore (revive at 25%); `reviver`; pilot only | |
+| ESCROW CHARGE | Escrow Charge (throwable, power 180); `charge` | |
+| DROP VIAL | Drop Vial (+2 Focus); `focus_cell` | Silka calls it "the resource item"; Focus is the on-foot battle resource. |
 | DROPS | On-foot currency | Separate from flight `credits`. |
 | "filling turn bars" | **ATB bars** | |
 | "hidden step counter" | **Encounter step counter** (`EncounterSystem`) | |
 | Staged group / "boss + 2–4 guards" | **Boss stage** | Entrance talk scene at trigger 6 m (Captain 7 m). |
 
-Item effects for Silka's names are first proposals; the names themselves can stay in Silka's voice if Michael prefers (see open questions).
+Michael decided (2026-12-09) that the UI uses Silka's flavour names.
 
 ### 16.2 What changed in this spec to match her plan
 | Topic | Before | Now |
@@ -436,7 +502,7 @@ Item effects for Silka's names are first proposals; the names themselves can sta
 | Items | Patch Kit, Stim, Focus Cell, Deck Keycard | Mapped to her placeholder list (7.2) |
 
 ### 16.3 Level spans
-Silka: arrive D1 at L1, D2 at ≈5–6, D3 at ≈12–13; boss checks ≈5 / ≈12 / ≈20. With the XP values in 7.1 the expected battles are within her counts. Deck 3's span (L12→L20 on a ~50 m deck) stays her open decision: the designed grind lane (bridge north half, E5, 40 m per battle → one round trip ≈ one battle) or a lower Captain check.
+Silka: arrive D1 at L1, D2 at ≈5–6, D3 at ≈12–13; boss checks ≈5 / ≈12 / ≈20. With the XP values in 7.1 the expected battles are within her counts. **Resolved (Michael, 2026-12-09): lower the Captain's level.** Captain check **L16**, so Deck 3 is L12→L16 (~8–10 battles, §7.1). Also decided: **the bridge end is the front of the ship**, so on Deck 3 progress runs toward the bridge (lower z) and the chart room is behind it.
 
 ### 16.4 Code check: C5 wing/atrium overlap (1 m)
 Silka's C5 (code-reading only on her side): the deck-2 wings (`d2_medbay`, `d2_quarters`) overlap the atrium by 1 m, so the wing inner wall at x = ±11 might not be cut at the doorway.
@@ -456,18 +522,73 @@ On screen (`/?review=walkthrough`, Deck 2 crew atrium, hero at (-5.9, 0), camera
 
 ### 16.5 RCK in the party (Michael, via Silka, 2026-12-09)
 - **Decided:** RCK is XRPMan's AI assistant in a robot body, so **RCK is in the on-foot party from the start** (level 1, Deck 1). This matches section 5 (RCK's own moves) and the narrow-victory tuning (his share ≈ 35% of party damage).
-- **Proposal (Silka's suggestion, not yet confirmed by Michael):** the Deck 2 **RCK Core** (`d2_core`, SAFE + save point SP-2A) is RCK's **plug-in and power-up safe room**. RCK docks there once and unlocks an ability; it is not a join point. Design sketch if Michael accepts:
+- **Confirmed (Michael, 2026-12-09):** the Deck 2 **RCK Core** (`d2_core`, SAFE + save point SP-2A) is RCK's **plug-in and power-up safe room**. RCK docks there once and unlocks an ability; it is not a join point. Design sketch:
   - Trigger: first visit to `d2_core`, INTERACT at the core terminal (existing `interact()` path, `BoardingScene.ts:904`).
-  - Unlock: one new RCK move for the Skill menu, e.g. **Overclock** (RCK's next two support moves cost 0 Focus) or an upgraded **Patch Up** (12 → 24 HP). Keep it support-leaning so RCK still never wins fights alone.
+  - Unlock: one new RCK auto behaviour, e.g. **Overclock** (RCK's next two support moves cost 0 Focus) or an upgraded **Patch Up** (12 → 24 HP). Keep it support-leaning so RCK still never wins fights alone.
   - Recorded in the on-foot save (`rckUpgrades: string[]`), never in the flight save.
   - Afterwards the room stays SAFE + save point.
 
-### 16.6 Open questions for Michael (Silka's + Grok's, duplicates removed)
-1. **Brig prisoner (Silka C8):** an unnamed Fleet-trained crew medic as a non-party cameo (Silka's recommendation), or Zamn / Corn (both contradict canon)?
-2. **RCK Core proposal (Silka's suggestion, not yet confirmed by Michael):** the Deck 2 RCK Core (`d2_core`, SAFE + SP-2A) is RCK's plug-in and power-up safe room, with an ability unlock. It is **not** where RCK joins.
-3. **RCK battle control (Grok):** does the player give RCK his commands in battle (this spec's default), or does RCK act on auto?
-4. **Which way is "forward" on the ship (Silka)?** The draft puts the bridge at the front, but the chart room is behind it at lower z.
-5. **Deck 3 level span (Silka):** L12→L20 on a ~50 m deck. Keep the designed grind lane, or lower the Captain's level check?
-6. **ATB mode (Grok):** Active by default (bars fill while menus are open) or Wait (bars pause in menus)? FF7 lets the player choose; which should be the default?
-7. **Healing scarcity (Grok):** keep one starting Patch Kit and save points restoring 25% HP, or let the med bay heal pod (Silka's SP-2B, "battle spec to define") fully heal the party for free?
-8. **Item names (Grok):** use Silka's flavour names (Liquidity Cell, Drop Vial, Trustline Patch…) in the UI, or the plain battle names (Patch Kit, Focus Cell, Antidote) from the mapping above?
+### 16.6 Open questions for Michael
+All 8 questions from the last round are answered (see "Michael's decisions 2026-12-09" at the top). Still to confirm:
+1. **Zamn model:** Michael says a rigged, animated Zamn exists in his Meshy account, and that the newest Zamn (shield wrongly attached) must not be used. The Meshy API task list available to this key (99 tasks, oldest 2026-10-26; rigging and animation lists empty) has **no Zamn task**, so no candidates or thumbnails could be listed. Michael needs to point to the model (share link or task id), or confirm using the repo's `public/assets/models/mr_zamn.glb` (clips Hit, Idle, Interact, Run, Walk).
+2. **Captain level number:** this spec proposes **L16** as the lowered check (Michael said "lower", no number). L15 is the narrower alternative (§9.5).
+
+## 17. Brig plan: Mr Zamn is the Deck 2 prisoner (Michael, 2026-12-09)
+
+### 17.1 The moved beat
+- **Today (canon in code, `783608c`):** Mr Zamn is found on **Deck 1** in the Security Atrium (`rescue`), behind a hidden "detention route" wall seam. Finding the seam sets `boarding.hidden_route`; talking to him completes `rescue_junction`, which sets `crew.zamn_introduced`; he then follows the hero as a companion on Deck 1. The recruit flag `recruits: 'mr_zamn'` is added later, at `bridge_secured`.
+- **New:** the Zamn rescue moves to the **Deck 2 brig** (`d2_brig`). Zamn sits in the lit holding cell (Silka's hero prop HOLDING CELL CAGE at (-6,-17)). The Chief Jailer + 3 guards stand between the entrance and the cell. After the Jailer falls the brig turns SAFE, the cell opens, and the rescue beat plays.
+- **Zamn is not a party member** in the RPG (party = pilot + RCK). He is a rescued cameo. Whether he then follows as a non-party companion (as on Deck 1 today) is Remy's call; the spec assumes he stays in the brig / walks to the Deck 2 lobby.
+
+### 17.2 Code and text spots that change (all @ `783608c`)
+| # | File:line | Today | Change for the D2 brig |
+|---|---|---|---|
+| 1 | `BoardingQuest.ts:16` | Objective `rescue_junction`: "Break the Security Atrium team, restore scanner power, expose the detention route, and find Mr Zamn." | Remove "and find Mr Zamn"; new D2 objective "Defeat the Chief Jailer and free Mr Zamn from the brig." |
+| 2 | `BoardingQuest.ts:79` | `rescue_junction` requires `boarding.rescue` cleared + `boarding.hidden_route` + `boarding.engineering_power` | Drop the Zamn link: `rescue_junction` no longer means "found Zamn". Add a D2 flag `onfoot.zamn_freed` in the **on-foot save** (§8), not `DefinitiveSave`, unless the campaign needs it (see #5). |
+| 3 | `BoardingQuest.ts:87` | `rescue_junction` adds `crew.zamn_introduced` | Move `crew.zamn_introduced` to the brig rescue beat. |
+| 4 | `BoardingQuest.ts:104-108` | `findHiddenRoute()` sets `boarding.hidden_route`, weapon upgrade to 3 | Keep the secret and the Arc Scattergun reward, but its text must stop pointing to Zamn (#8). |
+| 5 | `BoardingQuest.ts:97`, `SpaceProgress.ts:29`, `MarsRelief.ts:76` | `recruits: 'mr_zamn'` added at `bridge_secured` / space / Mars fixtures | Check whether later chapters read `recruits: mr_zamn`. If the brig comes before `bridge_secured` in the new flow, keep the recruit grant where later content expects it, or grant it at the brig rescue. Don't double-add (it already guards with `includes`). |
+| 6 | `BoardingScene.ts:912-914` | Crew INTERACT lines: "MR ZAMN · Clear this junction. Then I can move with you." / Zamn conversation / "On your shoulder…" | Deck 1 loses these. In the brig: cell line before the boss, rescue conversation after. |
+| 7 | `BoardingScene.ts:913` | `conversation(BOARDING_DIALOGUE.zamn,'rescue_junction')` | Point to a new brig scene `BOARDING_DIALOGUE.zamn_brig`; keep `story.earth.zamn` id if saves record it, or add a new id and accept old saves keep the old receipt. |
+| 8 | `BoardingScene.ts:921` | Rescue-room terminal: "The detention passage is open. Find Mr Zamn behind it." | "The detention passage is open." (no Zamn). |
+| 9 | `BoardingScene.ts:909` | "SECRET FOUND · Detention route open. ARC SCATTERGUN acquired." | Keep (reward), no Zamn mention needed. |
+| 10 | `BoardingScene.ts:1063` | Before rescue, Zamn placed at `[9,6]` once `boarding.hidden_route`, visible in `rescue` | Don't place Zamn on Deck 1. Place him in the D2 brig cell; the deck-scoped visibility (`:842`, crew hidden when `deck!==0`) must allow the brig Zamn on Deck 2. |
+| 11 | `BoardingScene.ts:1071` | Hidden panel visible until `boarding.hidden_route` | Keep as secret wall; no Zamn behind it. |
+| 12 | `BoardingScene.ts:714-722`, `1075-1090` | Zamn follows and fires as companion after rescue | Decide: stays in brig, or follows as non-party companion across decks (upper decks ignore obstacles, `:796`). |
+| 13 | `Dialogue.ts:47-51` | `zamn` scene: "You opened the bay? Good. Help me get these people through it." / "You came for the crew?" / "Somebody had to. The doors decided they were company property." / "Let's change the policy." | Rewrite for a cell: e.g. ZAMN "Took you long enough. They logged me as seized property." Keep the id if reused. |
+| 14 | `BoardingQuest.ts:213`, `:217`, `:231` | Review fixtures remove/add `mr_zamn` | Update fixtures if `rescue_junction` semantics change. |
+| 15 | `scripts/validate-boarding-quest.mjs:81, 88-101, 113` | Asserts hidden route + engineering power gate `rescue_junction`; Zamn dialogue receipt; recruits `['mr_zamn']` | Update assertions for the moved beat; add a brig rescue test. |
+| 16 | Silka `grok/deck-rooms-plan-2026-12-09.md` C8 (line 36), §4.4(1) (257), atrium "Zamn's marker" (307), brig "Prisoner" (438) | Recommends unnamed medic | Superseded by Michael: Zamn. See addendum. |
+
+Save note: existing campaign saves that already have `crew.zamn_introduced` from Deck 1 must not re-trigger the brig rescue as a new story beat; treat `crew.zamn_introduced` as "already met" and play a shorter brig line.
+
+### 17.3 Zamn model
+- Michael: a rigged and animated Zamn exists in his Meshy account; **do not use the newest Zamn**, whose shield is wrongly attached to the body; pick the best earlier rigged/animated version.
+- **Checked read-only (2026-12-09):** `GET /openapi/v2/tasks` (all types, 99 tasks, oldest 2026-10-26), `?type=rig`, `?type=animate`, `?type=rig-check`, `GET /openapi/v1/rigging`, `GET /openapi/v1/animations`. **No task mentions Zamn**, and the rigging/animation lists are empty. Task asset URLs have expired (thumbnails return 403). So no Zamn candidates or thumbnails could be saved to `/workspace/pwdeck/zamn-candidates/`.
+- Repo model: `public/assets/models/mr_zamn.glb` (3 versions in git history: 26aacab 2026-09-06, 6268b28 2026-09-07, 358c806 2026-09-13). Clips: `Hit`, `Idle`, `Interact` (all three); `Run`, `Walk` added in 358c806. No node or material is named "shield" in any version, though `docs/definitive/MASTER_PLAN.md:207` describes his costume as "TruFi blue heavy armor, shield and gauntlets".
+- **Need from Michael:** a share link or task id for the earlier Zamn, or confirmation to use the repo GLB.
+
+**Zamn candidates checked (read-only, 2026-12-09 evening CT).** No Meshy API list endpoint returns a task named Zamn: the full task list (`/openapi/v2/tasks`, 99 tasks, 2026-10-26 → 2026-11-16) has four "Sci-Fi Armored Soldier" 3D tasks and nothing else character-like; the rigging (`/openapi/v1/rigging`) and animation (`/openapi/v1/animations`) lists are empty. Models made only in the Meshy web app, or whose assets have expired (Meshy expires task assets after ~3 days; these expired 2026-11-11), are not reachable by the API.
+
+| # | Source | Id | Created (CT) | Shield? | Rigged | Animations | Formats | Note |
+|---|---|---|---|---|---|---|---|---|
+| A1 | Meshy API, image-to-3d | `c12d4a94-306b-4b60-b3a6-c9d5256a782a` | 2026-11-08 15:01 | Unknown | No rig output | None listed | GLB (2,095,516 faces) | Name "Sci-Fi Armored Soldier"; thumbnail and model URLs return 403 (expired) |
+| A2 | Meshy API, image-to-3d | `6bdb6c61-9c53-5616-887c-706963e3dd6e` | 2026-11-08 15:03 | Unknown | No rig output | None listed | GLB (2,095,516 faces) | Same name; expired |
+| A3 | Meshy API, multi-image-to-3d | `89a8409e-3f7a-40b3-a6ab-a3ef0bdd7a5d` | 2026-11-08 15:24 | Unknown | No rig output | None listed | GLB (1,528,050 faces) | Same name; expired |
+| A4 | Meshy API, multi-image-to-3d | `5298e25c-e691-5462-b8e5-a555c0240c01` | 2026-11-08 15:26 | Unknown | No rig output | None listed | GLB (1,528,050 faces) | Newest "armored soldier" in the API; expired |
+| R1 | Repo `public/assets/models/mr_zamn.glb` @ git `26aacab` | blob `4cd4eb3` | 2026-09-06 17:07 | **Yes, held upright in front of the chest** | Yes (163-joint skin) | Hit, Idle, Interact | GLB, 43,654 tris | **Best earlier version: shield sits properly on the arm** |
+| R2 | Repo `mr_zamn.glb` @ git `6268b28` | blob `7c79e60` | 2026-09-07 02:55 | Yes, dropped low and tilted in front of the thigh | Yes | Hit, Idle, Interact | GLB, 43,654 tris | Shield placement looks wrong |
+| R3 | Repo `mr_zamn.glb` @ git `358c806` (current on `783608c`) | blob `dd57c78` | 2026-09-13 14:32 | Yes, same low tilted placement as R2 | Yes | Hit, Idle, Interact, Run, Walk | GLB, 43,654 tris | **Newest repo version: excluded per Michael** |
+
+- **Pick:** R1 (`26aacab`) if Michael means the repo model. Trade-off: it has no Walk/Run clips, so leaving the cell would need the Walk/Run clips retargeted from R3 (same 163-joint rig, so likely straightforward) or a slide. If Michael means models in his Meshy web app that the API doesn't list, he needs to send a share link or task id.
+- Preview images rendered locally from the repo GLBs (three.js, Idle pose), not Meshy thumbnails: `/workspace/pwdeck/zamn-candidates/repo_zamn_versions_sheet.png` (3 versions × front/side/back), plus the single views `repo_<commit>_<date>_<view>_Idle.png` in the same folder. No Meshy thumbnail could be saved (all 403).
+
+### 17.4 Animation use in the brig (once a model is picked)
+| Beat | Animation | Notes |
+|---|---|---|
+| Before the boss, Zamn in the cell | **Idle** (loop), seated or standing variant if the rig has one | Behind the cell bars; the cell is the only lit one (Silka). |
+| Player approaches / boss entrance | Idle, turn toward the party if the rig allows | Boss aside plays first (talk-scene order). |
+| Jailer defeated | **Interact** as "grabs the bars / reaches out" | Cell door opens (lockbox-style lid logic, or a door slide). |
+| Rescue conversation | Idle with small gesture (Interact) | Talk scene, voice + face. |
+| Leaving the cell | **Walk** | Out of the cell to the brig centre. |
+| Hit reaction (if the Jailer strikes the cell) | **Hit** | Optional. |

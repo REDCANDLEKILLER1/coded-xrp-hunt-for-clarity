@@ -1,0 +1,15 @@
+== Warden (D1)
+ L3: full 1.6% med left 4.8 p10 0.3 | entry75% 0.0% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 22.7%
+ L4: full 94.0% med left 22.3 p10 11.9 | entry75% 24.6% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 23.3%
+ L5: full 100.0% med left 42.0 p10 35.3 | entry75% 96.8% | pilot passive 0.0% | no RCK 15.8% | RCK dmg share 24.6%
+ L6: full 100.0% med left 50.2 p10 42.9 | entry75% 100.0% | pilot passive 0.0% | no RCK 87.4% | RCK dmg share 26.0%
+== Jailer (D2)
+ L10: full 0.0% med left None p10 None | entry75% 0.0% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 23.7%
+ L11: full 55.6% med left 9.8 p10 2.1 | entry75% 0.0% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 23.6%
+ L12: full 98.4% med left 21.4 p10 11.7 | entry75% 19.0% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 24.7%
+ L13: full 100.0% med left 31.5 p10 24.6 | entry75% 82.4% | pilot passive 0.0% | no RCK 5.6% | RCK dmg share 25.7%
+== Captain (D3)
+ L13: full 0.0% med left None p10 None | entry75% 0.0% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 23.7%
+ L14: full 7.2% med left 3.4 p10 1.0 | entry75% 0.0% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 24.2%
+ L15: full 88.0% med left 13.3 p10 4.7 | entry75% 1.2% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 24.8%
+ L16: full 99.8% med left 24.2 p10 16.7 | entry75% 30.4% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 26.0%
