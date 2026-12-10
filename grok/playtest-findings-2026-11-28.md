@@ -4,6 +4,8 @@
 
 > **Elevator animation spec (783608c, 2026-12-09):** [grok/elevator-animation-spec-2026-12-09.md](elevator-animation-spec-2026-12-09.md) — current ride is a cut + camera slide; spec for an animated ride with the swap hidden behind closed lobby doors.
 
+> **Deck rooms plan (Silka, 783608c, 2026-12-09):** [grok/deck-rooms-plan-2026-12-09.md](deck-rooms-plan-2026-12-09.md) — Silka's room-by-room layout, SAFE / ENCOUNTER / BOSS tags with danger 1–5, 7 save points, 3 boss stages, chests; copied unchanged. The RPG spec section 16 aligns to it and maps her [TERM?] placeholders.
+
 Branch under test: `muse/rck-wingman-boss` @ `c5b7264` (the packet says 431f101 / 4d8223d; the branch has since gained c5b7264).
 Findings branch: `grok/playtest-findings-2026-11-28` (local only until pushed).
 Date: 2026-11-28 (America/Chicago). Author: Grok.
