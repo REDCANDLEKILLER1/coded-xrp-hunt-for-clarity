@@ -1,0 +1,231 @@
+
+=== out6-cruise-1280x800 (t=270) maxWave 13 errors 0 FREEZE 0 console warn/err 0
+ waves: 1>2@8.23 2>3@21.23 3>4@31.85 4>5@44.96 5>6@156.78 6>7@162.8 7>8@168.81 8>9@174.83 9>10@216.22 10>11@222.25 11>12@228.26 12>13@234.27
+ bosses: s:gary_fog@46.41 e:@150.24 s:regulatory_behemoth@176.29 e:@209.67 s:clarity_destroyer@235.72
+ kills 75 (16.7/min) | gap p10/p50/p75/p90 0.37/2.25/4.3/6.24 | within 2.5s window: 51% | chain length (kills) median 2 p90 4 max 6 | best mult x3
+ chains >=6 kills (x3): 1  >=12 (x5): 0  >=21 (x8): 0  >=27 (x10): 0  mult>=5 reached: no
+ first x2 @7.82 first x5 @undefined
+ kill base sum 12600, paid 14625 (x1.16 avg), final score 17620
+ chain-line requests: 26.31s [wingman] "x3 — keep it rolling!" deferred=false cur=""
+ chain-line shown: 26.33→30.85 (4.52s)
+ deferred requests 15 of 74 ; lines requested but never shown: none
+ wingman alive samples 540: formation 220 cover 228 evade 92 => evade share 17.0% | retreats 16 (3.6/min) retreat duration median 3.1s p90 3.1s | time between retreats median 16.3s min 5.5 | ejected never
+ formation offset wx p10/p50/p90 -126/-48/-26 | within30px: formation-only 12%, all alive 9%
+ 'Back on the wing': requested 16, shown 15 (returns 16)
+ wingman bolts: burst 269 over 53.3s (5.1/s), normal 350 over 217s (1.61/s); bursts 15
+ kills during burst windows 17 in 53.3s (0.32/s) vs overall 0.28/s
+ grace: first hostile shot 18.43 graceHostile 0 | guns-live line [[16.48,4.52]]
+ whales 11 first 40.16s (w4) in waves<=4: 1
+ strategy s {"probe":3.3,"hunt":142.3,"swarm":29.4,"feint":94.7}
+ LINES requested 74 by priority {"0":47,"1":26,"2":1} | deferred 15 | LOST beats+taunts (never staged within 14s, excl. last 8s and same-text refresh): 0  | shedSuspect 0
+ queue wait (s) p50/p90/max 0.65 1.75 3.48
+ gloat events  | milestone events x3@26.32
+ chain breaks (count>=3) 10.73:x2 28.85:x3 36.98:x2 109.64:x2 134.33:x2 146.53:x2 158.13:x2 167.28:x2 197.06:x2 208.72:x2
+ base vs score at wave steps: w2@8.23 base500 paid700 | w3@21.23 base1050 paid1270 | w4@31.85 base1575 paid2920 | w5@44.96 base2225 paid4315 | w6@156.78 base7325 paid10150 | w7@162.8 base7525 paid10310 | w8@168.81 base8175 paid11160 | w9@174.83 base8275 paid11220 | w10@216.22 base10850 paid13980 | w11@222.25 base11350 paid15340 | w12@228.26 base11550 paid16275 | w13@234.27 base11850 paid16900
+ PRIORITY-2 requests: 16.46s "Guns are live — ke" curText="" age=null shownAfter=0.02s
+ warning shown @ 16.48 first hostile @ 18.9 LEAD 2.42 s
+ acts: null@0(fill0/auth0)
+ recalls: null@13.9 fleeing1/5 | null@169.94 fleeing1/6
+ director decisions 114 (25.3/min)
+ arena load/cap: max load 12 cap range 5-12 | samples over cap 74/541 | max drones 9 | filler share of drones 47%
+ per-act (samples@0.5s): 
+ deaths 0 restarts 0
+ two-line overlap: time with both speakers up 0
+
+=== out6-hurt-1280x800 (t=270.01) maxWave 9 errors 0 FREEZE 0 console warn/err 0
+ waves: 1>2@14.52 2>3@27.39 3>4@35.17 4>5@45.1 5>6@217.98 6>7@224 7>8@230.01 8>9@236.03
+ bosses: s:gary_fog@46.57 e:@211.44 s:regulatory_behemoth@237.49
+ kills 45 (10.0/min) | gap p10/p50/p75/p90 0.73/2.6/4.25/15.3 | within 2.5s window: 43% | chain length (kills) median 1 p90 2 max 7 | best mult x3
+ chains >=6 kills (x3): 1  >=12 (x5): 0  >=21 (x8): 0  >=27 (x10): 0  mult>=5 reached: no
+ first x2 @8.41 first x5 @undefined
+ kill base sum 5375, paid 6250 (x1.16 avg), final score 6500
+ chain-line requests: 35.14s [wingman] "x3 — keep it rolling!" deferred=false cur=""
+ chain-line shown: 35.15→39.67 (4.52s)
+ deferred requests 0 of 12 ; lines requested but never shown: none
+ wingman alive samples 137: formation 94 cover 35 evade 8 => evade share 5.8% | retreats 2 (1.8/min) retreat duration median 1.8s p90 1.8s | time between retreats median 8.3s min 8.3 | ejected 68.62
+ formation offset wx p10/p50/p90 -137/-44/-29 | within30px: formation-only 14%, all alive 12%
+ 'Back on the wing': requested 1, shown 1 (returns 2)
+ wingman bolts: burst 32 over 3.5s (9.1/s), normal 128 over 65s (1.97/s); bursts 1
+ kills during burst windows 0 in 3.5s (0.00/s) vs overall 0.17/s
+ grace: first hostile shot 18.27 graceHostile 0 | guns-live line [[16.45,4.52]]
+ whales 0 first undefineds (wundefined) in waves<=4: 0
+ strategy s {"probe":0.5,"mercy":269.5}
+ LINES requested 12 by priority {"0":2,"1":9,"2":1} | deferred 0 | LOST beats+taunts (never staged within 14s, excl. last 8s and same-text refresh): 0  | shedSuspect 0
+ queue wait (s) p50/p90/max null null 0
+ gloat events  | milestone events x3@35.14
+ chain breaks (count>=3) 10.94:x2 38.9:x3
+ base vs score at wave steps: w2@14.52 base500 paid560 | w3@27.39 base1025 paid1445 | w4@35.17 base1550 paid2495 | w5@45.1 base2100 paid3800 | w6@217.98 base4975 paid6370 | w7@224 base5175 paid6595 | w8@230.01 base5175 paid6540 | w9@236.03 base5175 paid6420
+ PRIORITY-2 requests: 16.44s "Guns are live — ke" curText="" age=null shownAfter=0.01s
+ warning shown @ 16.45 first hostile @ 18.72 LEAD 2.27 s
+ acts: null@0.01(fill0/auth0)
+ recalls: null@13.81 fleeing1/5 | null@37.35 fleeing1/6 | null@226.83 fleeing1/7
+ director decisions 102 (22.7/min)
+ arena load/cap: max load 10 cap range 5-10 | samples over cap 27/541 | max drones 9 | filler share of drones 33%
+ per-act (samples@0.5s): 
+ deaths 0 restarts 0
+ two-line overlap: time with both speakers up 0
+
+=== out6-camp-1280x800 (t=270) maxWave 5 errors 0 FREEZE 0 console warn/err 0
+ waves: 1>2@24.16 2>3@43.13 3>4@51.95 4>5@65.59 5>1@174.89 1>2@189.17 2>1@199.65 1>2@210.84 2>3@221.17 3>1@227.65
+ bosses: s:gary_fog@67.06 e:@174.89
+ kills 64 (14.2/min) | gap p10/p50/p75/p90 0.21/2.55/4.93/8.48 | within 2.5s window: 48% | chain length (kills) median 1 p90 3 max 5 | best mult x2
+ chains >=6 kills (x3): 0  >=12 (x5): 0  >=21 (x8): 0  >=27 (x10): 0  mult>=5 reached: no
+ first x2 @36.18 first x5 @undefined
+ kill base sum 7400, paid 8875 (x1.20 avg), final score 400
+ chain-line requests: none
+ chain-line shown: none
+ deferred requests 5 of 74 ; lines requested but never shown: none
+ wingman alive samples 540: formation 212 cover 170 evade 158 => evade share 29.3% | retreats 24 (5.3/min) retreat duration median 3.1s p90 4.2s | time between retreats median 5.7s min 3.5 | ejected never
+ formation offset wx p10/p50/p90 -138/-115/-40 | within30px: formation-only 5%, all alive 10%
+ 'Back on the wing': requested 23, shown 22 (returns 24)
+ wingman bolts: burst 94 over 81.5s (1.2/s), normal 175 over 188s (0.93/s); bursts 23
+ kills during burst windows 21 in 81.5s (0.26/s) vs overall 0.24/s
+ grace: first hostile shot 18.37 graceHostile 0 | guns-live line [[16.44,4.52],[190.89,4.51],[215.65,4.52],[243.65,4.52]]
+ whales 5 first 70.47s (w5) in waves<=4: 0
+ strategy s {"probe":3.2,"hunt":159.2,"swarm":40.5,"feint":64.1,"mercy":3.1}
+ LINES requested 74 by priority {"0":40,"1":30,"2":4} | deferred 5 | LOST beats+taunts (never staged within 14s, excl. last 8s and same-text refresh): 0  | shedSuspect 0
+ queue wait (s) p50/p90/max 0.47 0.68 1.1
+ gloat events  | milestone events 
+ chain breaks (count>=3) 38.71:x2 54.81:x2 63.79:x2 134.86:x2 187.67:x2 196.42:x2 217.12:x2 227.65:x2
+ base vs score at wave steps: w2@24.16 base500 paid340 | w3@43.13 base1000 paid780 | w4@51.95 base1525 paid1405 | w5@65.59 base2025 paid2025 | w1@174.89 base0 paid0 | w2@189.17 base500 paid700 | w1@199.65 base0 paid0 | w2@210.84 base500 paid500 | w3@221.17 base1025 paid1210 | w1@227.65 base0 paid0
+ PRIORITY-2 requests: 16.43s "Guns are live — ke" curText="" age=null shownAfter=0.01s | 190.87s "Guns are live — ke" curText="" age=null shownAfter=0.02s | 215.64s "Guns are live — ke" curText="" age=null shownAfter=0.01s | 243.63s "Guns are live — ke" curText="" age=null shownAfter=0.02s
+ warning shown @ 16.44 first hostile @ 18.81 LEAD 2.37 s
+ acts: null@0.01(fill0/auth0)
+ recalls: null@10.88 fleeing1/5 | null@187.74 fleeing1/5
+ director decisions 9 (2.0/min)
+ arena load/cap: max load 14 cap range 5-7 | samples over cap 131/541 | max drones 7 | filler share of drones 66%
+ per-act (samples@0.5s): 
+ deaths 4 restarts 4
+ two-line overlap: time with both speakers up 0
+
+=== out6-cruise-390x844 (t=233) maxWave 14 errors 0 FREEZE 0 console warn/err 0
+ waves: 1>2@7.12 2>3@12.49 3>4@18.92 4>5@24.8 5>6@77.92 6>7@83.94 7>8@89.95 8>9@96.35 9>10@151.35 10>11@157.37 11>12@163.38 12>13@169.83 13>14@231.16
+ bosses: s:gary_fog@26.25 e:@71.54 s:regulatory_behemoth@97.82 e:@144.48 s:clarity_destroyer@171.3 e:@224.66
+ kills 138 (35.5/min) | gap p10/p50/p75/p90 0.12/0.83/2.05/3.47 | within 2.5s window: 80% | chain length (kills) median 2 p90 17 max 24 | best mult x9
+ chains >=6 kills (x3): 7  >=12 (x5): 4  >=21 (x8): 1  >=27 (x10): 0  mult>=5 reached: yes
+ first x2 @6.72 first x5 @77.9
+ kill base sum 23050, paid 65425 (x2.84 avg), final score 74955
+ chain-line requests: 8.66s [wingman] "x3 — keep it rolling!" deferred=false cur="" | 73.12s [wingman] "x3 — keep it rolling!" deferred=true cur="Back on the wing." | 77.9s [wingman] "x5 — now you're flying!" deferred=true cur="x3 — keep it rolling!" | 84.3s [boss] "There it goes. Momentum is a loa" deferred=false cur="You're cruising. That ends —" | 86.75s [wingman] "x3 — keep it rolling!" deferred=false cur="" | 92.3s [wingman] "x5 — now you're flying!" deferred=true cur="Taking damage I can't spend." | 98.17s [boss] "There it goes. Momentum is a loa" deferred=true cur="Feint? No — that one is real" | 126.1s [wingman] "x3 — keep it rolling!" deferred=false cur="" | 147.98s [wingman] "x3 — keep it rolling!" deferred=false cur="Flagship down. …Well flown. " | 158.2s [wingman] "x3 — keep it rolling!" deferred=true cur="Hull is thin. Falling back t" | 161.58s [wingman] "x5 — now you're flying!" deferred=true cur="Back on the wing." | 165.02s [boss] "He's getting cocky. End it." deferred=true cur="A swarm for a steady hand." | 169.65s [boss] "There it goes. Momentum is a loa" deferred=true cur="Too comfortable. I'm sending" | 228.16s [wingman] "x3 — keep it rolling!" deferred=true cur="Back on the wing." | 230s [wingman] "x5 — now you're flying!" deferred=true cur="x3 — keep it rolling!"
+ chain-line shown: 8.67→13.19 (4.52s) 76.04→78.25 (2.21s) 78.25→82.77 (4.52s) 84.32→86.54 (2.22s) 86.77→90.59 (3.82s) 92.8→95.02 (2.22s) 98.19→100.4 (2.21s) 126.12→128.33 (2.21s) 148→152.88 (4.88s) 159.15→161.37 (2.22s) 163.58→166.05 (2.47s) 165.68→167.9 (2.22s) 169.67→171.88 (2.21s) 229.58→231.8 (2.22s)
+ deferred requests 51 of 106 ; lines requested but never shown: none
+ wingman alive samples 466: formation 196 cover 193 evade 77 => evade share 16.5% | retreats 14 (3.6/min) retreat duration median 2.1s p90 3.6s | time between retreats median 11.3s min 6.4 | ejected never
+ formation offset wx p10/p50/p90 -69/-42/-25 | within30px: formation-only 14%, all alive 12%
+ 'Back on the wing': requested 14, shown 14 (returns 14)
+ wingman bolts: burst 260 over 50.9s (5.1/s), normal 343 over 182s (1.88/s); bursts 14
+ kills during burst windows 43 in 50.9s (0.84/s) vs overall 0.59/s
+ grace: first hostile shot 18.33 graceHostile 0 | guns-live line [[16.26,4.51]]
+ whales 17 first 20.36s (w4) in waves<=4: 1
+ strategy s {"probe":3.1,"hunt":132.9,"swarm":25.1,"feint":72}
+ LINES requested 106 by priority {"0":65,"1":37,"2":4} | deferred 51 | LOST beats+taunts (never staged within 14s, excl. last 8s and same-text refresh): 1 165.45s[boss/p0] Numbers, then. Hold the sky  | shedSuspect 4
+ queue wait (s) p50/p90/max 1.53 5.35 45.95
+ gloat events 84.3,98.17,169.65 | milestone events x3@8.66 x3@73.12 x5@77.9 x3@86.75 x5@92.3 x3@126.1 x3@147.98 x3@158.2 x5@161.58 x8@165.02 x3@228.16 x5@230
+ chain breaks (count>=3) 15.39:x4 21.91:x2 27.3:x2 84.32:x7 98.19:x6 110.33:x2 128.63:x3 152.47:x3 169.67:x9 200.83:x2
+ base vs score at wave steps: w2@7.12 base600 paid900 | w3@12.49 base1025 paid2585 | w4@18.92 base1550 paid4470 | w5@24.8 base2050 paid5270 | w6@77.92 base5050 paid12255 | w7@83.94 base5750 paid16455 | w8@89.95 base7200 paid20055 | w9@96.35 base8400 paid27805 | w10@151.35 base13100 paid36575 | w11@157.37 base13600 paid38850 | w12@163.38 base15300 paid49830 | w13@169.83 base16700 paid59180 | w14@231.16 base22950 paid73840
+ PRIORITY-2 requests: 16.24s "Guns are live — ke" curText="" age=null shownAfter=0.02s | 84.3s "There it goes. Mom" curText="You're cruising. T" age=2.78 shownAfter=0.02s | 98.17s "There it goes. Mom" curText="Feint? No — that o" age=0.35 shownAfter=0.02s | 169.65s "There it goes. Mom" curText="Too comfortable. I" age=1.33 shownAfter=0.02s
+ warning shown @ 16.26 first hostile @ 18.57 LEAD 2.31 s
+ acts: null@0.01(fill0/auth0)
+ recalls: null@11.34 fleeing1/6 | null@156.97 fleeing1/7
+ director decisions 129 (33.2/min)
+ arena load/cap: max load 12 cap range 5-13 | samples over cap 22/467 | max drones 10 | filler share of drones 60%
+ per-act (samples@0.5s): 
+ deaths 0 restarts 0
+ two-line overlap: time with both speakers up 0
+
+=== out6-campaign-cruise-1280x800 (t=720) maxWave 5 errors 0 FREEZE 2 console warn/err 0
+ waves: 2>3@165.12 3>4@401.2 4>5@458.51
+ bosses: s:regulatory_behemoth@412.15 e:@458.51
+ kills 211 (17.6/min) | gap p10/p50/p75/p90 0.4/1.96/4.13/7.01 | within 2.5s window: 57% | chain length (kills) median 1 p90 5 max 16 | best mult x6
+ chains >=6 kills (x3): 6  >=12 (x5): 1  >=21 (x8): 0  >=27 (x10): 0  mult>=5 reached: yes
+ first x2 @25.83 first x5 @96.44
+ kill base sum 26505, paid 40470 (x1.53 avg), final score 39505
+ chain-line requests: 43.8s [wingman] "x3 — keep it rolling!" deferred=false cur="" | 90.69s [wingman] "x3 — keep it rolling!" deferred=false cur="" | 96.44s [wingman] "x5 — now you're flying!" deferred=true cur="Back on the wing." | 102.29s [boss] "There it goes. Momentum is a loa" deferred=false cur="" | 109.32s [wingman] "x3 — keep it rolling!" deferred=false cur="Back on the wing." | 311.2s [wingman] "x3 — keep it rolling!" deferred=true cur="Hull is thin. Falling back t" | 345.98s [wingman] "x3 — keep it rolling!" deferred=true cur="Back on the wing." | 501.86s [wingman] "x3 — keep it rolling!" deferred=true cur="Back on the wing." | 614.6s [wingman] "x3 — keep it rolling!" deferred=false cur="Back on the wing."
+ chain-line shown: 43.8→48.31 (4.51s) 90.69→92.91 (2.22s) 97.34→101.86 (4.52s) 102.29→106.81 (4.52s) 109.32→113.51 (4.19s) 312.51→315.51 (3s) 346.95→351.46 (4.51s) 506.69→511.21 (4.52s) 614.6→619.89 (5.29s)
+ deferred requests 38 of 135 ; lines requested but never shown: none
+ wingman alive samples 1419: formation 733 cover 439 evade 247 => evade share 17.4% | retreats 45 (3.8/min) retreat duration median 2.1s p90 3.1s | time between retreats median 10.1s min 4.7 | ejected never
+ formation offset wx p10/p50/p90 -256/-72/-27 | within30px: formation-only 11%, all alive 8%
+ 'Back on the wing': requested 45, shown 44 (returns 45)
+ wingman bolts: burst 702 over 202.4s (3.5/s), normal 812 over 507s (1.60/s); bursts 44
+ kills during burst windows 57 in 202.4s (0.28/s) vs overall 0.29/s
+ grace: first hostile shot 18.28 graceHostile 0 | guns-live line [[26.76,4.52]]
+ whales 16 first 42.46s (w2) in waves<=4: 14
+ strategy s {"probe":10.8,"hunt":238.7,"swarm":67.7,"feint":402.9}
+ LINES requested 135 by priority {"0":76,"1":57,"2":2} | deferred 38 | LOST beats+taunts (never staged within 14s, excl. last 8s and same-text refresh): 0  | shedSuspect 0
+ queue wait (s) p50/p90/max 0.12 1.31 4.83
+ gloat events 102.29 | milestone events x3@43.8 x3@90.69 x5@96.44 x3@109.32 x3@311.2 x3@345.98 x3@501.86 x3@614.6
+ chain breaks (count>=3) 28.34:x2 39.76:x2 47.78:x3 62.19:x2 83.14:x2 102.29:x6 116.49:x4 123.71:x2 244.12:x2 262.03:x2 276.82:x2 304:x2 313.71:x3 326.45:x2 348.55:x3 396.09:x2 508.66:x3 515.39:x2 550.57:x2 557.97:x2 587.54:x2 593.47:x2 617.12:x3 642.63:x2 655.55:x2 715.22:x2
+ base vs score at wave steps: w3@165.12 base7300 paid15130 | w4@401.2 base16405 paid26375 | w5@458.51 base18205 paid28090
+ PRIORITY-2 requests: 26.76s "Guns are live — ke" curText="" age=null shownAfter=0.00s | 102.29s "There it goes. Mom" curText="" age=null shownAfter=0.00s
+ warning shown @ 26.76 first hostile @ 29.03 LEAD 2.27 s
+ acts: orbital_approach@0.01(fill0/auth0) > fog_belt@165.12(fill0/auth0) > regulatory_behemoth@401.2(fill0/auth0) > ledger_city@458.51(fill0/auth0)
+ recalls: orbital_approach@34.43 fleeing1/3 | orbital_approach@90.51 fleeing1/3 | orbital_approach@142.71 fleeing1/5 | orbital_approach@162.65 fleeing2/2 | fog_belt@176.65 fleeing1/2 | fog_belt@227.13 fleeing1/2 | fog_belt@318.4 fleeing1/5 | ledger_city@517.07 fleeing1/2 | ledger_city@631.49 fleeing1/5
+ director decisions 259 (21.6/min)
+ arena load/cap: max load 16 cap range 6-8 | samples over cap 392/1441 | max drones 10 | filler share of drones 70%
+ per-act (samples@0.5s): orbital_approach: 165.5s avg drones 4.1 (auth 1.2 filler 2.8) empty-sky 7% || fog_belt: 236s avg drones 4.8 (auth 2.0 filler 2.8) empty-sky 0% || regulatory_behemoth: 57s avg drones 2.5 (auth 2.5 filler 0.0) empty-sky 25% || ledger_city: 262s avg drones 5.0 (auth 0.6 filler 4.4) empty-sky 8%
+ deaths 0 restarts 0
+ two-line overlap: time with both speakers up 0
+
+=== out6-campaign-hurt-1280x800 (t=300) maxWave 3 errors 0 FREEZE 1 console warn/err 0
+ waves: 2>3@200.05
+ bosses: 
+ kills 84 (16.8/min) | gap p10/p50/p75/p90 0.32/2.02/3.6/5.4 | within 2.5s window: 58% | chain length (kills) median 2 p90 5 max 7 | best mult x3
+ chains >=6 kills (x3): 3  >=12 (x5): 0  >=21 (x8): 0  >=27 (x10): 0  mult>=5 reached: no
+ first x2 @25.34 first x5 @undefined
+ kill base sum 10065, paid 13555 (x1.35 avg), final score 12740
+ chain-line requests: 107.29s [wingman] "x3 — keep it rolling!" deferred=false cur="" | 137.09s [wingman] "x3 — keep it rolling!" deferred=false cur="" | 299.25s [wingman] "x3 — keep it rolling!" deferred=false cur="Back on the wing."
+ chain-line shown: 107.3→112.34 (5.04s) 137.09→141.6 (4.51s)
+ deferred requests 11 of 43 ; lines requested but never shown: none
+ wingman alive samples 579: formation 288 cover 170 evade 121 => evade share 20.9% | retreats 23 (4.8/min) retreat duration median 2.4s p90 3.1s | time between retreats median 9.5s min 3.9 | ejected never
+ formation offset wx p10/p50/p90 -149/-87/-29 | within30px: formation-only 9%, all alive 6%
+ 'Back on the wing': requested 23, shown 23 (returns 23)
+ wingman bolts: burst 184 over 80.9s (2.3/s), normal 334 over 209s (1.60/s); bursts 23
+ kills during burst windows 20 in 80.9s (0.25/s) vs overall 0.28/s
+ grace: first hostile shot 18.28 graceHostile 0 | guns-live line [[26.76,4.52]]
+ whales 6 first 33.31s (w2) in waves<=4: 6
+ strategy s {"probe":10.8,"mercy":289.2}
+ LINES requested 43 by priority {"0":15,"1":27,"2":1} | deferred 11 | LOST beats+taunts (never staged within 14s, excl. last 8s and same-text refresh): 0  | shedSuspect 0
+ queue wait (s) p50/p90/max 0.12 0.12 0.12
+ gloat events  | milestone events x3@107.29 x3@137.09 x3@299.25
+ chain breaks (count>=3) 27.86:x2 45.54:x2 56.47:x2 110.34:x3 115.72:x2 120.52:x2 140.29:x3 144.02:x2 155.92:x2 279.12:x2
+ base vs score at wave steps: w3@200.05 base6550 paid7785
+ PRIORITY-2 requests: 26.76s "Guns are live — ke" curText="" age=null shownAfter=0.00s
+ warning shown @ 26.76 first hostile @ 29.03 LEAD 2.27 s
+ acts: orbital_approach@0.01(fill0/auth0) > fog_belt@200.05(fill0/auth0)
+ recalls: orbital_approach@26.01 fleeing1/4 | orbital_approach@41.73 fleeing1/3 | orbital_approach@125.37 fleeing1/1 | orbital_approach@172.6 fleeing1/5 | orbital_approach@196.34 fleeing2/2 | fog_belt@220.18 fleeing1/5 | fog_belt@259.9 fleeing1/5
+ director decisions 114 (22.8/min)
+ arena load/cap: max load 14 cap range 6-6 | samples over cap 147/601 | max drones 10 | filler share of drones 69%
+ per-act (samples@0.5s): orbital_approach: 200.5s avg drones 4.2 (auth 1.2 filler 3.1) empty-sky 6% || fog_belt: 100s avg drones 5.1 (auth 1.8 filler 3.3) empty-sky 1%
+ deaths 0 restarts 0
+ two-line overlap: time with both speakers up 0
+
+=== outB-campaign-cruise-1280x800 (t=540.51) maxWave 5 errors 0 FREEZE 2 console warn/err 0
+ waves: 2>3@169.37 3>4@369.26 4>5@463.83
+ bosses: s:regulatory_behemoth@380.23 e:@463.83
+ kills 90 (10.0/min) | gap p10/p50/p75/p90 1.12/3.72/7.1/12.62 | within 2.5s window: 30% | chain length (kills) median 1 p90 2 max 3 | best mult x3
+ chains >=6 kills (x3): 0  >=12 (x5): 0  >=21 (x8): 0  >=27 (x10): 0  mult>=5 reached: no
+ first x2 @121.76 first x5 @undefined
+ kill base sum 14590, paid 16110 (x1.10 avg), final score 15780
+ chain-line requests: 502.81s [wingman] "x3 — keep it rolling!" deferred=false cur=""
+ chain-line shown: 502.81→513.86 (11.05s)
+ deferred requests 14 of 44 ; lines requested but never shown: none
+ wingman alive samples 1060: formation 723 cover 270 evade 67 => evade share 6.3% | retreats 15 (1.7/min) retreat duration median 2.1s p90 2.4s | time between retreats median 19.3s min 7.9 | ejected never
+ formation offset wx p10/p50/p90 -90/-47/26 | within30px: formation-only 10%, all alive 9%
+ 'Back on the wing': requested 14, shown 14 (returns 14)
+ wingman bolts: burst 149 over 49.2s (3.0/s), normal 584 over 481s (1.21/s); bursts 14
+ kills during burst windows 8 in 49.2s (0.16/s) vs overall 0.17/s
+ grace: first hostile shot 18.58 graceHostile 0 | guns-live line [[26.74,4.52]]
+ whales 14 first 34.84s (w2) in waves<=4: 14
+ strategy s {"probe":383.6,"feint":88.5,"hunt":58.1,"swarm":10.2}
+ LINES requested 44 by priority {"0":24,"1":20} | deferred 14 | LOST beats+taunts (never staged within 14s, excl. last 8s and same-text refresh): 0  | shedSuspect 0
+ queue wait (s) p50/p90/max 0.11 0.32 4.41
+ gloat events  | milestone events x3@502.81
+ chain breaks (count>=3) 124.27:x2 220.32:x2 241.32:x2 330.78:x2 421.16:x2 514.16:x3
+ base vs score at wave steps: w3@169.37 base2700 paid2640 | w4@369.26 base9615 paid10200 | w5@463.83 base13740 paid14220
+ PRIORITY-2 requests: none
+ warning shown @ 26.74 first hostile @ 29.31 LEAD 2.57 s
+ acts: orbital_approach@0.01(fill0/auth0) > fog_belt@169.37(fill0/auth0) > regulatory_behemoth@369.26(fill0/auth0) > ledger_city@463.83(fill0/auth0)
+ recalls: none
+ director decisions 21 (2.3/min)
+ arena load/cap: max load 12 cap range 6-8 | samples over cap 143/1082 | max drones 7 | filler share of drones 0%
+ per-act (samples@0.5s): orbital_approach: 169.5s avg drones 1.1 (auth 1.1 filler 0.0) empty-sky 45% || fog_belt: 200s avg drones 1.9 (auth 1.9 filler 0.0) empty-sky 16% || regulatory_behemoth: 94.5s avg drones 3.1 (auth 3.1 filler 0.0) empty-sky 15% || ledger_city: 77s avg drones 0.8 (auth 0.8 filler 0.0) empty-sky 50%
+ deaths 0 restarts 0
+ two-line overlap: time with both speakers up 0

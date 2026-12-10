@@ -1,0 +1,13 @@
+import { open } from './common.mjs';
+import fs from 'fs';
+const url = process.argv[2] || 'http://localhost:5173/'; const tag = process.argv[3] || 'campaign';
+const out = `/workspace/pw/out5-${tag}`; fs.mkdirSync(out, { recursive: true });
+const { browser, page, consoleMsgs } = await open({ w: 1280, h: 800, url });
+const errs = []; page.on('pageerror', e => errs.push(String(e)));
+await page.waitForTimeout(6000);
+await page.screenshot({ path: `${out}/01-load.png` });
+const info = await page.evaluate(() => ({ title: document.title, buttons: [...document.querySelectorAll('button')].filter(b => b.offsetParent).map(b => (b.innerText || b.ariaLabel || '').trim().slice(0, 40)).slice(0, 25), mode: window.__game?.mode, canvasVisible: getComputedStyle(document.querySelector('canvas')).visibility }));
+console.log(JSON.stringify(info));
+fs.writeFileSync(`${out}/info.json`, JSON.stringify({ info, console: consoleMsgs }, null, 1));
+console.log('errors/warnings', consoleMsgs.filter(m => ['warning', 'error', 'pageerror'].includes(m.type)).map(m => m.type + ': ' + m.text.slice(0, 200)));
+await browser.close();

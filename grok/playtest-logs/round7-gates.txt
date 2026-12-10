@@ -1,0 +1,20 @@
+tsc 0
+build 0
+npmtest1 0
+npmtest2 0
+npmtest3 0
+validator fails 1/150
+validator2 fails 0/300
+
+tsc: 0 lines of output
+---- npm test #1 tail
+bullion-scene: PASS — actual GLB scene, independent pointer handlers, modal clocks, cover/hauler/height contacts, rotating vehicle escape, palm-to-rear boss hit, save failure/retry before delivery, wreck recovery and paid logistics consumer.
+bullion-support: OK — 45 bomber orientations, six fixed shots, scanner timing/cover/pause, failed-save landing and three detected failure controls.
+corn: 5197356 bytes, 72549 triangles, 6 embedded images; animated bounds and sockets OK
+lex: 3971012 bytes, 44559 triangles, 7 embedded images; animated bounds and sockets OK
+boo: 3318968 bytes, 40136 triangles, 3 embedded images; animated bounds and sockets OK
+cast-assets: OK — 90 poses; material UV sets, embedded maps, geometry budgets and verified hashes.
+capital-tactics: OK — 720 m, 10106 triangles, 758040 bytes; actual component rays, reactor lock, three committed lanes, dodge/silence strategies, conserved shield charge, touch ownership and atomic saved defeat.
+rck-wingman-director: OK — wingman live and speaking, director made 81 decisions across [regulator_drone, fog_raider, rug_fighter, whale_scout], heavy flew.
+---- failing validator run (1 of 450):
+  - the heavy (whale_scout) never flew in the wave 3-4 stretch — the director is starving a ship he was taught

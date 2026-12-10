@@ -1,0 +1,172 @@
+[
+ {
+  "deck": 0,
+  "room": "hangar",
+  "hero": [
+   0,
+   0,
+   38
+  ],
+  "elev": {
+   "hidden": true
+  },
+  "cam": [
+   0.03,
+   6.47,
+   29.44
+  ],
+  "t": 18.07
+ },
+ {
+  "deck": 1,
+  "room": "d2_elevator",
+  "hero": [
+   0,
+   6,
+   37
+  ],
+  "elev": {
+   "hidden": false
+  },
+  "cam": [
+   0,
+   10.64,
+   29
+  ],
+  "t": 26.26,
+  "ms": 2964
+ },
+ {
+  "deck": 1,
+  "room": "d2_elevator",
+  "hero": [
+   0,
+   6,
+   37
+  ],
+  "elev": {
+   "hidden": false
+  },
+  "cam": [
+   0,
+   12.4,
+   28.71
+  ],
+  "t": 31.54,
+  "ms": 8251
+ },
+ {
+  "deck": 1,
+  "room": "d2_elevator",
+  "hero": [
+   0,
+   6,
+   37
+  ],
+  "elev": {
+   "hidden": false
+  },
+  "cam": [
+   0,
+   12.45,
+   28.7
+  ],
+  "t": 36.74,
+  "ms": 13447
+ },
+ {
+  "deck": 1,
+  "room": "d2_elevator",
+  "hero": [
+   0,
+   6,
+   37
+  ],
+  "elev": {
+   "hidden": false
+  },
+  "cam": [
+   0,
+   12.45,
+   28.7
+  ],
+  "t": 41.86,
+  "ms": 18567
+ },
+ {
+  "deck": 1,
+  "room": "d2_elevator",
+  "hero": [
+   0,
+   6,
+   37
+  ],
+  "elev": {
+   "hidden": false
+  },
+  "cam": [
+   0,
+   12.45,
+   28.7
+  ],
+  "t": 46.7,
+  "ms": 23405
+ },
+ {
+  "deck": 1,
+  "room": "d2_elevator",
+  "hero": [
+   0,
+   6,
+   37
+  ],
+  "elev": {
+   "hidden": false
+  },
+  "cam": [
+   0,
+   12.45,
+   28.7
+  ],
+  "t": 51.76,
+  "ms": 28463
+ },
+ {
+  "deck": 1,
+  "room": "d2_elevator",
+  "hero": [
+   0,
+   6,
+   37
+  ],
+  "elev": {
+   "hidden": false
+  },
+  "cam": [
+   0,
+   12.45,
+   28.7
+  ],
+  "t": 56.96,
+  "ms": 33662
+ },
+ {
+  "deck": 1,
+  "room": "d2_elevator",
+  "hero": [
+   0,
+   6,
+   37
+  ],
+  "elev": {
+   "hidden": false
+  },
+  "cam": [
+   0,
+   12.45,
+   28.7
+  ],
+  "t": 62.21,
+  "ms": 38919
+ }
+]

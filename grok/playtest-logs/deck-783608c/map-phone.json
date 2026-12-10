@@ -1,0 +1,91 @@
+{
+ "vp": [
+  844,
+  390
+ ],
+ "mobile": true,
+ "throttle": 4,
+ "steps": [],
+ "loadMs": 11314,
+ "arrival": {
+  "boarding": true,
+  "deck": 0,
+  "room": "hangar",
+  "vesselRoom": "hangar",
+  "hero": [
+   1.7,
+   0,
+   -62.5
+  ],
+  "peaceful": true,
+  "walkthrough": true,
+  "paused": false,
+  "dialog": false,
+  "crewVisible": false,
+  "enemies": 0,
+  "ui": [
+   "DECK MAP",
+   "RESET VIEW"
+  ],
+  "dom": "STAR MAP DETAIL: FULL DECK MAP RESET VIEW TEST RUN · RELOAD STARTS FRESH ♪ ON LOG ☰ ⛶",
+  "fps": null,
+  "shot": "01-arrival.png"
+ },
+ "afterDrag": {
+  "boarding": true,
+  "deck": 0,
+  "room": "hangar",
+  "vesselRoom": "hangar",
+  "hero": [
+   1.7,
+   0,
+   -61.45
+  ],
+  "peaceful": true,
+  "walkthrough": true,
+  "paused": false,
+  "dialog": false,
+  "crewVisible": false,
+  "enemies": 0,
+  "ui": [
+   "DECK MAP",
+   "RESET VIEW"
+  ],
+  "dom": "STAR MAP DETAIL: FULL 01 · CAPITAL HANGAR · FREE ROAM / NO COMBAT HOLD + DRAG TO RUN · TWO FINGERS TO ZOOM / ROTATE · MAP TO INSPECT DECK MAP RESET VIEW TEST RUN · RELOAD STARTS FRESH ♪ ON LOG ☰ ⛶",
+  "fps": {
+   "fps": 0.3,
+   "p95ms": 5133.2,
+   "maxms": 5133.2
+  },
+  "shot": "02-after-floor-drag.png"
+ },
+ "mapBtn": true,
+ "map1": {
+  "shot": "03-deck-map-d1.png",
+  "dom": "STAR MAP DETAIL: FULL CODED // REGULATORY WARSHIP DECK 1 · HANGAR DECK MAP CLOSE × DECK 1 DECK 2 DECK 3 DRAG TO PAN · PINCH TO ZOOM · TAP A ROOM TO INSPECT − + FIT SHIP SECTORS 01 · CAPITAL HANGAR · HERE 02 · SECURITY RELAY · VISITED 03 · SECURITY ATRIUM · VISITED 04 · ENGINEERING · VISITED 05 · SHIELD CACHE · VISITED 06 · COMMAND ACCESS · VISITED 07 · LEDGER DEFENSE CORE · VISITED 08 · WARSHIP BRIDGE · VISITED 01 · CAPITAL HANGAR CURRENT LOCATION · The captured Warship is yours — an empty vessel. Walk her decks. ● GREEN: YOU ■ TEAL: DISCOVERED ■ RED: LOCKED ■ GREY: UNKNOWN 01 · CAPITAL HANGAR · FREE ROAM / NO COMBAT HOLD + DRAG TO RUN · TWO FINGERS TO ZOOM / ROTATE · MAP TO INSPECT DECK MAP"
+ },
+ "map_DECK2": {
+  "clicked": false,
+  "shot": "04-deck-map-deck2.png",
+  "dom": "STAR MAP DETAIL: FULL CODED // REGULATORY WARSHIP DECK 1 · HANGAR DECK MAP CLOSE × DECK 1 DECK 2 DECK 3 DRAG TO PAN · PINCH TO ZOOM · TAP A ROOM TO INSPECT − + FIT SHIP SECTORS 01 · CAPITAL HANGAR · HERE 02 · SECURITY RELAY · VISITED 03 · SECURITY ATRIUM · VISITED 04 · ENGINEERING · VISITED 05 · SHIELD CACHE · VISITED 06 · COMMAND ACCESS · VISITED 07 · LEDGER DEFENSE CORE · VISITED 08 · WARSHIP BRIDGE · VISITED 01 · CAPITAL HANGAR CURRENT LOCATION · The captured Warship is yours — an empty vessel. Walk her decks. ● GREEN: YOU ■ TEAL: DISCOVERED ■ RED: LOCKED ■ GREY: UNKNOWN 01 · CAPITAL HANGAR · FREE ROAM / NO COMBAT HOLD + DRAG TO RUN · TWO FINGERS TO ZOOM / ROTATE · MAP TO INSPECT DECK MAP"
+ },
+ "map_DECK3": {
+  "clicked": false,
+  "shot": "05-deck-map-deck3.png",
+  "dom": "STAR MAP DETAIL: FULL CODED // REGULATORY WARSHIP DECK 1 · HANGAR DECK MAP CLOSE × DECK 1 DECK 2 DECK 3 DRAG TO PAN · PINCH TO ZOOM · TAP A ROOM TO INSPECT − + FIT SHIP SECTORS 01 · CAPITAL HANGAR · HERE 02 · SECURITY RELAY · VISITED 03 · SECURITY ATRIUM · VISITED 04 · ENGINEERING · VISITED 05 · SHIELD CACHE · VISITED 06 · COMMAND ACCESS · VISITED 07 · LEDGER DEFENSE CORE · VISITED 08 · WARSHIP BRIDGE · VISITED 01 · CAPITAL HANGAR CURRENT LOCATION · The captured Warship is yours — an empty vessel. Walk her decks. ● GREEN: YOU ■ TEAL: DISCOVERED ■ RED: LOCKED ■ GREY: UNKNOWN 01 · CAPITAL HANGAR · FREE ROAM / NO COMBAT HOLD + DRAG TO RUN · TWO FINGERS TO ZOOM / ROTATE · MAP TO INSPECT DECK MAP"
+ },
+ "starMapVisible": true,
+ "afterStarMap": {
+  "dom": "STAR MAP DETAIL: FULL 01 · CAPITAL HANGAR · FREE ROAM / NO COMBAT HOLD + DRAG TO RUN · TWO FINGERS TO ZOOM / ROTATE · MAP TO INSPECT DECK MAP RESET VIEW TEST RUN · RELOAD STARTS FRESH ♪ ON LOG ☰",
+  "shot": "06-after-star-map.png"
+ },
+ "console": [
+  "warning:[.WebGL-0x22b400d60600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning:THREE.WebGLShadowMap: PCFSoftShadowMap has been deprecated. Using PCFShadowMap instead.",
+  "warning:[.WebGL-0x22b400d60600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning:[.WebGL-0x22b400d60600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning:[.WebGL-0x22b400d60600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+  "warning:Failed to execute 'requestFullscreen' on 'Element': API can only be initiated by a user gesture."
+ ],
+ "net": []
+}

@@ -1,0 +1,28 @@
+T 0 mode play paused false offer 0 launch 0 lvl 1
+T 10 mode play paused false offer 0 launch 0 lvl 1
+T 20 mode play paused false offer 0 launch 0 lvl 1
+T 30 mode play paused false offer 3 launch 0 lvl 2
+T 40 mode play paused false offer 3 launch 0 lvl 2
+T 50 mode play paused false offer 3 launch 0 lvl 2
+T 60 mode play paused false offer 3 launch 0 lvl 2
+T 70 mode play paused false offer 3 launch 0 lvl 2
+T 80 mode play paused false offer 3 launch 0 lvl 2
+T 90 mode play paused false offer 3 launch 0 lvl 2
+T 100 mode play paused false offer 3 launch 0 lvl 2
+T 110 mode play paused false offer 3 launch 0 lvl 2
+{"scenario":"cruise","startScore":1000,"wave":7,"seconds":120,"hpMode":"full","spawns":30,"counts":{"regulator_drone":21,"fog_raider":2,"rug_fighter":7},"heavyAt":[],"wmEjectAt":null,"minWmHp":3,"wmShots":58,"wmShotsPerSec":2.4,"wmAliveSec":24.2,"modeCounts":{"formation":1173,"cover":6027},"strategySeconds":{"probe":2.8,"hunt":10.9,"swarm":99.8,"feint":6.4},"twoLineSeconds":114.2,"decisions":27}
+0.0s [wingman] Wingman up. Watch your right; I have the left — and the fleet answers to me.  (wave 1, hp 3, strat probe)
+0.0s [boss] Let's see how you fly. Sending something light.  (wave 1, hp 3, strat probe)
+2.8s [boss] You're cruising. That ends — hunters out.  (wave 1, hp 3, strat hunt)
+5.0s [boss] A swarm for a steady hand.  (wave 1, hp 3, strat feint)
+7.2s [boss] Too comfortable. I'm sending the ones that dive.  (wave 2, hp 3, strat hunt)
+7.3s [wingman] x3 — keep it rolling!  (wave 2, hp 3, strat hunt)
+9.6s [boss] Numbers, then. Hold the sky if you can.  (wave 2, hp 3, strat swarm)
+11.9s [wingman] x5 — now you're flying!  (wave 3, hp 3, strat feint)
+14.8s [boss] You're cruising. That ends — hunters out.  (wave 4, hp 3, strat hunt)
+16.0s [wingman] Guns are live — keep moving!  (wave 4, hp 3, strat hunt)
+17.0s [boss] A swarm for a steady hand.  (wave 4, hp 3, strat swarm)
+19.7s [boss] Too comfortable. I'm sending the ones that dive.  (wave 5, hp 3, strat hunt)
+21.9s [boss] He's getting cocky. End it.  (wave 6, hp 3, strat hunt)
+22.8s [wingman] That one was on me. Thanks, pilot. My turn.  (wave 6, hp 3, strat hunt)
+24.1s [boss] Numbers, then. Hold the sky if you can.  (wave 7, hp 3, strat swarm)

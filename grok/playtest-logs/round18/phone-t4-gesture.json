@@ -1,0 +1,340 @@
+{
+ "vp": [
+  844,
+  390
+ ],
+ "gestures": [
+  {
+   "kind": "drag",
+   "line": 2,
+   "vt": 20.782
+  },
+  {
+   "kind": "tap",
+   "line": 4,
+   "vt": 29.203
+  }
+ ],
+ "shots": [
+  "/workspace/pw18/out18-phone-t4g/r18-phone-t4g-opening-1-xrpman.png",
+  "/workspace/pw18/out18-phone-t4g/r18-phone-t4g-opening-2-wingman.png",
+  "/workspace/pw18/out18-phone-t4g/r18-phone-t4g-opening-3-xrpman.png",
+  "/workspace/pw18/out18-phone-t4g/r18-phone-t4g-opening-4-wingman.png",
+  "/workspace/pw18/out18-phone-t4g/r18-phone-t4g-opening-5-xrpman.png",
+  "/workspace/pw18/out18-phone-t4g/r18-phone-t4g-opening-6-wingman.png"
+ ],
+ "V": {
+  "staged": [
+   {
+    "t": 16.468,
+    "speaker": "xrpman",
+    "text": "Earth is right there, and the lane is still shut."
+   },
+   {
+    "t": 19.677,
+    "speaker": "wingman",
+    "text": "Regulators closed it after the last run. Permits, manifests, fog — the whole wall."
+   },
+   {
+    "t": 25.155,
+    "speaker": "xrpman",
+    "text": "I did not come this far to file paperwork."
+   },
+   {
+    "t": 27.984,
+    "speaker": "wingman",
+    "text": "Did not think so. Guns are live, I am on your wing — and the fog has a keeper. Name of Gary."
+   },
+   {
+    "t": 29.461,
+    "speaker": "xrpman",
+    "text": "Then we go through Gary. Keep the channel clear."
+   },
+   {
+    "t": 32.992,
+    "speaker": "wingman",
+    "text": "Copy that. First contact any second now. Stay loose, boss."
+   },
+   {
+    "t": 36.481,
+    "speaker": "wingman",
+    "text": "Up and flying. You point the nose; I mind the sky."
+   },
+   {
+    "t": 36.53,
+    "speaker": "boss",
+    "text": "Too comfortable. I'm sending the ones that dive."
+   },
+   {
+    "t": 48.069,
+    "speaker": "boss",
+    "text": "Numbers, then. Hold the sky if you can."
+   },
+   {
+    "t": 52.488,
+    "speaker": "wingman",
+    "text": "Guns are live — keep moving!"
+   },
+   {
+    "t": 57.422,
+    "speaker": "xrpman",
+    "text": "Wingman, that last one nearly took your tail off."
+   },
+   {
+    "t": 60.486,
+    "speaker": "wingman",
+    "text": "Peeling off. Give me three seconds."
+   },
+   {
+    "t": 62.788,
+    "speaker": "boss",
+    "text": "Let's see you count fast. Swarm out."
+   },
+   {
+    "t": 63.325,
+    "speaker": "wingman",
+    "text": "x3 — keep it rolling!"
+   }
+  ],
+  "plays": [
+   {
+    "id": 0,
+    "src": "http://127.0.0.1:4181/assets/audio/theme.mp3",
+    "t0": 4.816,
+    "dur": 149.7335,
+    "end": null,
+    "cur": null,
+    "how": null,
+    "played": 0,
+    "tp": 5.745
+   },
+   {
+    "id": 1,
+    "src": "http://127.0.0.1:4181/assets/audio/level_one.mp3",
+    "t0": 4.836,
+    "dur": 156.9735,
+    "end": null,
+    "cur": null,
+    "how": null,
+    "played": 0,
+    "tp": 5.756
+   },
+   {
+    "id": 2,
+    "src": "http://127.0.0.1:4181/assets/audio/voice/xrpman-146337958a.mp3",
+    "t0": 16.478,
+    "dur": 2.896395,
+    "end": 19.673,
+    "cur": 2.896395,
+    "how": "ended",
+    "played": 0,
+    "tp": 16.744
+   },
+   {
+    "id": 3,
+    "src": "http://127.0.0.1:4181/assets/audio/voice/wingman-983be6f291.mp3",
+    "t0": 19.677,
+    "dur": 5.17551,
+    "end": 25.153,
+    "cur": 5.17551,
+    "how": "ended",
+    "played": 0,
+    "tp": 19.969
+   },
+   {
+    "id": 4,
+    "src": "http://127.0.0.1:4181/assets/audio/voice/xrpman-1c02f275f9.mp3",
+    "t0": 25.155,
+    "dur": 2.617755,
+    "end": 27.983,
+    "cur": 2.617755,
+    "how": "ended",
+    "played": 0,
+    "tp": 25.357
+   },
+   {
+    "id": 5,
+    "src": "http://127.0.0.1:4181/assets/audio/voice/wingman-2b7f454d85.mp3",
+    "t0": 27.984,
+    "dur": 6.150748,
+    "end": 29.462,
+    "cur": 1.323537,
+    "how": "cut",
+    "played": 0,
+    "tp": 28.161
+   },
+   {
+    "id": 6,
+    "src": "http://127.0.0.1:4181/assets/audio/voice/xrpman-b8b29af7ab.mp3",
+    "t0": 29.463,
+    "dur": 3.267914,
+    "end": 32.99,
+    "cur": 3.267914,
+    "how": "ended",
+    "played": 0,
+    "tp": 29.712
+   },
+   {
+    "id": 7,
+    "src": "http://127.0.0.1:4181/assets/audio/voice/wingman-79f65100f2.mp3",
+    "t0": 32.992,
+    "dur": 3.178594,
+    "end": 36.461,
+    "cur": 3.178594,
+    "how": "ended",
+    "played": 0,
+    "tp": 33.193
+   },
+   {
+    "id": 8,
+    "src": "http://127.0.0.1:4181/assets/audio/voice/wingman-c3b21e59eb.mp3",
+    "t0": 36.483,
+    "dur": null,
+    "end": 36.612,
+    "cur": 0,
+    "how": "reject:AbortError",
+    "played": 0
+   },
+   {
+    "id": 9,
+    "src": "http://127.0.0.1:4181/assets/audio/voice/boss-2e8be6b471.mp3",
+    "t0": 36.532,
+    "dur": 3.352222,
+    "end": 40.23,
+    "cur": 3.352222,
+    "how": "ended",
+    "played": 0,
+    "tp": 36.858
+   },
+   {
+    "id": 10,
+    "src": "http://127.0.0.1:4181/assets/audio/voice/boss-5f46ee4fee.mp3",
+    "t0": 48.07,
+    "dur": 3.027143,
+    "end": 51.324,
+    "cur": 3.027143,
+    "how": "ended",
+    "played": 0,
+    "tp": 48.286
+   },
+   {
+    "id": 11,
+    "src": "http://127.0.0.1:4181/assets/audio/voice/wingman-a8e532a934.mp3",
+    "t0": 52.488,
+    "dur": 1.785397,
+    "end": 54.566,
+    "cur": 1.785397,
+    "how": "ended",
+    "played": 0,
+    "tp": 52.759
+   },
+   {
+    "id": 12,
+    "src": "http://127.0.0.1:4181/assets/audio/voice/xrpman-b2e4836348.mp3",
+    "t0": 57.422,
+    "dur": 3.221474,
+    "end": 60.486,
+    "cur": 2.902494,
+    "how": "cut",
+    "played": 0,
+    "tp": 57.625
+   },
+   {
+    "id": 13,
+    "src": "http://127.0.0.1:4181/assets/audio/voice/wingman-9926e1d9a6.mp3",
+    "t0": 60.487,
+    "dur": 2.110476,
+    "end": 62.821,
+    "cur": 2.110476,
+    "how": "ended",
+    "played": 0,
+    "tp": 60.693
+   },
+   {
+    "id": 14,
+    "src": "http://127.0.0.1:4181/assets/audio/voice/boss-74a85b3477.mp3",
+    "t0": 62.788,
+    "dur": 2.748503,
+    "end": 63.325,
+    "cur": 0.386032,
+    "how": "cut",
+    "played": 0,
+    "tp": 62.981
+   },
+   {
+    "id": 15,
+    "src": "http://127.0.0.1:4181/assets/audio/voice/wingman-ea48143484.mp3",
+    "t0": 63.326,
+    "dur": 1.692517,
+    "end": null,
+    "cur": null,
+    "how": null,
+    "played": 0,
+    "tp": 63.938
+   }
+  ]
+ },
+ "journal": [
+  {
+   "speaker": "xrpman",
+   "text": "Earth is right there, and the lane is still shut."
+  },
+  {
+   "speaker": "wingman",
+   "text": "Regulators closed it after the last run. Permits, manifests, fog — the whole wall."
+  },
+  {
+   "speaker": "xrpman",
+   "text": "I did not come this far to file paperwork."
+  },
+  {
+   "speaker": "wingman",
+   "text": "Did not think so. Guns are live, I am on your wing — and the fog has a keeper. Name of Gary."
+  },
+  {
+   "speaker": "xrpman",
+   "text": "Then we go through Gary. Keep the channel clear."
+  },
+  {
+   "speaker": "wingman",
+   "text": "Copy that. First contact any second now. Stay loose, boss."
+  },
+  {
+   "speaker": "wingman",
+   "text": "Up and flying. You point the nose; I mind the sky."
+  },
+  {
+   "speaker": "boss",
+   "text": "Too comfortable. I'm sending the ones that dive."
+  },
+  {
+   "speaker": "boss",
+   "text": "Numbers, then. Hold the sky if you can."
+  },
+  {
+   "speaker": "wingman",
+   "text": "Guns are live — keep moving!"
+  },
+  {
+   "speaker": "xrpman",
+   "text": "Wingman, that last one nearly took your tail off."
+  },
+  {
+   "speaker": "wingman",
+   "text": "Peeling off. Give me three seconds."
+  },
+  {
+   "speaker": "boss",
+   "text": "Let's see you count fast. Swarm out."
+  },
+  {
+   "speaker": "wingman",
+   "text": "x3 — keep it rolling!"
+  }
+ ],
+ "console": [
+  "error:Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "error:Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "net": []
+}

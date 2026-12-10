@@ -1,0 +1,383 @@
+==  out-cruise-1280x800
+errors undefined
+console non-log: []
+maxWave 20 final {"t":270.01,"wave":20,"score":9920,"mode":"play","hp":3,"strat":"feint","wm":"ejected","wx":null,"wy":null,"drones":4,"shots":35,"boss":"fight","cadence":2.2,"lvl":2}
+whales 12 first 37.26s whale 1 [w5 sc2010 hp3 play] times 37.26(w5) 54.35(w5) 112.46(w5) 119.29(w5) 149.41(w9) 177.19(w9) 190.86(w9) 197.69(w9) 232.66(w16) 242.91(w16) 254.64(w20) 261.49(w20)
+KEY EVENTS:
+0.01s mode title [w1 sc0 hp3 title]
+0.48s mode play [w1 sc0 hp3 play]
+10.02s wave 2 [w2 sc550 hp3 play]
+17.62s wave 3 [w3 sc1075 hp3 play]
+21.89s wave 4 [w4 sc1500 hp3 play]
+32.38s wave 5 [w5 sc2010 hp3 play]
+33.85s boss_start gary_fog [w5 sc2010 hp3 play]
+71.18s wingman evade [w5 sc2650 hp3 play] whp1
+78.7s wingman evade [w5 sc2570 hp3 play] whp1.3000000000000003
+91.06s wingman evade [w5 sc2655 hp3 play] whp1.3000000000000003
+106.73s wingman evade [w5 sc2785 hp3 play] whp1.3000000000000003
+120.74s boss_end  [w5 sc3750 hp3 play]
+120.77s wave 8 [w8 sc3750 hp3 play]
+124.84s levelup  [w8 sc3810 hp3 play]
+125.26s picked barrel [w8 sc3810 hp3 play]
+128.53s wave 9 [w9 sc4235 hp3 play]
+129.61s levelup  [w9 sc4235 hp3 play]
+129.97s picked shield [w9 sc4235 hp3 play]
+130.36s boss_start regulatory_behemoth [w9 sc4235 hp3 play]
+136.09s wingman evade [w9 sc4235 hp3 play] whp1.3000000000000003
+151.49s wingman evade [w9 sc4255 hp3 play] whp1.3000000000000003
+156.03s levelup  [w9 sc4680 hp3 play]
+156.49s picked pulse [w9 sc4680 hp3 play]
+167.96s wingman evade [w9 sc5055 hp3 play] whp1.3000000000000003
+188.71s wingman evade [w9 sc6490 hp3 play] whp1.3000000000000003
+196.56s wingman evade [w9 sc6715 hp3 play] whp1.3000000000000003
+208.19s boss_end  [w9 sc7785 hp3 play]
+208.21s wave 16 [w16 sc7785 hp3 play]
+209.67s boss_start clarity_destroyer [w16 sc7785 hp3 play]
+220.16s wingman evade [w16 sc7785 hp3 play] whp1.3000000000000003
+227.74s levelup  [w16 sc7885 hp3 play]
+228.18s picked barrel [w16 sc7885 hp3 play]
+237.37s wingman evade [w16 sc8460 hp3 play] whp1.3000000000000003
+246.71s boss_end  [w16 sc9960 hp3 play]
+246.72s wave 20 [w20 sc9960 hp3 play]
+248.19s boss_start final_clarity [w20 sc9960 hp3 play]
+255.04s wingman evade [w20 sc9960 hp3 play] whp1.3000000000000003
+257.41s wingman ejected [w20 sc9960 hp3 play]
+270.17s levelup  [w20 sc10020 hp3 play]
+strategy seconds {"probe":3.5,"hunt":7.8,"swarm":2,"feint":256.7} changes 7
+strategy timeline (compressed): 0:p 3:h 7:s 8:f 8:h 12:s 14:f
+wingman samples alive 510 cover 205 evade 128
+wingman within 30px of player (samples) 136
+DIALOGUE:
+  0.68s→3.47s (2.79s) w1 [boss] Let's see how you fly. Sending something light.
+  0.68s→5.18s (4.5s) w1 [wingman] On your wing. I fly cover — and I command what comes at us. Both posts are mine.
+  3.47s→7.03s (3.56s) w1 [boss] You're cruising. That ends — hunters out.
+  7.03s→9.25s (2.22s) w1 [boss] A swarm for a steady hand.
+  9.25s→12.43s (3.18s) w2 [boss] Too comfortable. I'm sending the ones that dive.
+  12.43s→14.65s (2.22s) w2 [boss] Numbers, then. Hold the sky if you can.
+  14.65s→19.17s (4.52s) w3 [boss] Feint? No — that one is real.
+  32.41s→36.91s (4.5s) w5 [boss] You face my flagship now. Everything before was the rehearsal.
+  33.87s→38.38s (4.51s) w5 [wingman] That flagship is my other body. No mercy either side — come and take it.
+  59.48s→64s (4.52s) w5 [boss] You fly better angry. So do I.
+  71.18s→75.7s (4.52s) w5 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  78.7s→83.21s (4.51s) w5 [wingman] Taking damage I can't spend. Evading.
+  91.06s→95.58s (4.52s) w5 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  106.73s→111.24s (4.51s) w5 [wingman] Taking damage I can't spend. Evading.
+  120.74s→125.69s (4.95s) w8 [wingman] Flagship down. …Well flown. Both of me mean that.
+  128.54s→133.43s (4.89s) w9 [boss] Come up, then. Let's see what the wing taught you.
+  136.09s→140.61s (4.52s) w9 [wingman] Taking damage I can't spend. Evading.
+  143.24s→147.76s (4.52s) w9 [wingman] Back on the wing.
+  149.21s→153.73s (4.52s) w9 [boss] You fly better angry. So do I.
+  151.49s→156.01s (4.52s) w9 [wingman] Taking damage I can't spend. Evading.
+  161.48s→165.99s (4.51s) w9 [wingman] Back on the wing.
+  167.96s→172.48s (4.52s) w9 [wingman] Taking damage I can't spend. Evading.
+  188.71s→193.23s (4.52s) w9 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  196.56s→201.07s (4.51s) w9 [wingman] Taking damage I can't spend. Evading.
+  208.19s→212.71s (4.52s) w16 [wingman] Flagship down. …Well flown. Both of me mean that.
+  208.22s→212.74s (4.52s) w16 [boss] The fleet steps back. This one is mine to fly.
+  220.16s→224.67s (4.51s) w16 [wingman] Taking damage I can't spend. Evading.
+  230.62s→235.14s (4.52s) w16 [boss] You fly better angry. So do I.
+  237.37s→241.89s (4.52s) w16 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  244.52s→246.74s (2.22s) w20 [wingman] Back on the wing.
+  246.74s→251.26s (4.52s) w20 [wingman] Flagship down. …Well flown. Both of me mean that.
+  246.74s→251.26s (4.52s) w20 [boss] You face my flagship now. Everything before was the rehearsal.
+  255.04s→257.41s (2.37s) w20 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  257.41s→261.92s (4.51s) w20 [wingman] Ejecting. The fleet is still mine — finish it without me.
+==  out-hurt-1280x800
+errors undefined
+console non-log: []
+maxWave 17 final {"t":270,"wave":17,"score":8705,"mode":"play","hp":1,"strat":"mercy","wm":"evade","whp":2.629971999999993,"wx":-89,"wy":38,"drones":2,"shots":25,"boss":"fight","cadence":1.35,"lvl":2}
+whales 7 first 65.26s whale 1 [w5 sc2470 hp1 play] times 65.26(w5) 85.76(w5) 99.44(w5) 126.77(w5) 234.09(w11) 256.62(w17) 260.04(w17)
+KEY EVENTS:
+0.02s mode title [w1 sc0 hp3 title]
+0.53s mode play [w1 sc0 hp1 play]
+17.66s wingman evade [w1 sc80 hp1 play] whp1
+20.76s wave 2 [w2 sc790 hp1 play]
+26.21s wave 3 [w3 sc1015 hp1 play]
+32.77s wave 4 [w4 sc1815 hp1 play]
+33.04s wave 5 [w5 sc2155 hp1 play]
+34.51s boss_start gary_fog [w5 sc2155 hp1 play]
+46.21s wingman evade [w5 sc2155 hp1 play] whp1.3000000000000003
+58.69s wingman evade [w5 sc2220 hp1 play] whp1.3000000000000003
+65.21s wingman evade [w5 sc2470 hp1 play] whp1.3000000000000003
+71.81s wingman evade [w5 sc2430 hp1 play] whp1.3000000000000003
+90.34s wingman evade [w5 sc2750 hp1 play] whp1.3000000000000003
+120.86s wingman evade [w5 sc3025 hp1 play] whp1.3000000000000003
+150.06s wingman evade [w5 sc3650 hp1 play] whp1.3000000000000003
+157.01s levelup  [w5 sc3835 hp1 play]
+157.55s picked barrel [w5 sc3835 hp1 play]
+168.16s wingman evade [w5 sc4420 hp1 play] whp1.3000000000000003
+168.76s boss_end  [w5 sc5020 hp1 play]
+168.77s wave 11 [w11 sc5020 hp1 play]
+170.24s boss_start regulatory_behemoth [w11 sc5020 hp1 play]
+179.14s levelup  [w11 sc5145 hp1 play]
+179.65s picked pulse [w11 sc5145 hp1 play]
+180.84s wingman evade [w11 sc5145 hp1 play] whp1.3000000000000003
+190.12s wingman evade [w11 sc5205 hp1 play] whp1.3000000000000003
+206.26s wingman evade [w11 sc5800 hp1 play] whp1.3000000000000003
+238.85s boss_end  [w11 sc8310 hp1 play]
+238.87s wave 17 [w17 sc8310 hp1 play]
+240.34s boss_start clarity_destroyer [w17 sc8310 hp1 play]
+244.87s wingman evade [w17 sc8310 hp1 play] whp1.3000000000000003
+247.89s levelup  [w17 sc8410 hp1 play]
+248.43s picked pulse [w17 sc8410 hp1 play]
+256.62s wingman evade [w17 sc8410 hp1 play] whp1.3000000000000003
+266.84s wingman evade [w17 sc8605 hp1 play] whp1.3000000000000003
+strategy seconds {"probe":0.7,"mercy":269.3} changes 2
+strategy timeline (compressed): 0:p 1:m
+wingman samples alive 535 cover 197 evade 166
+wingman within 30px of player (samples) 153
+DIALOGUE:
+  0.7s→5.23s (4.53s) w1 [wingman] On your wing. I fly cover — and I command what comes at us. Both posts are mine.
+  0.7s→5.23s (4.53s) w1 [boss] You're flying hurt. I'll lighten it — I want a fight, not an execution.
+  17.66s→22.19s (4.53s) w2 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  33.08s→37.58s (4.5s) w5 [boss] You face my flagship now. Everything before was the rehearsal.
+  34.53s→39.04s (4.51s) w5 [wingman] You've reached my flagship. I won't fly it gentle just because I flew your wing.
+  46.21s→50.73s (4.52s) w5 [wingman] Taking damage I can't spend. Evading.
+  53.36s→57.89s (4.53s) w5 [wingman] Back on the wing.
+  63.46s→67.98s (4.52s) w5 [wingman] Back on the wing.
+  69.98s→74.49s (4.51s) w5 [wingman] Back on the wing.
+  83.73s→88.24s (4.51s) w5 [wingman] Back on the wing.
+  90.34s→94.88s (4.54s) w5 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  98.49s→103.01s (4.52s) w5 [boss] You fly better angry. So do I.
+  120.86s→125.37s (4.51s) w5 [wingman] Taking damage I can't spend. Evading.
+  150.06s→154.57s (4.51s) w5 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  168.16s→170.37s (2.21s) w11 [wingman] Taking damage I can't spend. Evading.
+  168.79s→173.31s (4.52s) w11 [boss] Come up, then. Let's see what the wing taught you.
+  170.37s→174.89s (4.52s) w11 [wingman] Flagship down. …Well flown. Both of me mean that.
+  180.84s→185.35s (4.51s) w11 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  190.12s→194.64s (4.52s) w11 [wingman] Taking damage I can't spend. Evading.
+  190.34s→194.85s (4.51s) w11 [boss] You fly better angry. So do I.
+  197.27s→201.79s (4.52s) w11 [wingman] Back on the wing.
+  206.26s→210.77s (4.51s) w11 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  238.85s→243.37s (4.52s) w17 [wingman] Flagship down. …Well flown. Both of me mean that.
+  238.89s→243.4s (4.51s) w17 [boss] The fleet steps back. This one is mine to fly.
+  244.87s→249.94s (5.07s) w17 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  256.62s→261.14s (4.52s) w17 [wingman] Taking damage I can't spend. Evading.
+  260.82s→265.33s (4.51s) w17 [boss] You fly better angry. So do I.
+==  out-camp-1280x800
+errors undefined
+console non-log: []
+maxWave 5 final {"t":270.51,"wave":1,"score":200,"mode":"results","hp":0,"strat":"mercy","wm":"cover","whp":2,"wx":106,"wy":-85,"drones":5,"shots":6,"boss":null,"cadence":1.35,"lvl":1}
+whales 2 first 165.5s whale 1 [w5 sc2685 hp3 play] times 165.5(w5) 168.91(w5)
+KEY EVENTS:
+0.01s mode title [w1 sc0 hp3 title]
+0.47s mode play [w1 sc0 hp3 play]
+7.34s wingman evade [w1 sc0 hp3 play] whp1
+14.62s wingman evade [w1 sc100 hp3 play] whp1.3000000000000003
+19.95s wingman evade [w1 sc100 hp3 play] whp1.3000000000000003
+26.48s wingman evade [w1 sc360 hp3 play] whp1.3000000000000003
+32.35s wingman evade [w1 sc360 hp3 play] whp1.3000000000000003
+36.1s wave 2 [w2 sc520 hp3 play]
+36.77s wave 1 [w1 sc480 hp3 play]
+39.42s wingman evade [w1 sc440 hp3 play] whp1.3000000000000003
+42.13s wave 2 [w2 sc565 hp3 play]
+46.07s wingman evade [w2 sc965 hp3 play] whp1.3000000000000003
+48.2s wave 3 [w3 sc1065 hp3 play]
+51.73s wingman evade [w3 sc1265 hp3 play] whp1.3000000000000003
+56.06s wave 4 [w4 sc1525 hp3 play]
+57.2s wingman evade [w4 sc1525 hp3 play] whp1.3000000000000003
+63.62s wingman evade [w4 sc1585 hp3 play] whp1.3000000000000003
+69.47s wingman evade [w4 sc1605 hp3 play] whp1.3000000000000003
+74.58s wave 3 [w3 sc1485 hp3 play]
+75.38s wingman evade [w3 sc1485 hp3 play] whp1.3000000000000003
+82.18s wingman evade [w3 sc1365 hp3 play] whp1.3000000000000003
+87.95s wave 4 [w4 sc1545 hp3 play]
+88.28s wingman evade [w4 sc1545 hp3 play] whp1.3000000000000003
+94.81s wingman evade [w4 sc1605 hp3 play] whp1.3000000000000003
+99.11s levelup  [w4 sc1765 hp3 play]
+99.68s picked bomb [w4 sc1765 hp3 play]
+101.8s wingman evade [w4 sc1965 hp3 play] whp1.3000000000000003
+102.15s wave 5 [w5 sc2065 hp3 play]
+103.61s boss_start gary_fog [w5 sc2065 hp3 play]
+110.06s wingman evade [w5 sc2065 hp3 play] whp1.3000000000000003
+118.28s wingman evade [w5 sc2415 hp3 play] whp1.3000000000000003
+130.03s wingman evade [w5 sc2575 hp3 play] whp1.3000000000000003
+136.63s wingman evade [w5 sc2575 hp3 play] whp1.3000000000000003
+142.16s wingman evade [w5 sc2535 hp3 play] whp1.3000000000000003
+148.31s wingman evade [w5 sc2455 hp3 play] whp1.3000000000000003
+154.6s wingman evade [w5 sc2415 hp3 play] whp1.3000000000000003
+162.06s invuln_off  [w5 sc2460 hp3 play]
+162.71s levelup  [w5 sc2685 hp3 play]
+163.09s picked pulse [w5 sc2685 hp3 play]
+164.03s wingman evade [w5 sc2685 hp3 play] whp1.3000000000000003
+174.65s wingman evade [w5 sc2685 hp1 play] whp1.3000000000000003
+175.3s mode results [w5 sc2685 hp0 results]
+177.84s restart_pressed  [w5 sc2685 hp0 results]
+177.86s mode play [w1 sc0 hp3 play]
+177.86s wave 1 [w1 sc0 hp3 play]
+177.86s boss_end  [w1 sc0 hp3 play]
+184.88s wingman evade [w1 sc0 hp2 play] whp1
+186.44s mode results [w1 sc0 hp0 results]
+188.99s restart_pressed  [w1 sc0 hp3 play]
+188.99s mode play [w1 sc0 hp3 play]
+195.26s mode results [w1 sc100 hp0 results]
+197.74s restart_pressed  [w1 sc100 hp0 results]
+197.76s mode play [w1 sc0 hp3 play]
+204.59s wingman evade [w1 sc100 hp2 play] whp1
+206.54s mode results [w1 sc100 hp0 results]
+209.04s restart_pressed  [w1 sc100 hp0 results]
+209.06s mode play [w1 sc0 hp3 play]
+218.44s mode results [w1 sc200 hp0 results]
+221.06s restart_pressed  [w1 sc200 hp0 results]
+221.08s mode play [w1 sc0 hp3 play]
+230.43s mode results [w1 sc100 hp0 results]
+233.11s restart_pressed  [w1 sc100 hp0 results]
+233.13s mode play [w1 sc0 hp3 play]
+240.48s wingman evade [w1 sc100 hp1 play] whp1
+240.59s mode results [w1 sc100 hp0 results]
+244.04s restart_pressed  [w1 sc100 hp0 results]
+244.06s mode play [w1 sc0 hp3 play]
+250.24s mode results [w1 sc100 hp0 results]
+252.92s restart_pressed  [w1 sc0 hp3 play]
+252.93s mode play [w1 sc0 hp3 play]
+259.44s mode results [w1 sc300 hp0 results]
+262.02s restart_pressed  [w1 sc0 hp3 play]
+262.02s mode play [w1 sc0 hp3 play]
+269.22s mode results [w1 sc200 hp0 results]
+strategy seconds {"probe":3.4,"hunt":89.5,"swarm":32.6,"feint":140.8,"mercy":4.3} changes 29
+strategy timeline (compressed): 0:p 3:h 12:s 13:f 15:h 24:s 24:f 26:h 42:s 44:f 44:h 48:f 178:h 192:s 198:h 201:s 209:h 213:s 214:f 221:h 229:s 233:h 240:s 244:h 256:s 259:m 262:h 266:s 269:m
+wingman samples alive 537 cover 194 evade 285
+wingman within 30px of player (samples) 68
+DIALOGUE:
+  0.66s→3.44s (2.78s) w1 [boss] Let's see how you fly. Sending something light.
+  0.66s→5.15s (4.49s) w1 [wingman] Wingman up. Watch your right; I have the left — and the fleet answers to me.
+  3.44s→7.95s (4.51s) w1 [boss] You're cruising. That ends — hunters out.
+  7.34s→11.85s (4.51s) w1 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  12.32s→14.52s (2.2s) w1 [boss] A swarm for a steady hand.
+  14.52s→16.74s (2.22s) w1 [boss] One heavy thing, coming down the middle. Deal with it.
+  14.62s→19.13s (4.51s) w1 [wingman] Taking damage I can't spend. Evading.
+  16.74s→21.25s (4.51s) w1 [boss] Too comfortable. I'm sending the ones that dive.
+  23.5s→25.72s (2.22s) w1 [boss] Numbers, then. Hold the sky if you can.
+  25.72s→27.97s (2.25s) w1 [boss] Feint? No — that one is real.
+  24.72s→29.27s (4.55s) w1 [wingman] Back on the wing.
+  27.97s→32.48s (4.51s) w1 [boss] You're cruising. That ends — hunters out.
+  31.28s→35.8s (4.52s) w1 [wingman] Back on the wing.
+  39.42s→43.93s (4.51s) w2 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  42.18s→44.4s (2.22s) w2 [boss] A swarm for a steady hand.
+  44.4s→46.67s (2.27s) w2 [boss] One heavy thing, coming down the middle. Deal with it.
+  46.67s→48.88s (2.21s) w3 [boss] Too comfortable. I'm sending the ones that dive.
+  46.07s→50.63s (4.56s) w3 [wingman] Taking damage I can't spend. Evading.
+  48.88s→53.41s (4.53s) w3 [boss] One heavy thing, coming down the middle. Deal with it.
+  56.5s→61.02s (4.52s) w4 [wingman] Back on the wing.
+  63.62s→68.13s (4.51s) w4 [wingman] Taking damage I can't spend. Evading.
+  74.23s→78.77s (4.54s) w3 [wingman] Back on the wing.
+  82.18s→86.7s (4.52s) w3 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  88.28s→92.8s (4.52s) w4 [wingman] Taking damage I can't spend. Evading.
+  94.81s→99.9s (5.09s) w4 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  101.8s→106.31s (4.51s) w5 [wingman] Taking damage I can't spend. Evading.
+  102.18s→106.68s (4.5s) w5 [boss] You face my flagship now. Everything before was the rehearsal.
+  110.06s→114.58s (4.52s) w5 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  117.21s→121.73s (4.52s) w5 [wingman] Back on the wing.
+  127.81s→132.33s (4.52s) w5 [wingman] Back on the wing.
+  134.8s→139.31s (4.51s) w5 [wingman] Back on the wing.
+  136.83s→141.35s (4.52s) w5 [boss] You fly better angry. So do I.
+  141.4s→145.91s (4.51s) w5 [wingman] Back on the wing.
+  148.31s→152.83s (4.52s) w5 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  154.6s→159.11s (4.51s) w5 [wingman] Taking damage I can't spend. Evading.
+  161.75s→166.65s (4.9s) w5 [wingman] Back on the wing.
+  171.18s→177.86s (6.68s) w1 [wingman] Back on the wing.
+  177.86s→182.38s (4.52s) w1 [wingman] Wingman up. Watch your right; I have the left — and the fleet answers to me.
+  177.86s→182.38s (4.52s) w1 [boss] You're cruising. That ends — hunters out.
+  184.88s→188.99s (4.11s) w1 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  188.99s→192.49s (3.5s) w1 [boss] You're cruising. That ends — hunters out.
+  188.99s→193.51s (4.52s) w1 [wingman] Wingman up. Watch your right; I have the left — and the fleet answers to me.
+  192.49s→197.76s (5.27s) w1 [boss] A swarm for a steady hand.
+  197.76s→201.26s (3.5s) w1 [boss] You're cruising. That ends — hunters out.
+  197.76s→202.28s (4.52s) w1 [wingman] Wingman up. Watch your right; I have the left — and the fleet answers to me.
+  201.26s→205.78s (4.52s) w1 [boss] A swarm for a steady hand.
+  204.59s→209.06s (4.47s) w1 [wingman] Taking damage I can't spend. Evading.
+  209.06s→212.56s (3.5s) w1 [boss] You're cruising. That ends — hunters out.
+  209.06s→213.58s (4.52s) w1 [wingman] Wingman up. Watch your right; I have the left — and the fleet answers to me.
+  212.56s→214.78s (2.22s) w1 [boss] A swarm for a steady hand.
+  214.78s→221.08s (6.3s) w1 [boss] One heavy thing, coming down the middle. Deal with it.
+  221.08s→227.88s (6.8s) w1 [wingman] On your wing. I fly cover — and I command what comes at us. Both posts are mine.
+  221.08s→227.88s (6.8s) w1 [boss] You're cruising. That ends — hunters out.
+  229.36s→233.13s (3.77s) w1 [boss] A swarm for a steady hand.
+  233.13s→237.64s (4.51s) w1 [wingman] Wingman up. Watch your right; I have the left — and the fleet answers to me.
+  233.13s→237.64s (4.51s) w1 [boss] You're cruising. That ends — hunters out.
+  239.83s→244.06s (4.23s) w1 [boss] A swarm for a steady hand.
+  240.48s→244.06s (3.58s) w1 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  244.06s→248.58s (4.52s) w1 [wingman] Wingman up. Watch your right; I have the left — and the fleet answers to me.
+  244.06s→248.58s (4.52s) w1 [boss] You're cruising. That ends — hunters out.
+  252.93s→256.43s (3.5s) w1 [boss] You're cruising. That ends — hunters out.
+  252.93s→257.44s (4.51s) w1 [wingman] On your wing. I fly cover — and I command what comes at us. Both posts are mine.
+  256.43s→259.06s (2.63s) w1 [boss] A swarm for a steady hand.
+  259.06s→262.02s (2.96s) w1 [boss] You're flying hurt. I'll lighten it — I want a fight, not an execution.
+  262.02s→265.52s (3.5s) w1 [boss] You're cruising. That ends — hunters out.
+  262.02s→266.54s (4.52s) w1 [wingman] Wingman up. Watch your right; I have the left — and the fleet answers to me.
+  265.52s→269.21s (3.69s) w1 [boss] A swarm for a steady hand.
+==  out-cruise-390x844
+errors undefined
+console non-log: []
+maxWave 17 final {"t":200,"wave":17,"score":8310,"mode":"play","hp":3,"strat":"press","wm":"ejected","wx":null,"wy":null,"drones":2,"shots":34,"boss":"fight","cadence":0.8,"lvl":2}
+whales 7 first 13.13s whale 1 [w4 sc1575 hp3 play] times 13.13(w4) 37.43(w5) 47.68(w5) 61.34(w5) 134.09(w13) 160.69(w16) 172.77(w17)
+KEY EVENTS:
+0.01s mode title [w1 sc0 hp3 title]
+0.43s mode play [w1 sc0 hp3 play]
+6.86s wave 2 [w2 sc500 hp3 play]
+8.36s wave 3 [w3 sc1075 hp3 play]
+12.07s wave 4 [w4 sc1575 hp3 play]
+15.48s wave 5 [w5 sc2025 hp3 play]
+16.93s boss_start gary_fog [w5 sc2025 hp3 play]
+35.43s wingman evade [w5 sc2165 hp3 play] whp1
+45.63s wingman evade [w5 sc2390 hp3 play] whp1.3000000000000003
+68.06s wingman evade [w5 sc3135 hp3 play] whp1.3000000000000003
+69.69s boss_end  [w5 sc4110 hp3 play]
+69.71s wave 9 [w9 sc4110 hp3 play]
+71.18s boss_start regulatory_behemoth [w9 sc4110 hp3 play]
+77.43s levelup  [w9 sc4235 hp3 play]
+77.92s picked shield [w9 sc4235 hp3 play]
+90.82s wingman evade [w9 sc4360 hp3 play] whp1.3000000000000003
+99.21s levelup  [w9 sc4505 hp3 play]
+99.59s picked shield [w9 sc4505 hp3 play]
+102.51s wingman evade [w9 sc4505 hp3 play] whp1.3000000000000003
+121.06s boss_end  [w9 sc6055 hp3 play]
+121.07s wave 13 [w13 sc6055 hp3 play]
+122.54s boss_start clarity_destroyer [w13 sc6055 hp3 play]
+126.39s wingman evade [w13 sc6055 hp3 play] whp1.3000000000000003
+128.82s levelup  [w13 sc6155 hp3 play]
+129.37s picked shield [w13 sc6155 hp3 play]
+135.72s wingman evade [w13 sc6155 hp3 play] whp1.3000000000000003
+140.19s levelup  [w13 sc6285 hp3 play]
+140.59s picked shield [w13 sc6285 hp3 play]
+142.34s wingman evade [w13 sc6285 hp3 play] whp1.3000000000000003
+148.62s wingman ejected [w13 sc6285 hp3 play]
+160.65s boss_end  [w13 sc7920 hp3 play]
+160.67s wave 16 [w16 sc7920 hp3 play]
+166.27s levelup  [w16 sc8045 hp3 play]
+166.7s picked bomb [w17 sc8045 hp3 play]
+166.7s wave 17 [w17 sc8045 hp3 play]
+168.17s boss_start final_clarity [w17 sc8045 hp3 play]
+strategy seconds {"probe":3.4,"hunt":2.8,"swarm":1.9,"feint":153,"press":38.9} changes 7
+strategy timeline (compressed): 0:p 3:h 4:s 6:f 7:h 9:f 161:p
+wingman samples alive 297 cover 102 evade 102
+wingman within 30px of player (samples) 85
+DIALOGUE:
+  0.61s→3.38s (2.77s) w1 [boss] Let's see how you fly. Sending something light.
+  0.61s→5.1s (4.49s) w1 [wingman] Wingman up. Watch your right; I have the left — and the fleet answers to me.
+  3.38s→5.59s (2.21s) w1 [boss] You're cruising. That ends — hunters out.
+  5.59s→7.81s (2.22s) w2 [boss] A swarm for a steady hand.
+  7.81s→10.01s (2.2s) w3 [boss] Too comfortable. I'm sending the ones that dive.
+  10.01s→14.53s (4.52s) w4 [boss] One heavy thing, coming down the middle. Deal with it.
+  15.5s→20.01s (4.51s) w5 [boss] You face my flagship now. Everything before was the rehearsal.
+  16.94s→21.46s (4.52s) w5 [wingman] You've reached my flagship. I won't fly it gentle just because I flew your wing.
+  31.81s→36.33s (4.52s) w5 [boss] You fly better angry. So do I.
+  35.43s→39.94s (4.51s) w5 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  43.29s→47.81s (4.52s) w5 [wingman] Back on the wing.
+  50.39s→54.91s (4.52s) w5 [wingman] Back on the wing.
+  68.06s→70.28s (2.22s) w9 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  69.72s→74.24s (4.52s) w9 [boss] Come up, then. Let's see what the wing taught you.
+  70.28s→74.79s (4.51s) w9 [wingman] Flagship down. …Well flown. Both of me mean that.
+  87.39s→91.91s (4.52s) w9 [boss] You fly better angry. So do I.
+  90.82s→95.34s (4.52s) w9 [wingman] Taking damage I can't spend. Evading.
+  102.51s→107.02s (4.51s) w9 [wingman] Hull is thin. Falling back to breathe — the wing is yours a moment.
+  114.42s→118.94s (4.52s) w9 [wingman] Back on the wing.
+  121.06s→125.57s (4.51s) w13 [wingman] Flagship down. …Well flown. Both of me mean that.
+  121.09s→125.61s (4.52s) w13 [boss] The fleet steps back. This one is mine to fly.
+  131.71s→136.22s (4.51s) w13 [wingman] Back on the wing.
+  136.61s→141.54s (4.93s) w13 [boss] You fly better angry. So do I.
+  140.91s→145.42s (4.51s) w13 [wingman] Back on the wing.
+  148.62s→153.14s (4.52s) w13 [wingman] I'm out. What's left up there still takes my orders. Fly well.
+  161.07s→165.59s (4.52s) w16 [boss] Pressure now. No more cover coming.
+  166.72s→171.24s (4.52s) w17 [boss] You face my flagship now. Everything before was the rehearsal.
+  191.3s→195.82s (4.52s) w17 [boss] You fly better angry. So do I.

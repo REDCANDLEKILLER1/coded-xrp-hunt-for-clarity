@@ -1,0 +1,25 @@
+T 0 mode play paused false offer 0 launch 0 lvl 1
+T 10 mode play paused false offer 0 launch 0 lvl 1
+T 20 mode play paused false offer 0 launch 0 lvl 1
+T 30 mode play paused false offer 3 launch 0 lvl 2
+T 40 mode play paused false offer 3 launch 0 lvl 2
+T 50 mode play paused false offer 3 launch 0 lvl 2
+T 60 mode play paused false offer 3 launch 0 lvl 2
+T 70 mode play paused false offer 3 launch 0 lvl 2
+T 80 mode play paused false offer 3 launch 0 lvl 2
+T 90 mode play paused false offer 3 launch 0 lvl 2
+T 100 mode play paused false offer 3 launch 0 lvl 2
+T 110 mode play paused false offer 3 launch 0 lvl 2
+{"scenario":"cruise","startScore":1000,"wave":5,"seconds":120,"hpMode":"full","spawns":24,"counts":{"regulator_drone":21,"fog_raider":1,"whale_scout":1,"rug_fighter":1},"heavyAt":[16.6],"wmEjectAt":null,"minWmHp":4,"wmShots":37,"wmShotsPerSec":1.52,"wmAliveSec":24.3,"modeCounts":{"formation":6958,"cover":242},"strategySeconds":{"probe":2.8,"hunt":8.1,"swarm":1.4,"feint":107.8},"twoLineSeconds":15.7,"decisions":21}
+0.0s [wingman] On your wing. I fly cover — and I command what comes at us. Both posts are mine.  (wave 1, hp 3, strat probe)
+0.0s [boss] Let's see how you fly. Sending something light.  (wave 1, hp 3, strat probe)
+2.8s [boss] You're cruising. That ends — hunters out.  (wave 1, hp 3, strat hunt)
+5.0s [boss] A swarm for a steady hand.  (wave 1, hp 3, strat swarm)
+7.2s [boss] Too comfortable. I'm sending the ones that dive.  (wave 2, hp 3, strat hunt)
+7.5s [wingman] x3 — keep it rolling!  (wave 2, hp 3, strat hunt)
+10.4s [boss] Numbers, then. Hold the sky if you can.  (wave 2, hp 3, strat swarm)
+12.2s [wingman] x5 — now you're flying!  (wave 3, hp 3, strat feint)
+16.0s [wingman] Guns are live — keep moving!  (wave 4, hp 3, strat feint)
+16.6s [boss] Feint? No — that one is real.  (wave 4, hp 3, strat feint)
+18.8s [boss] There it goes. Momentum is a loan, pilot.  (wave 4, hp 3, strat feint)
+21.0s [boss] You're cruising. That ends — hunters out.  (wave 4, hp 3, strat hunt)

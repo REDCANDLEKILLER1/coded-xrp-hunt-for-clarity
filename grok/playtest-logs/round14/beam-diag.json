@@ -1,0 +1,18 @@
+{
+ "g": [
+  {
+   "label": "DIAG first gun",
+   "weapon": "LIQUIDITY BEAM I",
+   "act": "regulatory_behemoth",
+   "maxHp": 150,
+   "fightWall": 7.8,
+   "fightGame": 7.8,
+   "introWall": 9.7,
+   "done": true,
+   "hpLeft": 0,
+   "key": "regulatory_behemoth",
+   "curAct": "regulatory_behemoth",
+   "stalls": 0
+  }
+ ]
+}

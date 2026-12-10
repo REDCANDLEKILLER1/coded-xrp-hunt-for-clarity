@@ -1,0 +1,602 @@
+{
+ "url": "http://127.0.0.1:5191/?review=walkthrough",
+ "vp": [
+  1280,
+  800
+ ],
+ "mobile": false,
+ "throttle": 0,
+ "legs": [
+  {
+   "label": "hangar-spine-north",
+   "target": [
+    0,
+    -25
+   ],
+   "end": [
+    -0.08,
+    0,
+    -29.68
+   ],
+   "deck": 0,
+   "vesselRoom": "hangar",
+   "secs": 92.8,
+   "reached": false,
+   "fps": {
+    "fps": 1.6,
+    "p95ms": 1449.9,
+    "maxms": 2966.6
+   },
+   "elevator": [
+    {
+     "t": "DECK 1",
+     "vis": false
+    },
+    {
+     "t": "DECK 2",
+     "vis": false
+    },
+    {
+     "t": "DECK 3",
+     "vis": false
+    }
+   ],
+   "ui": [
+    "DECK MAP",
+    "RESET VIEW"
+   ],
+   "hud": "01 · CAPITAL HANGAR · FREE ROAM / NO COMBAT",
+   "path": [
+    [
+     1.7,
+     -62.5,
+     0,
+     "hangar"
+    ],
+    [
+     1.1,
+     -60.1,
+     0,
+     "hangar"
+    ],
+    [
+     -0.1,
+     -57,
+     0,
+     "hangar"
+    ],
+    [
+     -0.1,
+     -53.6,
+     0,
+     "hangar"
+    ],
+    [
+     -0.1,
+     -50.3,
+     0,
+     "hangar"
+    ],
+    [
+     -0.1,
+     -46.9,
+     0,
+     "hangar"
+    ],
+    [
+     -0.1,
+     -43.5,
+     0,
+     "hangar"
+    ],
+    [
+     -0.1,
+     -40.2,
+     0,
+     "hangar"
+    ],
+    [
+     -0.1,
+     -36.8,
+     0,
+     "hangar"
+    ],
+    [
+     -0.1,
+     -33.5,
+     0,
+     "hangar"
+    ],
+    [
+     -0.1,
+     -30.1,
+     0,
+     "hangar"
+    ]
+   ]
+  },
+  {
+   "label": "security",
+   "target": [
+    0,
+    -14
+   ],
+   "end": [
+    -0.08,
+    0,
+    -14.35
+   ],
+   "deck": 0,
+   "vesselRoom": "security",
+   "secs": 54.1,
+   "reached": true,
+   "fps": {
+    "fps": 1.6,
+    "p95ms": 1383.3,
+    "maxms": 2966.6
+   },
+   "elevator": [
+    {
+     "t": "DECK 1",
+     "vis": false
+    },
+    {
+     "t": "DECK 2",
+     "vis": false
+    },
+    {
+     "t": "DECK 3",
+     "vis": false
+    }
+   ],
+   "ui": [
+    "DECK MAP",
+    "RESET VIEW"
+   ],
+   "hud": "02 · SECURITY RELAY · FREE ROAM / NO COMBAT",
+   "path": [
+    [
+     -0.1,
+     -29.7,
+     0,
+     "hangar"
+    ],
+    [
+     -0.1,
+     -26.5,
+     0,
+     "hangar"
+    ],
+    [
+     -0.1,
+     -23.2,
+     0,
+     "hangar"
+    ],
+    [
+     -0.1,
+     -19.8,
+     0,
+     "hangar"
+    ],
+    [
+     -0.1,
+     -16.4,
+     0,
+     "security"
+    ]
+   ]
+  },
+  {
+   "label": "atrium",
+   "target": [
+    0,
+    0
+   ],
+   "end": [
+    -0.08,
+    0,
+    -0.28
+   ],
+   "deck": 0,
+   "vesselRoom": "rescue",
+   "secs": 54.8,
+   "reached": true,
+   "fps": {
+    "fps": 1.5,
+    "p95ms": 1349.9,
+    "maxms": 2966.6
+   },
+   "elevator": [
+    {
+     "t": "DECK 1",
+     "vis": false
+    },
+    {
+     "t": "DECK 2",
+     "vis": false
+    },
+    {
+     "t": "DECK 3",
+     "vis": false
+    }
+   ],
+   "ui": [
+    "DECK MAP",
+    "RESET VIEW"
+   ],
+   "hud": "03 · SECURITY ATRIUM · FREE ROAM / NO COMBAT",
+   "path": [
+    [
+     -0.1,
+     -14.3,
+     0,
+     "security"
+    ],
+    [
+     -0.1,
+     -11.2,
+     0,
+     "security"
+    ],
+    [
+     -0.1,
+     -7.8,
+     0,
+     "rescue"
+    ],
+    [
+     -0.1,
+     -4.5,
+     0,
+     "rescue"
+    ],
+    [
+     -0.1,
+     -1.1,
+     0,
+     "rescue"
+    ]
+   ]
+  },
+  {
+   "label": "core",
+   "target": [
+    0,
+    27
+   ],
+   "end": [
+    -0.08,
+    0,
+    25.13
+   ],
+   "deck": 0,
+   "vesselRoom": "core",
+   "secs": 92.2,
+   "reached": false,
+   "fps": {
+    "fps": 1.5,
+    "p95ms": 1033.3,
+    "maxms": 1783.3
+   },
+   "elevator": [
+    {
+     "t": "DECK 1",
+     "vis": false
+    },
+    {
+     "t": "DECK 2",
+     "vis": false
+    },
+    {
+     "t": "DECK 3",
+     "vis": false
+    }
+   ],
+   "ui": [
+    "DECK MAP",
+    "RESET VIEW"
+   ],
+   "hud": "07 · LEDGER DEFENSE CORE · FREE ROAM / NO COMBAT",
+   "path": [
+    [
+     -0.1,
+     -0.3,
+     0,
+     "rescue"
+    ],
+    [
+     -0.1,
+     2.9,
+     0,
+     "rescue"
+    ],
+    [
+     -0.1,
+     6.2,
+     0,
+     "rescue"
+    ],
+    [
+     -0.1,
+     9.6,
+     0,
+     "command"
+    ],
+    [
+     -0.1,
+     12.9,
+     0,
+     "command"
+    ],
+    [
+     -0.1,
+     16.3,
+     0,
+     "command"
+    ],
+    [
+     -0.1,
+     19.7,
+     0,
+     "core"
+    ],
+    [
+     -0.1,
+     23,
+     0,
+     "core"
+    ]
+   ]
+  },
+  {
+   "label": "elevator-lobby-d1",
+   "target": [
+    0,
+    40
+   ],
+   "end": [
+    -0.08,
+    0,
+    39.83
+   ],
+   "deck": 0,
+   "vesselRoom": "bridge",
+   "secs": 44.1,
+   "reached": true,
+   "fps": {
+    "fps": 1.5,
+    "p95ms": 1033.3,
+    "maxms": 1983.3
+   },
+   "elevator": [
+    {
+     "t": "DECK 1",
+     "vis": true
+    },
+    {
+     "t": "DECK 2",
+     "vis": true
+    },
+    {
+     "t": "DECK 3",
+     "vis": true
+    }
+   ],
+   "ui": [
+    "DECK MAP",
+    "RESET VIEW",
+    "ELEVATORDECK 1DECK 2DECK 3",
+    "DECK 1",
+    "DECK 2",
+    "DECK 3"
+   ],
+   "hud": "08 · WARSHIP BRIDGE · FREE ROAM / NO COMBAT",
+   "path": [
+    [
+     -0.1,
+     25.1,
+     0,
+     "core"
+    ],
+    [
+     -0.1,
+     28.3,
+     0,
+     "core"
+    ],
+    [
+     -0.1,
+     31.6,
+     0,
+     "core"
+    ],
+    [
+     -0.1,
+     34.8,
+     0,
+     "core"
+    ],
+    [
+     -0.1,
+     38.1,
+     0,
+     "bridge"
+    ]
+   ]
+  },
+  {
+   "label": "d2-rck-core",
+   "target": [
+    0,
+    27
+   ],
+   "end": [
+    -0.08,
+    0,
+    27.23
+   ],
+   "deck": 0,
+   "vesselRoom": "core",
+   "secs": 51,
+   "reached": true,
+   "fps": {
+    "fps": 1.4,
+    "p95ms": 1016.6,
+    "maxms": 1983.3
+   },
+   "elevator": [
+    {
+     "t": "DECK 1",
+     "vis": false
+    },
+    {
+     "t": "DECK 2",
+     "vis": false
+    },
+    {
+     "t": "DECK 3",
+     "vis": false
+    }
+   ],
+   "ui": [
+    "DECK MAP",
+    "RESET VIEW"
+   ],
+   "hud": "07 · LEDGER DEFENSE CORE · FREE ROAM / NO COMBAT",
+   "path": [
+    [
+     -0.1,
+     39.8,
+     0,
+     "bridge"
+    ],
+    [
+     -0.1,
+     36.7,
+     0,
+     "bridge"
+    ],
+    [
+     -0.1,
+     33.3,
+     0,
+     "core"
+    ],
+    [
+     -0.1,
+     30,
+     0,
+     "core"
+    ]
+   ]
+  }
+ ],
+ "rides": [
+  {
+   "label": "ride-to-deck2",
+   "visible": true,
+   "before": {
+    "deck": 0,
+    "room": "bridge",
+    "hero": [
+     -0.08,
+     0,
+     39.83
+    ]
+   },
+   "after": {
+    "deck": 0,
+    "room": "bridge",
+    "hero": [
+     -0.08,
+     0,
+     39.83
+    ],
+    "elevator": [
+     {
+      "t": "DECK 1",
+      "vis": true
+     },
+     {
+      "t": "DECK 2",
+      "vis": true
+     },
+     {
+      "t": "DECK 3",
+      "vis": true
+     }
+    ],
+    "hud": "STAR MAP DETAIL: FULL 08 · WARSHIP BRIDGE · FREE ROAM / NO COMBAT HOLD + DRAG TO RUN · TWO FINGERS TO ZOOM / ROTATE · MAP TO INSPECT DECK MAP RESET VIEW ELEVATOR DECK 1 DECK 2 DECK 3 TEST RUN · RELOAD"
+   }
+  }
+ ],
+ "events": [
+  {
+   "shot": "01-arrival-hangar.png"
+  },
+  {
+   "shot": "02-hangar-north-door.png"
+  },
+  {
+   "shot": "03-security.png"
+  },
+  {
+   "shot": "04-atrium.png"
+  },
+  {
+   "shot": "05-core.png"
+  },
+  {
+   "shot": "06-elevator-lobby-d1.png"
+  },
+  {
+   "rideClickErr": "TimeoutError: locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for getByRole('button', "
+  },
+  {
+   "shot": "07-deck2-lobby.png"
+  },
+  {
+   "shot": "08-d2-rck-core.png"
+  }
+ ],
+ "loadMs": 2605,
+ "arrival": {
+  "boarding": true,
+  "deck": 0,
+  "room": "hangar",
+  "vesselRoom": "hangar",
+  "hero": [
+   1.7,
+   0,
+   -62.5
+  ],
+  "peaceful": true,
+  "walkthrough": true,
+  "paused": false,
+  "dialog": false,
+  "crewVisible": false,
+  "enemies": 0,
+  "ui": [
+   "DECK MAP",
+   "RESET VIEW"
+  ],
+  "dom": "STAR MAP DETAIL: FULL 01 · CAPITAL HANGAR · FREE ROAM / NO COMBAT HOLD + DRAG TO RUN · TWO FINGERS TO ZOOM / ROTATE · MAP TO INSPECT DECK MAP RESET VIEW TEST RUN · RELOAD STARTS FRESH ♪ ON LOG ☰",
+  "elevator": [
+   {
+    "t": "DECK 1",
+    "vis": false
+   },
+   {
+    "t": "DECK 2",
+    "vis": false
+   },
+   {
+    "t": "DECK 3",
+    "vis": false
+   }
+  ],
+  "dlg": null
+ },
+ "fpsIdle": null
+}

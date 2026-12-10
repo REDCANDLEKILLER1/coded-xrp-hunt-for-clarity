@@ -1,0 +1,14 @@
+# Deck level PROGRESS Wed Dec  9 17:37:06 CST 2026
+- Wed Dec  9 17:38:17 CST 2026 worktree /workspace/coded-deck @ 783608c (branch muse/rck-empty-mothership). shared node_modules was gone; npm ci failed (lock out of sync on branch); npm install then reverted lock churn
+- 17:54 gates: npm test x3 exit 0, tsc 0, build 0. shortcut ?review=walkthrough works (isolated, no quest writes). real path boarding-lock checkpoint; portal target = warship+(0,+28)
+- 18:26 resumed after interruption. KEY FINDING (confirmed): real campaign boarding path reaches recovery-bay cinematic ("Docking clamps secured. XRPMan is ready to disembark.") then "Boarding could not load: Your checkpoint is retained. Retry boarding". Captured error via SceneController hook on ?review=boarding: "Error: The saved route changed while the bridge was loading" (MeshRuntime.showBoarding revision guard). Retry fails again. Shortcut ?review=walkthrough loads fine.
+- Real path timing on box: flight->portal ~30s, cinematic ~100s wall (dt clamp 0.05/frame x ~1fps software GL), deck load fail.
+- tour2-desk (closed-loop keyboard spine walk) running: reached security, atrium on deck 1; fps ~1.5.
+- Missing: elevator rides to deck 2/3 (deck map tabs can show upper-deck plans), phone landscape throttled, STAR MAP exit, findings section, deck-*.jpg, push.
+- 18:30 started map-phone: phone landscape 844x390 CPU x4, shortcut; floor-drag move, DECK MAP tabs 1/2/3, STAR MAP exit. tour2-desk continuing toward elevator lobby.
+- 18:31 tour2 elevator click timed out (playwright actionability, 5s) so no ride happened. Restarted as tour3-desk with DOM .click() on .boarding-elevator DECK n button.
+- 18:34 started elev-desk: shortcut load, hero placed directly in deck-1 elevator lobby (0,40), DOM-click elevator DECK 2 / DECK 3, walk upper decks, deck map tabs.
+- 18:35 tour3-desk died after security leg (no error logged). elev-desk: DOM click on elevator DECK 2 WORKS: deck 0 -> deck 1 (d2_elevator, y=6). walked south into d2_core.
+- 18:37 elev-desk done: rides deck1->2->3 work via DOM click; deck2 RCK core, deck3 ready room walked; deck map tabs work (desktop). Starting elev-phone (844x390, CPU x4).
+- 18:45 STAR MAP (#return-map) DOM click from deck -> route-select/star map: exit works. Playwright locator clicks time out on this box (actionability) -> bot artifact, not bug.
+- 18:47 npm test rerun (run4) exit 0; lock clean.

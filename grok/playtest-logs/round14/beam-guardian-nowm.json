@@ -1,0 +1,60 @@
+{
+ "g": [
+  {
+   "label": "NO-WINGMAN LIQUIDITY BEAM I rapid0 (first gun) #1",
+   "weapon": "LIQUIDITY BEAM I",
+   "act": "regulatory_behemoth",
+   "maxHp": 150,
+   "fightWall": 190.3,
+   "fightGame": 168.8,
+   "introWall": 9.7,
+   "done": false,
+   "hpLeft": 25.053392857142974,
+   "key": "regulatory_behemoth",
+   "curAct": "regulatory_behemoth",
+   "stalls": 7
+  },
+  {
+   "label": "NO-WINGMAN LIQUIDITY BEAM I rapid4 #1",
+   "weapon": "LASER PULSE I",
+   "act": "regulatory_behemoth",
+   "maxHp": 150,
+   "fightWall": 37.2,
+   "fightGame": 37.2,
+   "introWall": 9.5,
+   "done": true,
+   "hpLeft": 0,
+   "key": "regulatory_behemoth",
+   "curAct": "regulatory_behemoth",
+   "stalls": 7
+  },
+  {
+   "label": "NO-WINGMAN LIQUIDITY BEAM IV rapid4 #1",
+   "weapon": "LASER PULSE IV",
+   "act": "regulatory_behemoth",
+   "maxHp": 150,
+   "fightWall": 18.6,
+   "fightGame": 18.6,
+   "introWall": 9.5,
+   "done": true,
+   "hpLeft": 0,
+   "key": "regulatory_behemoth",
+   "curAct": "regulatory_behemoth",
+   "stalls": 7
+  },
+  {
+   "label": "NO-WINGMAN PULSE LANCE I rapid4 BEAM #1",
+   "weapon": "LASER PULSE I",
+   "act": "regulatory_behemoth",
+   "maxHp": 150,
+   "fightWall": 13.3,
+   "fightGame": 13.3,
+   "introWall": 9.5,
+   "done": true,
+   "hpLeft": 0,
+   "key": "regulatory_behemoth",
+   "curAct": "regulatory_behemoth",
+   "stalls": 7
+  }
+ ]
+}

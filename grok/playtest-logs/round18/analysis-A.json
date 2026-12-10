@@ -1,0 +1,2741 @@
+{
+ "scenes": [
+  {
+   "t0": 15.714,
+   "dur": 23.48,
+   "boss": null,
+   "n": 6,
+   "first": "xrpman",
+   "firstText": "Earth is right there, and the lane is still shut.",
+   "ph": "orbital_approach",
+   "cutOnOpen": []
+  },
+  {
+   "t0": 470.747,
+   "dur": 14.3,
+   "boss": "regulatory_behemoth",
+   "n": 4,
+   "first": "boss",
+   "firstText": "The little ships are coming. Wake the escorts. I will be waiting up here.",
+   "ph": "regulatory_behemoth",
+   "cutOnOpen": []
+  },
+  {
+   "t0": 1001.776,
+   "dur": 16.95,
+   "boss": "clarity_destroyer",
+   "n": 4,
+   "first": "boss",
+   "firstText": "They fly for clarity. Launch everything — let them see what waits at the top.",
+   "ph": "clarity_destroyer",
+   "cutOnOpen": []
+  },
+  {
+   "t0": 1945.188,
+   "dur": 16.23,
+   "boss": "gary_fog",
+   "n": 4,
+   "first": "boss",
+   "firstText": "Two contacts on my lane. Send out the squads. Then let them come and get me.",
+   "ph": "gary_fog",
+   "cutOnOpen": []
+  },
+  {
+   "t0": 2538.464,
+   "dur": 15.7,
+   "boss": "regulatory_warship",
+   "n": 4,
+   "first": "boss",
+   "firstText": "All systems, battle order. The lane-breakers are here. Come and take this lane from me.",
+   "ph": "regulatory_warship",
+   "cutOnOpen": []
+  }
+ ],
+ "sceneLines": [
+  {
+   "scene": 0,
+   "boss": null,
+   "idx": 0,
+   "speaker": "xrpman",
+   "src": "xrpman-146337958a.mp3",
+   "cause": "voice-ended",
+   "advClock": 2.95,
+   "clip": 2.9,
+   "heard": 2.9,
+   "how": "ended",
+   "startLag": 0.039,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Earth is right there, and the lane is still shut.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 0,
+   "boss": null,
+   "idx": 1,
+   "speaker": "wingman",
+   "src": "wingman-983be6f291.mp3",
+   "cause": "voice-ended",
+   "advClock": 5.2,
+   "clip": 5.18,
+   "heard": 5.18,
+   "how": "ended",
+   "startLag": 0.024,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Regulators closed it after the last run. Permits, manifests, fog — the whole wall.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 0,
+   "boss": null,
+   "idx": 2,
+   "speaker": "xrpman",
+   "src": "xrpman-1c02f275f9.mp3",
+   "cause": "voice-ended",
+   "advClock": 2.633,
+   "clip": 2.62,
+   "heard": 2.62,
+   "how": "ended",
+   "startLag": 0.013,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "I did not come this far to file paperwork.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 0,
+   "boss": null,
+   "idx": 3,
+   "speaker": "wingman",
+   "src": "wingman-2b7f454d85.mp3",
+   "cause": "voice-ended",
+   "advClock": 6.183,
+   "clip": 6.15,
+   "heard": 6.15,
+   "how": "ended",
+   "startLag": 0.026,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Did not think so. Guns are live, I am on your wing — and the fog has a keeper. Name of Gary.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 0,
+   "boss": null,
+   "idx": 4,
+   "speaker": "xrpman",
+   "src": "xrpman-b8b29af7ab.mp3",
+   "cause": "voice-ended",
+   "advClock": 3.316,
+   "clip": 3.27,
+   "heard": 3.27,
+   "how": "ended",
+   "startLag": 0.028,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Then we go through Gary. Keep the channel clear.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 0,
+   "boss": null,
+   "idx": 5,
+   "speaker": "wingman",
+   "src": "wingman-79f65100f2.mp3",
+   "cause": "voice-ended",
+   "advClock": 3.2,
+   "clip": 3.18,
+   "heard": 3.18,
+   "how": "ended",
+   "startLag": 0.012,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Copy that. First contact any second now. Stay loose, boss.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 1,
+   "boss": "regulatory_behemoth",
+   "idx": 0,
+   "speaker": "boss",
+   "src": "boss-36226644a6.mp3",
+   "cause": "voice-ended",
+   "advClock": 5.216,
+   "clip": 5.16,
+   "heard": 5.16,
+   "how": "ended",
+   "startLag": 0.04,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "The little ships are coming. Wake the escorts. I will be waiting up here.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 1,
+   "boss": "regulatory_behemoth",
+   "idx": 1,
+   "speaker": "boss",
+   "src": "boss-5f2b17ed8f.mp3",
+   "cause": "voice-ended",
+   "advClock": 4.167,
+   "clip": 4.14,
+   "heard": 4.14,
+   "how": "ended",
+   "startLag": 0.022,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Behemoth-class. Your little ship is a rounding error.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 1,
+   "boss": "regulatory_behemoth",
+   "idx": 2,
+   "speaker": "wingman",
+   "src": "wingman-6be2e905e5.mp3",
+   "cause": "voice-ended",
+   "advClock": 3.35,
+   "clip": 3.32,
+   "heard": 3.32,
+   "how": "ended",
+   "startLag": 0.021,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Big hull, slow heart. We take it apart piece by piece.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 1,
+   "boss": "regulatory_behemoth",
+   "idx": 3,
+   "speaker": "xrpman",
+   "src": "xrpman-395ba1446a.mp3",
+   "cause": "voice-ended",
+   "advClock": 1.567,
+   "clip": 1.55,
+   "heard": 1.55,
+   "how": "ended",
+   "startLag": 0.015,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Then we start counting.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 2,
+   "boss": "clarity_destroyer",
+   "idx": 0,
+   "speaker": "boss",
+   "src": "boss-8c6e8174e2.mp3",
+   "cause": "voice-ended",
+   "advClock": 6.783,
+   "clip": 6.74,
+   "heard": 6.74,
+   "how": "ended",
+   "startLag": 0.04,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "They fly for clarity. Launch everything — let them see what waits at the top.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 2,
+   "boss": "clarity_destroyer",
+   "idx": 1,
+   "speaker": "boss",
+   "src": "boss-0ccd9084e6.mp3",
+   "cause": "voice-ended",
+   "advClock": 4.382,
+   "clip": 4.56,
+   "heard": 4.56,
+   "how": "ended",
+   "startLag": 0.026,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "I am the Destroyer of Clarity. Your signal ends here.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 2,
+   "boss": "clarity_destroyer",
+   "idx": 2,
+   "speaker": "wingman",
+   "src": "wingman-8daaa74a25.mp3",
+   "cause": "voice-ended",
+   "advClock": 2.583,
+   "clip": 2.53,
+   "heard": 2.53,
+   "how": "ended",
+   "startLag": 0.022,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Careful — he hits like a verdict. Stay loose.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 2,
+   "boss": "clarity_destroyer",
+   "idx": 3,
+   "speaker": "xrpman",
+   "src": "xrpman-ee986f4bb7.mp3",
+   "cause": "voice-ended",
+   "advClock": 2.983,
+   "clip": 2.94,
+   "heard": 2.94,
+   "how": "ended",
+   "startLag": 0.027,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "My signal doesn't end. It broadcasts.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 3,
+   "boss": "gary_fog",
+   "idx": 0,
+   "speaker": "boss",
+   "src": "boss-29e6c90353.mp3",
+   "cause": "voice-ended",
+   "advClock": 5.55,
+   "clip": 5.49,
+   "heard": 5.49,
+   "how": "ended",
+   "startLag": 0.06,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Two contacts on my lane. Send out the squads. Then let them come and get me.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 3,
+   "boss": "gary_fog",
+   "idx": 1,
+   "speaker": "boss",
+   "src": "boss-929e272a19.mp3",
+   "cause": "voice-ended",
+   "advClock": 5.15,
+   "clip": 5.12,
+   "heard": 5.12,
+   "how": "ended",
+   "startLag": 0.015,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Gary Fog. I hold this lane for the ledger. Turn back.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 3,
+   "boss": "gary_fog",
+   "idx": 2,
+   "speaker": "wingman",
+   "src": "wingman-92d49bbe17.mp3",
+   "cause": "voice-ended",
+   "advClock": 3.117,
+   "clip": 3.09,
+   "heard": 3.09,
+   "how": "ended",
+   "startLag": 0.023,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "That's him. Foghorn himself. I have your wing.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 3,
+   "boss": "gary_fog",
+   "idx": 3,
+   "speaker": "xrpman",
+   "src": "xrpman-c4e8ef2a24.mp3",
+   "cause": "voice-ended",
+   "advClock": 2.417,
+   "clip": 2.39,
+   "heard": 2.39,
+   "how": "ended",
+   "startLag": 0.022,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "I'm not turning back. Open the lane.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 4,
+   "boss": "regulatory_warship",
+   "idx": 0,
+   "speaker": "boss",
+   "src": "boss-68d94347e4.mp3",
+   "cause": "voice-ended",
+   "advClock": 6.449,
+   "clip": 6.28,
+   "heard": 6.28,
+   "how": "ended",
+   "startLag": 0.263,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "All systems, battle order. The lane-breakers are here. Come and take this lane from me.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 4,
+   "boss": "regulatory_warship",
+   "idx": 1,
+   "speaker": "boss",
+   "src": "boss-d1748eec4e.mp3",
+   "cause": "voice-ended",
+   "advClock": 4.05,
+   "clip": 3.96,
+   "heard": 3.96,
+   "how": "ended",
+   "startLag": 0.022,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Regulatory Warship. You have flown into your own arrest.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 4,
+   "boss": "regulatory_warship",
+   "idx": 2,
+   "speaker": "wingman",
+   "src": "wingman-8678cc8226.mp3",
+   "cause": "voice-ended",
+   "advClock": 3.466,
+   "clip": 3.36,
+   "heard": 3.36,
+   "how": "ended",
+   "startLag": 0.04,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "That's the flagship. Everything he's got is on that hull.",
+   "verdict": "FULL"
+  },
+  {
+   "scene": 4,
+   "boss": "regulatory_warship",
+   "idx": 3,
+   "speaker": "xrpman",
+   "src": "xrpman-90bcd9bca5.mp3",
+   "cause": "voice-ended",
+   "advClock": 1.617,
+   "clip": 1.6,
+   "heard": 1.6,
+   "how": "ended",
+   "startLag": 0.022,
+   "faceBeforeVoice": true,
+   "img": true,
+   "text": "Then we take the flagship.",
+   "verdict": "FULL"
+  }
+ ],
+ "sceneSummary": {
+  "lines": 22,
+  "full": 22,
+  "cut": [],
+  "causes": {
+   "voice-ended": 22
+  },
+  "talkTaps": 0,
+  "imgMissing": 0,
+  "faceLate": 0
+ },
+ "draws": {
+  "launch": {
+   "frames": 647,
+   "present": 0,
+   "drawn": 0,
+   "presentNotDrawn": 0,
+   "down": 0
+  },
+  "talk": {
+   "frames": 5165,
+   "present": 3756,
+   "drawn": 3756,
+   "presentNotDrawn": 0,
+   "down": 0
+  },
+  "orbital_approach": {
+   "frames": 11286,
+   "present": 11285,
+   "drawn": 11285,
+   "presentNotDrawn": 0,
+   "down": 0
+  },
+  "fog_belt": {
+   "frames": 11287,
+   "present": 11287,
+   "drawn": 11287,
+   "presentNotDrawn": 0,
+   "down": 0
+  },
+  "regulatory_behemoth": {
+   "frames": 4624,
+   "present": 4624,
+   "drawn": 4624,
+   "presentNotDrawn": 0,
+   "down": 0
+  },
+  "earth_entry": {
+   "frames": 411,
+   "present": 411,
+   "drawn": 0,
+   "presentNotDrawn": 411,
+   "down": 0
+  },
+  "cloud_descent": {
+   "frames": 2352,
+   "present": 2352,
+   "drawn": 2352,
+   "presentNotDrawn": 0,
+   "down": 0
+  },
+  "ledger_city": {
+   "frames": 22859,
+   "present": 22859,
+   "drawn": 22859,
+   "presentNotDrawn": 0,
+   "down": 0
+  },
+  "clarity_destroyer": {
+   "frames": 1811,
+   "present": 1811,
+   "drawn": 1811,
+   "presentNotDrawn": 0,
+   "down": 0
+  },
+  "defense_grid": {
+   "frames": 26683,
+   "present": 26683,
+   "drawn": 26683,
+   "presentNotDrawn": 0,
+   "down": 0
+  },
+  "gary_fog": {
+   "frames": 3552,
+   "present": 3552,
+   "drawn": 3552,
+   "presentNotDrawn": 0,
+   "down": 0
+  },
+  "final_assault": {
+   "frames": 18569,
+   "present": 18569,
+   "drawn": 18569,
+   "presentNotDrawn": 0,
+   "down": 0
+  },
+  "regulatory_warship": {
+   "frames": 1705,
+   "present": 1705,
+   "drawn": 1705,
+   "presentNotDrawn": 0,
+   "down": 0
+  },
+  "boarding": {
+   "frames": 507,
+   "present": 507,
+   "drawn": 507,
+   "presentNotDrawn": 0,
+   "down": 0
+  }
+ },
+ "wmEvents": [
+  {
+   "t": 66.229,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "orbital_approach",
+   "act": "orbital_approach",
+   "whp": 12,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 91.745,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "orbital_approach",
+   "act": "orbital_approach",
+   "whp": 10,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 119.427,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "orbital_approach",
+   "act": "orbital_approach",
+   "whp": 6,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 136.798,
+   "from": "formation",
+   "to": "evade",
+   "ph": "orbital_approach",
+   "act": "orbital_approach",
+   "whp": 4,
+   "boss": null,
+   "reinf": 0,
+   "meter": 1
+  },
+  {
+   "t": 143.443,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "orbital_approach",
+   "act": "orbital_approach",
+   "whp": 7.399824000000006,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 154.476,
+   "from": "cover",
+   "to": "evade",
+   "ph": "orbital_approach",
+   "act": "orbital_approach",
+   "whp": 4.399824000000006,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.76
+  },
+  {
+   "t": 162.992,
+   "from": "cover",
+   "to": "evade",
+   "ph": "orbital_approach",
+   "act": "orbital_approach",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 1
+  },
+  {
+   "t": 167.625,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "orbital_approach",
+   "act": "orbital_approach",
+   "whp": 8.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 177.974,
+   "from": "cover",
+   "to": "evade",
+   "ph": "orbital_approach",
+   "act": "orbital_approach",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.39
+  },
+  {
+   "t": 195.608,
+   "from": "formation",
+   "to": "evade",
+   "ph": "orbital_approach",
+   "act": "orbital_approach",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.98
+  },
+  {
+   "t": 197.673,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "orbital_approach",
+   "act": "orbital_approach",
+   "whp": 8.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 222.239,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "orbital_approach",
+   "act": "orbital_approach",
+   "whp": 5.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 231.706,
+   "from": "cover",
+   "to": "evade",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.43
+  },
+  {
+   "t": 240.506,
+   "from": "cover",
+   "to": "evade",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.67
+  },
+  {
+   "t": 249.038,
+   "from": "cover",
+   "to": "evade",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.9
+  },
+  {
+   "t": 253.422,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 5.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 257.572,
+   "from": "strafe",
+   "to": "evade",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.3
+  },
+  {
+   "t": 268.422,
+   "from": "cover",
+   "to": "evade",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.64
+  },
+  {
+   "t": 276.955,
+   "from": "cover",
+   "to": "evade",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.87
+  },
+  {
+   "t": 282.237,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 306.337,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 6.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 320.852,
+   "from": "cover",
+   "to": "evade",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.76
+  },
+  {
+   "t": 384.366,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 7.399071999999803,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 404.766,
+   "from": "cover",
+   "to": "evade",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 4.399071999999803,
+   "boss": null,
+   "reinf": 0,
+   "meter": 1
+  },
+  {
+   "t": 408.382,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 8.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 432.398,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 5.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 435.331,
+   "from": "strafe",
+   "to": "evade",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.2
+  },
+  {
+   "t": 457.33,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "fog_belt",
+   "act": "fog_belt",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 510.078,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "regulatory_behemoth",
+   "act": "regulatory_behemoth",
+   "whp": 5.399999999999999,
+   "boss": "regulatory_behemoth",
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 510.161,
+   "from": "strafe",
+   "to": "evade",
+   "ph": "regulatory_behemoth",
+   "act": "regulatory_behemoth",
+   "whp": 4.399999999999999,
+   "boss": "regulatory_behemoth",
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 537.194,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "regulatory_behemoth",
+   "act": "regulatory_behemoth",
+   "whp": 5.399999999999999,
+   "boss": "regulatory_behemoth",
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 537.694,
+   "from": "strafe",
+   "to": "evade",
+   "ph": "regulatory_behemoth",
+   "act": "regulatory_behemoth",
+   "whp": 4.399999999999999,
+   "boss": "regulatory_behemoth",
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 559.61,
+   "from": "formation",
+   "to": "evade",
+   "ph": "regulatory_behemoth",
+   "act": "regulatory_behemoth",
+   "whp": 4.399999999999999,
+   "boss": "regulatory_behemoth",
+   "reinf": 0,
+   "meter": 0.81
+  },
+  {
+   "t": 567.909,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "earth_entry",
+   "act": "ledger_city",
+   "whp": 8.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 598.525,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "cloud_descent",
+   "act": "ledger_city",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 626.108,
+   "from": "formation",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.77
+  },
+  {
+   "t": 632.042,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 6.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 641.207,
+   "from": "formation",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.54
+  },
+  {
+   "t": 657.072,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 5.398807999999869,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 659.739,
+   "from": "strafe",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.398807999999869,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.3
+  },
+  {
+   "t": 681.555,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 5.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 682.921,
+   "from": "strafe",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.15
+  },
+  {
+   "t": 705.954,
+   "from": "cover",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.87
+  },
+  {
+   "t": 711.854,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 714.97,
+   "from": "strafe",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.2
+  },
+  {
+   "t": 724.49,
+   "from": "cover",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.487119999999998,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.51
+  },
+  {
+   "t": 732.986,
+   "from": "formation",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.8
+  },
+  {
+   "t": 739.186,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 8.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 748.952,
+   "from": "cover",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.51
+  },
+  {
+   "t": 760.534,
+   "from": "formation",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.574239999999998,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.98
+  },
+  {
+   "t": 763.784,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 772.601,
+   "from": "cover",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.52
+  },
+  {
+   "t": 788.617,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 799.75,
+   "from": "cover",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 3.3999999999999986,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.61
+  },
+  {
+   "t": 812.733,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 836.883,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 6.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 849.29,
+   "from": "cover",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.49
+  },
+  {
+   "t": 863.264,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 878.013,
+   "from": "cover",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.74
+  },
+  {
+   "t": 887.28,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 5.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 903.496,
+   "from": "cover",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.63
+  },
+  {
+   "t": 914.678,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 939.278,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 5.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 941.628,
+   "from": "strafe",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 3.3999999999999986,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.2
+  },
+  {
+   "t": 956.144,
+   "from": "cover",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.71
+  },
+  {
+   "t": 966.31,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 982.809,
+   "from": "cover",
+   "to": "evade",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.94
+  },
+  {
+   "t": 990.509,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "ledger_city",
+   "act": "ledger_city",
+   "whp": 8.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1033.941,
+   "from": "formation",
+   "to": "evade",
+   "ph": "clarity_destroyer",
+   "act": "clarity_destroyer",
+   "whp": 4.399999999999999,
+   "boss": "clarity_destroyer",
+   "reinf": 0,
+   "meter": 0.71
+  },
+  {
+   "t": 1042.657,
+   "from": "cover",
+   "to": "evade",
+   "ph": "clarity_destroyer",
+   "act": "clarity_destroyer",
+   "whp": 4.399999999999999,
+   "boss": "clarity_destroyer",
+   "reinf": 0,
+   "meter": 0.94
+  },
+  {
+   "t": 1045.94,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "clarity_destroyer",
+   "act": "clarity_destroyer",
+   "whp": 8.399999999999999,
+   "boss": "clarity_destroyer",
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1066.589,
+   "from": "cover",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.79
+  },
+  {
+   "t": 1073.489,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 8.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1097.505,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 6.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1115.338,
+   "from": "cover",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.99
+  },
+  {
+   "t": 1121.754,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 6.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1128.287,
+   "from": "cover",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.12
+  },
+  {
+   "t": 1148.77,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 6.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1155.303,
+   "from": "cover",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.57
+  },
+  {
+   "t": 1173.835,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 5.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1181.151,
+   "from": "formation",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.44
+  },
+  {
+   "t": 1199.867,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 5.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1206.384,
+   "from": "formation",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.32
+  },
+  {
+   "t": 1225.667,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 5.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1226.183,
+   "from": "strafe",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.05
+  },
+  {
+   "t": 1249.683,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 5.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1251.232,
+   "from": "strafe",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.1
+  },
+  {
+   "t": 1265.582,
+   "from": "cover",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.71
+  },
+  {
+   "t": 1274.548,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1284.748,
+   "from": "cover",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.62
+  },
+  {
+   "t": 1299.03,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1320.295,
+   "from": "cover",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.99
+  },
+  {
+   "t": 1323.695,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1347.511,
+   "from": "formation",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 1
+  },
+  {
+   "t": 1349.028,
+   "from": "evade",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 8.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1369.995,
+   "from": "cover",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 1
+  },
+  {
+   "t": 1814.794,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1833.892,
+   "from": "cover",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 3.3999999999999986,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.69
+  },
+  {
+   "t": 1842.809,
+   "from": "cover",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 3.3999999999999986,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.93
+  },
+  {
+   "t": 1845.342,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 8.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1868.857,
+   "from": "cover",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.82
+  },
+  {
+   "t": 1874.407,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 8.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1893.706,
+   "from": "cover",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.77
+  },
+  {
+   "t": 1900.523,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 8.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1924.855,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 6.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 1938.871,
+   "from": "cover",
+   "to": "evade",
+   "ph": "defense_grid",
+   "act": "defense_grid",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.63
+  },
+  {
+   "t": 1982.039,
+   "from": "cover",
+   "to": "evade",
+   "ph": "gary_fog",
+   "act": "gary_fog",
+   "whp": 4.399999999999999,
+   "boss": "gary_fog",
+   "reinf": 0,
+   "meter": 1
+  },
+  {
+   "t": 1983.637,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "gary_fog",
+   "act": "gary_fog",
+   "whp": 8.399999999999999,
+   "boss": "gary_fog",
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 2007.335,
+   "from": "cover",
+   "to": "evade",
+   "ph": "gary_fog",
+   "act": "gary_fog",
+   "whp": 4.399999999999999,
+   "boss": "gary_fog",
+   "reinf": 0,
+   "meter": 0.62
+  },
+  {
+   "t": 2018.602,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "gary_fog",
+   "act": "gary_fog",
+   "whp": 8.399999999999999,
+   "boss": "gary_fog",
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 2043.851,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 6.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 2068.266,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 6.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 2087.432,
+   "from": "cover",
+   "to": "evade",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.84
+  },
+  {
+   "t": 2092.665,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 2118.664,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 5.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 2142.73,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 5.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 2145.379,
+   "from": "strafe",
+   "to": "evade",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.15
+  },
+  {
+   "t": 2172.928,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 2391.87,
+   "from": "formation",
+   "to": "evade",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.66
+  },
+  {
+   "t": 2400.453,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 8.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 2424.985,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 6.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 2449.518,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 5.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 2457.567,
+   "from": "formation",
+   "to": "evade",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.47
+  },
+  {
+   "t": 2473.533,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 2499.683,
+   "from": "cover",
+   "to": "strafe",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 7.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 2524.398,
+   "from": "formation",
+   "to": "strafe",
+   "ph": "final_assault",
+   "act": "final_assault",
+   "whp": 5.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0
+  },
+  {
+   "t": 2566.63,
+   "from": "cover",
+   "to": "evade",
+   "ph": "regulatory_warship",
+   "act": "regulatory_warship",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.64
+  },
+  {
+   "t": 2575.164,
+   "from": "cover",
+   "to": "evade",
+   "ph": "regulatory_warship",
+   "act": "regulatory_warship",
+   "whp": 4.399999999999999,
+   "boss": null,
+   "reinf": 0,
+   "meter": 0.68
+  }
+ ],
+ "deaths": [],
+ "returns": [],
+ "phaseLog": [
+  {
+   "t": 562.812,
+   "ph": "earth_entry",
+   "wm": "formation",
+   "whp": 8.399999999999999,
+   "reinf": 0
+  },
+  {
+   "t": 569.927,
+   "ph": "cloud_descent",
+   "wm": "strafe",
+   "whp": 8.399999999999999,
+   "reinf": 0
+  },
+  {
+   "t": 610.509,
+   "ph": "ledger_city",
+   "wm": "formation",
+   "whp": 7.399999999999999,
+   "reinf": 0
+  }
+ ],
+ "descent": [
+  {
+   "t": 569.927,
+   "s": 0,
+   "wm": "strafe",
+   "wx": 519,
+   "wy": 188,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 570.942,
+   "s": 1,
+   "wm": "strafe",
+   "wx": 543,
+   "wy": 605,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 571.942,
+   "s": 2,
+   "wm": "strafe",
+   "wx": 582,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 572.942,
+   "s": 3,
+   "wm": "formation",
+   "wx": 653,
+   "wy": 659,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 573.942,
+   "s": 4,
+   "wm": "formation",
+   "wx": 865,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 574.998,
+   "s": 5,
+   "wm": "cover",
+   "wx": 933,
+   "wy": 592,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 575.976,
+   "s": 6,
+   "wm": "formation",
+   "wx": 600,
+   "wy": 679,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 576.976,
+   "s": 7,
+   "wm": "formation",
+   "wx": 514,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 577.976,
+   "s": 8,
+   "wm": "formation",
+   "wx": 297,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 578.975,
+   "s": 9,
+   "wm": "cover",
+   "wx": 615,
+   "wy": 547,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 579.976,
+   "s": 10,
+   "wm": "formation",
+   "wx": 754,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 580.975,
+   "s": 11,
+   "wm": "cover",
+   "wx": 973,
+   "wy": 585,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 581.975,
+   "s": 12,
+   "wm": "formation",
+   "wx": 572,
+   "wy": 611,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 582.975,
+   "s": 13,
+   "wm": "cover",
+   "wx": 806,
+   "wy": 624,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 583.975,
+   "s": 14,
+   "wm": "formation",
+   "wx": 1053,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 584.975,
+   "s": 15,
+   "wm": "formation",
+   "wx": 971,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 585.975,
+   "s": 16,
+   "wm": "formation",
+   "wx": 632,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 587.491,
+   "s": 17,
+   "wm": "formation",
+   "wx": 389,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 588.492,
+   "s": 18,
+   "wm": "formation",
+   "wx": 242,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 589.491,
+   "s": 19,
+   "wm": "formation",
+   "wx": 575,
+   "wy": 668,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 590.492,
+   "s": 20,
+   "wm": "formation",
+   "wx": 909,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 591.491,
+   "s": 21,
+   "wm": "formation",
+   "wx": 926,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 592.491,
+   "s": 22,
+   "wm": "formation",
+   "wx": 611,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 593.492,
+   "s": 23,
+   "wm": "formation",
+   "wx": 598,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 594.491,
+   "s": 24,
+   "wm": "formation",
+   "wx": 438,
+   "wy": 650,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 595.491,
+   "s": 25,
+   "wm": "formation",
+   "wx": 210,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 596.491,
+   "s": 26,
+   "wm": "formation",
+   "wx": 358,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 597.491,
+   "s": 27,
+   "wm": "formation",
+   "wx": 529,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 598.491,
+   "s": 28,
+   "wm": "formation",
+   "wx": 869,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 599.491,
+   "s": 29,
+   "wm": "strafe",
+   "wx": 851,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 600.491,
+   "s": 30,
+   "wm": "strafe",
+   "wx": 595,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 601.492,
+   "s": 31,
+   "wm": "strafe",
+   "wx": 316,
+   "wy": 242,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 602.491,
+   "s": 32,
+   "wm": "strafe",
+   "wx": 964,
+   "wy": 390,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 603.507,
+   "s": 33,
+   "wm": "formation",
+   "wx": 594,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 604.507,
+   "s": 34,
+   "wm": "formation",
+   "wx": 594,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 605.507,
+   "s": 35,
+   "wm": "cover",
+   "wx": 649,
+   "wy": 607,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 606.507,
+   "s": 36,
+   "wm": "formation",
+   "wx": 572,
+   "wy": 676,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 607.507,
+   "s": 37,
+   "wm": "formation",
+   "wx": 569,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 608.507,
+   "s": 38,
+   "wm": "formation",
+   "wx": 571,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  },
+  {
+   "t": 609.507,
+   "s": 39,
+   "wm": "formation",
+   "wx": 571,
+   "wy": 680,
+   "drawn": true,
+   "reinf": 0
+  }
+ ],
+ "strafe": {
+  "n": 65,
+  "times": [
+   66.229,
+   91.745,
+   119.427,
+   143.443,
+   167.625,
+   197.673,
+   222.239,
+   253.422,
+   282.237,
+   306.337,
+   384.366,
+   408.382,
+   432.398,
+   457.33,
+   510.078,
+   537.194,
+   567.909,
+   598.525,
+   632.042,
+   657.072,
+   681.555,
+   711.854,
+   739.186,
+   763.784,
+   788.617,
+   812.733,
+   836.883,
+   863.264,
+   887.28,
+   914.678,
+   939.278,
+   966.31,
+   990.509,
+   1045.94,
+   1073.489,
+   1097.505,
+   1121.754,
+   1148.77,
+   1173.835,
+   1199.867,
+   1225.667,
+   1249.683,
+   1274.548,
+   1299.03,
+   1323.695,
+   1349.028,
+   1814.794,
+   1845.342,
+   1874.407,
+   1900.523,
+   1924.855,
+   1983.637,
+   2018.602,
+   2043.851,
+   2068.266,
+   2092.665,
+   2118.664,
+   2142.73,
+   2172.928,
+   2400.453,
+   2424.985,
+   2449.518,
+   2473.533,
+   2499.683,
+   2524.398
+  ],
+  "gaps": [
+   25.5,
+   27.7,
+   24,
+   24.2,
+   30,
+   24.6,
+   31.2,
+   28.8,
+   24.1,
+   78,
+   24,
+   24,
+   24.9,
+   52.7,
+   27.1,
+   30.7,
+   30.6,
+   33.5,
+   25,
+   24.5,
+   30.3,
+   27.3,
+   24.6,
+   24.8,
+   24.1,
+   24.2,
+   26.4,
+   24,
+   27.4,
+   24.6,
+   27,
+   24.2,
+   55.4,
+   27.5,
+   24,
+   24.2,
+   27,
+   25.1,
+   26,
+   25.8,
+   24,
+   24.9,
+   24.5,
+   24.7,
+   25.3,
+   465.8,
+   30.5,
+   29.1,
+   26.1,
+   24.3,
+   58.8,
+   35,
+   25.2,
+   24.4,
+   24.4,
+   26,
+   24.1,
+   30.2,
+   227.5,
+   24.5,
+   24.5,
+   24,
+   26.2,
+   24.7
+  ]
+ },
+ "evade": {
+  "n": 63
+ },
+ "hits": {
+  "n": 264,
+  "dmg": 268
+ },
+ "repairs": [],
+ "shieldRegen": [
+  {
+   "t": 196.631,
+   "from": 1,
+   "to": 2,
+   "clk": 169.38,
+   "sinceHit": 21.95
+  },
+  {
+   "t": 445.145,
+   "from": 2,
+   "to": 3,
+   "clk": 364.04,
+   "sinceHit": 30.22
+  }
+ ],
+ "modes": [
+  [
+   0.01,
+   null,
+   "play",
+   3
+  ]
+ ],
+ "acts": [
+  [
+   0.01,
+   "orbital_approach"
+  ],
+  [
+   222.61,
+   "fog_belt"
+  ],
+  [
+   465.37,
+   "regulatory_behemoth"
+  ],
+  [
+   557.88,
+   "ledger_city"
+  ],
+  [
+   996.42,
+   "clarity_destroyer"
+  ],
+  [
+   1043.81,
+   "defense_grid"
+  ],
+  [
+   1940.05,
+   "gary_fog"
+  ],
+  [
+   2016.39,
+   "final_assault"
+  ],
+  [
+   2533.29,
+   "regulatory_warship"
+  ],
+  [
+   2578.04,
+   "boarding"
+  ]
+ ],
+ "boss": [
+  [
+   490.72,
+   "boss_start",
+   "regulatory_behemoth"
+  ],
+  [
+   556.82,
+   "boss_end",
+   null
+  ],
+  [
+   1024.4,
+   "boss_start",
+   "clarity_destroyer"
+  ],
+  [
+   1042.86,
+   "boss_end",
+   null
+  ],
+  [
+   1967.41,
+   "boss_start",
+   "gary_fog"
+  ],
+  [
+   2015.49,
+   "boss_end",
+   null
+  ]
+ ],
+ "bossFirst": [
+  {
+   "t": 495.662,
+   "boss": "regulatory_behemoth",
+   "first": "aimed_volley",
+   "script0": "aimed_volley",
+   "attackIndex": 0,
+   "sinceScene": 10.62
+  },
+  {
+   "t": 1972.353,
+   "boss": "gary_fog",
+   "first": "aimed_volley",
+   "script0": "aimed_volley",
+   "attackIndex": 0,
+   "sinceScene": 10.93
+  }
+ ],
+ "done": 2578.04,
+ "journalN": 300,
+ "journalTop": [
+  [
+   "wingman|x3 — keep it rolling!",
+   30
+  ],
+  [
+   "wingman|x5 — now you're flying!",
+   18
+  ],
+  [
+   "boss|There it goes. Momentum is a loan, pilot.",
+   18
+  ],
+  [
+   "boss|Let's see you count fast. Swarm out.",
+   16
+  ],
+  [
+   "boss|You're cruising. That ends — hunters out.",
+   15
+  ],
+  [
+   "boss|A swarm for a steady hand.",
+   13
+  ],
+  [
+   "xrpman|Wingman, that last one nearly took your tail off.",
+   13
+  ],
+  [
+   "wingman|Nearly is my favorite word up here. I am still flying cover.",
+   13
+  ],
+  [
+   "boss|Steady hands get hunters. House rule.",
+   11
+  ],
+  [
+   "boss|Numbers, then. Hold the sky if you can.",
+   8
+  ],
+  [
+   "wingman|Good as I get out here. Back on station.",
+   7
+  ],
+  [
+   "wingman|Saved by my own wingman. The fleet will hear of this.",
+   7
+  ],
+  [
+   "boss|Too comfortable. I'm sending the ones that dive.",
+   7
+  ],
+  [
+   "wingman|That one was on me. Thanks, pilot. My turn.",
+   6
+  ],
+  [
+   "wingman|You watch my back too. Noted — and returned.",
+   6
+  ],
+  [
+   "wingman|Mended and back. Miss me?",
+   6
+  ],
+  [
+   "wingman|Back on the wing.",
+   6
+  ],
+  [
+   "xrpman|RCK, you are smoking. Talk to me.",
+   6
+  ],
+  [
+   "wingman|Clean save. I fly better knowing you shoot like that.",
+   6
+  ],
+  [
+   "wingman|I've got it. Eyes forward — the fleet is watching.",
+   6
+  ],
+  [
+   "wingman|Full burn. Watch the sky change.",
+   5
+  ],
+  [
+   "wingman|Repairs held. Resuming cover.",
+   5
+  ],
+  [
+   "wingman|Owed you one already. The list is getting long, pilot.",
+   5
+  ],
+  [
+   "wingman|Off the wing. Clearing your road.",
+   4
+  ],
+  [
+   "wingman|Peeling off. Give me three seconds.",
+   4
+  ],
+  [
+   "boss|He's getting cocky. End it.",
+   3
+  ],
+  [
+   "wingman|Bent, not broken. Falling back before I'm a story.",
+   3
+  ],
+  [
+   "wingman|Watch this.",
+   3
+  ],
+  [
+   "wingman|Taking damage I can't spend. Evading.",
+   3
+  ],
+  [
+   "wingman|I'm trailing smoke. Give me room to mend.",
+   3
+  ]
+ ],
+ "voice": {
+  "plays": 641,
+  "ended": 328,
+  "cut": 303,
+  "abort": 10
+ },
+ "consoleErr": [],
+ "freezes": [
+  2.02,
+  464.17,
+  467.84,
+  559.9,
+  995.23,
+  998.86,
+  1938.84,
+  1942.28,
+  2531.57,
+  2535.77
+ ]
+}

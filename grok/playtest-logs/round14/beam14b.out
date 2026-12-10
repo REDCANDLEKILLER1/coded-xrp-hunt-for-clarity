@@ -1,0 +1,13 @@
+{"eq":{"ok":true,"weapon":"LASER PULSE I","dmg":3.928571428571428,"rate":0.14864864864864866,"shots":1,"laser":true},"beamBolts":{"maxPlayerBolts":0,"maxWingmanBolts":0,"frames":234,"beamFrames":234}}
+{"label":"LIQUIDITY BEAM I rapid0","weapon":"LIQUIDITY BEAM I","act":"regulatory_behemoth","maxHp":null,"fightWall":null,"fightGame":null,"introWall":null,"done":false,"hpLeft":0}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at guardian (/workspace/pw/beam14b.mjs:29:26)
+    at async file:///workspace/pw/beam14b.mjs:35:1 {
+  log: []
+}
+
+Node.js v24.22.1

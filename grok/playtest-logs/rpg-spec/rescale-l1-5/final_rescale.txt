@@ -1,0 +1,12 @@
+== Warden (D1) 240/11/6 + Trooper, Sentry-9
+ L1: full 1.0% med left 5.6 p10 2.3 | entry75% 0.0% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 21.9%
+ L2: full 87.6% med left 25.2 p10 13.4 | entry75% 20.6% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 22.6%
+ L3: full 100.0% med left 41.7 p10 34.9 | entry75% 93.4% | pilot passive 0.0% | no RCK 12.4% | RCK dmg share 23.9%
+== Chief Jailer (D2) 200/11/8 + Bailiff, Hound, Auditor
+ L2: full 0.0% med left None p10 None | entry75% 0.0% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 23.3%
+ L3: full 9.4% med left 6.4 p10 0.8 | entry75% 0.0% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 23.3%
+ L4: full 88.0% med left 28.0 p10 13.9 | entry75% 21.0% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 22.2%
+== Captain (D3) 220/11/10 + 2 Honor Guard, 2 Marksman (stage guards 0.65x)
+ L3: full 0.0% med left None p10 None | entry75% 0.0% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 23.5%
+ L4: full 15.4% med left 7.3 p10 1.5 | entry75% 0.0% | pilot passive 0.0% | no RCK 0.0% | RCK dmg share 23.1%
+ L5: full 93.6% med left 29.6 p10 13.1 | entry75% 46.2% | pilot passive 0.0% | no RCK 0.4% | RCK dmg share 24.0%

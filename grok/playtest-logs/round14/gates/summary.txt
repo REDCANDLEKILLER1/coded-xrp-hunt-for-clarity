@@ -1,0 +1,7 @@
+tsc exit 0
+build exit 0
+npm test #1 exit 0 33s
+npm test #2 exit 0 33s
+npm test #3 exit 0 33s
+?? node_modules
+DONE

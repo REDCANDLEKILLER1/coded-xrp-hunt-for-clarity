@@ -1,0 +1,16 @@
+{"eq":{"ok":true,"weapon":"LASER PULSE I","dmg":3.928571428571428,"rate":0.14864864864864866,"shots":1,"laser":true},"beamBolts":{"maxPlayerBolts":0,"maxWingmanBolts":0,"frames":241,"beamFrames":241}}
+{"label":"LIQUIDITY BEAM I rapid0","weapon":"LIQUIDITY BEAM I","act":"regulatory_behemoth","maxHp":68,"fightWall":7.2,"fightGame":7.2,"introWall":10.3,"done":true,"hpLeft":0,"key":"regulatory_behemoth","curAct":"regulatory_behemoth"}
+{"label":"LIQUIDITY BEAM I rapid4","weapon":"LASER PULSE I","act":"regulatory_behemoth","maxHp":68,"fightWall":7.9,"fightGame":7.9,"introWall":10.1,"done":true,"hpLeft":0,"key":"regulatory_behemoth","curAct":"regulatory_behemoth"}
+{"label":"LIQUIDITY BEAM IV rapid4","weapon":"LASER PULSE IV","act":"regulatory_behemoth","maxHp":121,"fightWall":7,"fightGame":7,"introWall":10.1,"done":true,"hpLeft":0,"key":"regulatory_behemoth","curAct":"regulatory_behemoth"}
+{"label":"PULSE LANCE I rapid4 (beam)","weapon":"LASER PULSE I","act":"regulatory_behemoth","maxHp":302,"fightWall":189.9,"fightGame":9.4,"introWall":10.1,"done":false,"hpLeft":302,"key":"regulatory_behemoth","curAct":"ledger_city"}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at guardian (/workspace/pw/beam14c.mjs:33:26)
+    at async file:///workspace/pw/beam14c.mjs:40:1 {
+  log: []
+}
+
+Node.js v24.22.1

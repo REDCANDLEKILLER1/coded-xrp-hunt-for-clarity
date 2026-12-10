@@ -1,0 +1,208 @@
+[
+ {
+  "k": "grade S staged",
+  "v": {
+   "act0": "orbital_approach",
+   "card": true,
+   "grade": "S",
+   "mode": "play",
+   "wanted": "S",
+   "ok": true
+  }
+ },
+ {
+  "k": "grade S double-complete ignored",
+  "v": {
+   "same": true
+  }
+ },
+ {
+  "k": "grade S after tap",
+  "v": {
+   "card": false,
+   "act": "fog_belt",
+   "mode": "play",
+   "drones": 0,
+   "actBefore": "orbital_approach",
+   "advanced": true
+  }
+ },
+ {
+  "k": "liveness after S",
+  "v": {
+   "mode": "play",
+   "act": "fog_belt",
+   "drones": 0,
+   "score": 0,
+   "brief": 24
+  }
+ },
+ {
+  "k": "modal button after advance",
+  "v": "SKIP"
+ },
+ {
+  "k": "grade A staged",
+  "v": {
+   "act0": "fog_belt",
+   "card": true,
+   "grade": "A",
+   "mode": "play",
+   "wanted": "A",
+   "ok": true
+  }
+ },
+ {
+  "k": "grade A double-complete ignored",
+  "v": {
+   "same": true
+  }
+ },
+ {
+  "k": "grade A auto-advance",
+  "v": {
+   "seconds": 2.797,
+   "card": false,
+   "act": "regulatory_behemoth",
+   "mode": "play",
+   "actBefore": "fog_belt",
+   "advanced": true
+  }
+ },
+ {
+  "k": "liveness after A",
+  "v": {
+   "mode": "play",
+   "act": "regulatory_behemoth",
+   "drones": 0,
+   "score": 0,
+   "brief": 24
+  }
+ },
+ {
+  "k": "modal button after advance",
+  "v": "SKIP"
+ },
+ {
+  "k": "grade B staged",
+  "v": {
+   "act0": "regulatory_behemoth",
+   "card": true,
+   "grade": "B",
+   "mode": "play",
+   "wanted": "B",
+   "ok": true
+  }
+ },
+ {
+  "k": "grade B double-complete ignored",
+  "v": {
+   "same": true
+  }
+ },
+ {
+  "k": "grade B after tap",
+  "v": {
+   "card": false,
+   "act": "ledger_city",
+   "mode": "play",
+   "drones": 0,
+   "actBefore": "regulatory_behemoth",
+   "advanced": true
+  }
+ },
+ {
+  "k": "liveness after B",
+  "v": {
+   "mode": "play",
+   "act": "ledger_city",
+   "drones": 0,
+   "score": 0,
+   "brief": 24
+  }
+ },
+ {
+  "k": "modal button after advance",
+  "v": "SKIP"
+ },
+ {
+  "k": "grade C staged",
+  "v": {
+   "act0": "ledger_city",
+   "card": true,
+   "grade": "C",
+   "mode": "play",
+   "wanted": "C",
+   "ok": true
+  }
+ },
+ {
+  "k": "grade C double-complete ignored",
+  "v": {
+   "same": true
+  }
+ },
+ {
+  "k": "grade C auto-advance",
+  "v": {
+   "seconds": 2.577,
+   "card": false,
+   "act": "clarity_destroyer",
+   "mode": "play",
+   "actBefore": "ledger_city",
+   "advanced": true
+  }
+ },
+ {
+  "k": "liveness after C",
+  "v": {
+   "mode": "play",
+   "act": "clarity_destroyer",
+   "drones": 0,
+   "score": 0,
+   "brief": 24
+  }
+ },
+ {
+  "k": "modal button after advance",
+  "v": "SKIP"
+ },
+ {
+  "k": "pause during card (3.8s)",
+  "v": {
+   "had": true,
+   "cardStillUp": true,
+   "paused": true
+  }
+ },
+ {
+  "k": "after unpause",
+  "v": {
+   "card": false,
+   "mode": "play"
+  }
+ },
+ {
+  "k": "tap 0-100ms after card shows",
+  "v": {
+   "card": false
+  }
+ },
+ {
+  "k": "console warn/err",
+  "v": []
+ },
+ {
+  "k": "arcade game over",
+  "v": {
+   "mode": "results",
+   "rg": {
+    "grade": "A",
+    "kills": 31,
+    "bestMult": 5,
+    "hits": 2,
+    "wingmanLived": true
+   }
+  }
+ }
+]

@@ -1,0 +1,84 @@
+
+=== out-cruise-1280x800 (t=270.01) maxWave 13 errors 0 FREEZE 0 console warn/err 0
+ waves: 1>2@15.02 2>3@19.74 3>4@29.1 4>5@35.89 5>6@137.17 6>7@143.19 7>8@149.2 8>9@155.21 9>10@228.41 10>11@234.43 11>12@240.89 12>13@246.91
+ bosses: s:gary_fog@37.34 e:@130.67 s:regulatory_behemoth@156.68 e:@221.85 s:clarity_destroyer@248.38
+ kills 88 (19.6/min) | gap p10/p50/p75/p90 0.21/1.68/3.25/5.98 | within 1.5s window: 47% | chain length (kills) median 1 p90 3 max 8 | best mult x4
+ chains >=4 kills: 5  >=12: 0  >=36: 0  mult>=5 reached: no
+ first x2 @133.79 first x5 @undefined
+ kill base sum 14200, paid 18425 (x1.30 avg), final score 23965
+ chain-line requests: 226.56s [wingman] "x3 — keep it rolling!" deferred=false cur="Flagship down. …Well flown. " | 237.25s [wingman] "x3 — keep it rolling!" deferred=false cur="Back on the wing."
+ chain-line shown: 226.58→231.09 (4.51s) 237.26→240.66 (3.4s)
+ deferred requests 17 of 80 ; lines requested but never shown: none
+ wingman alive samples 539: formation 225 cover 217 evade 97 => evade share 18.0% | retreats 20 (4.5/min) retreat duration median 2.1s p90 3.1s | time between retreats median 6.6s min 6.1 | ejected never
+ formation offset wx p10/p50/p90 -110/-46/-20 | within30px: formation-only 19%, all alive 11%
+ 'Back on the wing': requested 20, shown 19 (returns 20)
+ wingman bolts: burst 166 over 48.2s (3.4/s), normal 345 over 221s (1.56/s); bursts 19
+ kills during burst windows 23 in 48.2s (0.48/s) vs overall 0.33/s
+ grace: first hostile shot 14.4 graceHostile 0 | guns-live line []
+ whales 16 first 19.82s (w3) in waves<=4: 1
+ strategy s {"probe":3.7,"hunt":153.5,"swarm":24.3,"feint":88.5}
+ deaths 0 restarts 0
+ two-line overlap: time with both speakers up 0
+
+=== out-hurt-1280x800 (t=270.51) maxWave 10 errors 0 FREEZE 0 console warn/err 0
+ waves: 1>2@13.8 2>3@22.75 3>4@28.55 4>5@33.54 5>6@161.06 6>7@167.61 7>8@173.62 8>9@179.64 9>10@266.42
+ bosses: s:gary_fog@35.01 e:@155.05 s:regulatory_behemoth@181.09 e:@259.92
+ kills 62 (13.8/min) | gap p10/p50/p75/p90 0.32/2.9/5.28/10 | within 1.5s window: 30% | chain length (kills) median 1 p90 2 max 3 | best mult x1
+ chains >=4 kills: 0  >=12: 0  >=36: 0  mult>=5 reached: no
+ first x2 @undefined first x5 @undefined
+ kill base sum 8600, paid 8600 (x1.00 avg), final score 8840
+ chain-line requests: none
+ chain-line shown: none
+ deferred requests 12 of 38 ; lines requested but never shown: none
+ wingman alive samples 540: formation 231 cover 224 evade 85 => evade share 15.7% | retreats 17 (3.8/min) retreat duration median 2.1s p90 3.4s | time between retreats median 12.1s min 6 | ejected never
+ formation offset wx p10/p50/p90 -103/-45/-26 | within30px: formation-only 17%, all alive 10%
+ 'Back on the wing': requested 17, shown 16 (returns 17)
+ wingman bolts: burst 141 over 40.3s (3.5/s), normal 351 over 230s (1.53/s); bursts 16
+ kills during burst windows 7 in 40.3s (0.17/s) vs overall 0.23/s
+ grace: first hostile shot 13.3 graceHostile 0 | guns-live line []
+ whales 0 first undefineds (wundefined) in waves<=4: 0
+ strategy s {"probe":0.8,"mercy":269.7}
+ deaths 0 restarts 0
+ two-line overlap: time with both speakers up 0
+
+=== out-camp-1280x800 (t=270.01) maxWave 9 errors 0 FREEZE 0 console warn/err 0
+ waves: 1>2@16.89 2>3@45.17 3>4@68.9 4>5@82.35 5>6@123.38 6>7@129.41 7>8@135.41 8>9@141.43 9>1@172.56 1>2@209.83 2>1@218.98
+ bosses: s:gary_fog@83.82 e:@116.41 s:regulatory_behemoth@142.9 e:@172.56
+ kills 68 (15.1/min) | gap p10/p50/p75/p90 0.33/2.3/4.52/9.67 | within 1.5s window: 33% | chain length (kills) median 1 p90 3 max 4 | best mult x2
+ chains >=4 kills: 1  >=12: 0  >=36: 0  mult>=5 reached: no
+ first x2 @82.32 first x5 @undefined
+ kill base sum 8150, paid 8600 (x1.06 avg), final score 280
+ chain-line requests: none
+ chain-line shown: none
+ deferred requests 5 of 75 ; lines requested but never shown: none
+ wingman alive samples 539: formation 205 cover 173 evade 161 => evade share 29.9% | retreats 27 (6.0/min) retreat duration median 3.1s p90 3.5s | time between retreats median 5.6s min 4.4 | ejected never
+ formation offset wx p10/p50/p90 -138/-42/-40 | within30px: formation-only 6%, all alive 9%
+ 'Back on the wing': requested 25, shown 24 (returns 27)
+ wingman bolts: burst 26 over 63.0s (0.4/s), normal 164 over 207s (0.79/s); bursts 25
+ kills during burst windows 19 in 63.0s (0.30/s) vs overall 0.25/s
+ grace: first hostile shot 16.45 graceHostile 0 | guns-live line [[190.56,4.52],[236.98,4.51]]
+ whales 4 first 87.65s (w5) in waves<=4: 0
+ strategy s {"probe":6.5,"hunt":118.8,"swarm":28,"feint":110.7,"mercy":5.9}
+ deaths 5 restarts 4
+ two-line overlap: time with both speakers up 0
+
+=== out-cruise-390x844 (t=200) maxWave 13 errors 0 FREEZE 0 console warn/err 0
+ waves: 1>2@6.36 2>3@7.13 3>4@10.8 4>5@14.68 5>6@94.29 6>7@100.32 7>8@106.33 8>9@112.34 9>10@162.45 10>11@168.47 11>12@174.48 12>13@181.07
+ bosses: s:gary_fog@16.14 e:@87.79 s:regulatory_behemoth@113.8 e:@155.97 s:clarity_destroyer@182.53
+ kills 87 (26.1/min) | gap p10/p50/p75/p90 0.26/1.05/2.4/4.84 | within 1.5s window: 63% | chain length (kills) median 1 p90 5 max 12 | best mult x4
+ chains >=4 kills: 8  >=12: 1  >=36: 0  mult>=5 reached: no
+ first x2 @6.32 first x5 @undefined
+ kill base sum 13675, paid 17625 (x1.29 avg), final score 21915
+ chain-line requests: 164.35s [wingman] "x3 — keep it rolling!" deferred=true cur="Taking damage I can't spend." | 173.13s [wingman] "x3 — keep it rolling!" deferred=false cur=""
+ chain-line shown: 173.15→176 (2.85s)
+ deferred requests 18 of 65 ; lines requested but never shown: none
+ wingman alive samples 399: formation 153 cover 166 evade 80 => evade share 20.1% | retreats 13 (3.9/min) retreat duration median 2.6s p90 4.2s | time between retreats median 9.2s min 6.1 | ejected never
+ formation offset wx p10/p50/p90 -94/-40/-28 | within30px: formation-only 14%, all alive 11%
+ 'Back on the wing': requested 12, shown 12 (returns 12)
+ wingman bolts: burst 130 over 30.2s (4.3/s), normal 323 over 169s (1.91/s); bursts 12
+ kills during burst windows 13 in 30.2s (0.43/s) vs overall 0.43/s
+ grace: first hostile shot 6.02 graceHostile 0 | guns-live line []
+ whales 13 first 19.56s (w5) in waves<=4: 0
+ strategy s {"probe":3.5,"hunt":102.9,"swarm":15.9,"feint":77.6}
+ deaths 0 restarts 0
+ two-line overlap: time with both speakers up 0

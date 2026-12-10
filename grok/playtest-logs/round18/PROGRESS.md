@@ -1,0 +1,12 @@
+# R16-18 PROGRESS (a1d9245)
+- Tue Dec  1 09:09:07 CST 2026 start; fc5fef5 vs a1d9245 git diff empty (verified)
+- static: 31 scene lines all have clips; min backstop margin 2.62s (Gary primary entrance boss line 5.15 vs 7.77). drawEarthEntryFlight never calls drawWingman (7s Earth entry vanish, code-level)
+- 09:12 gates: npm test x3 exit 0 (40/39/38s), validator 0, build 0, tsc 0, no lock churn
+- 09:14 smoke OK: opening scene 6/6 lines voice-ended in full (23.5s scene). post-scene wingman-e511d3bf0e AbortError (boss line 13ms later). in-fight cuts persist (81d0e08ae5, e09308a60e cut by boss). wingman absent (none) during launch+opening scene
+- 09:16 runs A (invuln) + N (natural) started ~09:33; an18.mjs analysis ready
+- 09:36 A at ledger_city 0 wm deaths; N 4 player deaths, 0 wm deaths. Earth entry: 411 frames wingman present NOT drawn (A); descent 2352/2352 drawn
+- 09:58 interrupted. N completed (log.json, 2400s). A killed at 2560s in warship act (partial used; boarding not reached by 2560s)
+- ~09:59 A done: boarding 2578s (43.0 min), 0 wm deaths, Earth entry 411f not drawn, scenes 22/22 full; strafe 65 median ~25s gaps, long gaps 465s(defgrid) 227s(final); voice 641 plays 328 full 303 cut 10 abort. N: 5 deaths (fog x2, behemoth, ledger, defgrid), 0 wm deaths, scene CUT boss-36226644a6 1.19/5.16 at 548.196 (stale voice-ended from AbortError of wingman-e8b96b59e1 started 1ms before scene)
+- ~10:02 G1 (gary starter gun invuln, wingman): fight 62.0s (23.31->85.3), first attack aimed_volley=script0; Gary ASIDE CUT 1.12/5.49 (AbortError of wingman launch line e511d3bf0e at scene open -> voice-ended). Destroyer has no authored attacks; fight 18.5s(A)/6.4s(N). journal capped at 300 (runs ~520-620 lines). chain x3 66-71/run
+- ~10:08 BOX STALL: both A and N have simultaneous sample gaps 54s(~316),442s(~1368),200s(~2179) wall, game clock frozen -> environmental; subtract 696s. stage: downed at entry start returns 25.0s later mid-descent PASS; entry screenshot shows no RCK. G2 natural gary 50.3s 2 hits; aside cut again (3/3 checkpoint resumes)
+- ~10:11 phone t4 prod: opening 6/6 full, start lag ~0.2s; RCK launch line AbortError every run (4/4). gesture: drag no skip; 90ms touch skipped line4 at 1.32/6.15. strafeReturn 0 lines in 65 strafes. beacon cd code unchanged. A boarding game clock 1769s (29.5min), wall-minus-stall 1882s (31.4min)

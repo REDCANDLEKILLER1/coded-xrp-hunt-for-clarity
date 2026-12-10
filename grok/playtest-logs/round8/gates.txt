@@ -1,0 +1,12 @@
+tsc 0
+build 0
+npmtest1 0
+npmtest2 0
+npmtest3 0
+validator fails 0/400
+validator: 400 consecutive runs of scripts/validate-rck-wingman-director.mjs on ebf750e, 0 failures; /tmp/g8/v.fails never created
+tsc output lines: 0
+boo: 3318968 bytes, 40136 triangles, 3 embedded images; animated bounds and sockets OK
+cast-assets: OK — 90 poses; material UV sets, embedded maps, geometry budgets and verified hashes.
+capital-tactics: OK — 720 m, 10106 triangles, 758040 bytes; actual component rays, reactor lock, three committed lanes, dodge/silence strategies, conserved shield charge, touch ownership and atomic saved defeat.
+rck-wingman-director: OK — wingman live and speaking, director made 86 decisions across [regulator_drone, fog_raider, whale_scout, rug_fighter], heavy flew.
