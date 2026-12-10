@@ -259,9 +259,19 @@ export class MeshRuntime {
       const doorFrame=peaceful&&catalog?.models?.['warship_door_frame_v2']?await loadModel('warship_door_frame_v2',signal):undefined;
       let scene:BoardingScene|undefined;
       try {
+        // Round 33 (S1 fix, Grok's Dec-9 playtest finding): the revision
+        // guard belongs BEFORE the scene is constructed. BoardingScene's
+        // constructor writes the save itself in peaceful campaign mode
+        // (enterPeacefulRoom), so the old post-construction check tripped
+        // on the loader's own writes and every campaign boarding failed
+        // with "Boarding could not load" — only the walkthrough shortcut,
+        // which skips that write, ever got in. Checked here, the guard
+        // still catches an external route change landing during the async
+        // model load; construction is synchronous, so no outside write can
+        // slip between this check and the scene's own.
+        if(save.snapshot.revision!==before.revision)throw new Error('The saved route changed while the bridge was loading');
         scene=new BoardingScene({ renderer: this.renderer, environment: this.environment.texture, root: this.root, hud: this.hud, quest, hero, crew, fighter, deck, striker, doorFrame, walkthrough, entryRoom, onDeparture: () => void this.showSpace(save),onCivic:()=>void this.showDistrictConnector(save,'civic') });
         if(signal.aborted)throw new DOMException('Scene load cancelled','AbortError');
-        if(save.snapshot.revision!==before.revision)throw new Error('The saved route changed while the bridge was loading');
         if(!walkthrough&&!quest.begin(before.fighterShipKey).ok)throw new Error('The boarding checkpoint could not be saved');
         return scene;
       }
