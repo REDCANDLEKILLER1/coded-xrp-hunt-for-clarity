@@ -11,6 +11,73 @@ Severity: **S1** = breaks an explicit promise of the design / player-visible bug
 
 > **Michael's decision (Nov 28, 2026, 4:36 PM CT):** RCK's director should run the **campaign acts**, not just solo/arcade (currently skipped at `Game2A.ts:1045-1062`). **Corrected (round 6):** arcade is **not** being removed — Michael's call is **RCK in everything, arcade and campaign**. The director now runs the campaign flight acts too (`616b269`); see Re-play round 6.
 
+## Part two deck level (783608c)
+
+**Ask (Michael, 2026-12-09):** "Check out the second part where you board the deck we have set up an empty level".
+**Build:** `origin/muse/rck-empty-mothership` @ **`783608c`** ("Round 32 fix 2: deck-scoped visibility — only your deck renders", 2026-12-06 11:15 CT). This branch holds rounds 28–32, branched from `muse/rck-wingman-boss` @ `b1cec86`; it is not merged (PR #165). No newer branch has deck work. `astra/*` and `main` were not touched.
+**Played:** local Vite build. The Vercel preview is not needed, and I changed nothing on Vercel.
+**Gates:** `npm test` ×4 exit 0 (the 4th run was after play), `tsc` 0, `npm run build` 0. No package-lock churn.
+
+### Verdict: **NOT READY for the campaign. The empty deck itself is built and walkable, but only through the shortcut.**
+- **Real path (boarding):** the boarding capture and the recovery-bay cinematic both work. Then the deck fails to load: **"Boarding could not load: Your checkpoint is retained. Try again."** with a **Retry boarding** button. Retry fails the same way, so this is a hard stop on the campaign route into part two (S1).
+- **Shortcut `/?review=walkthrough`:** loads in about 2.6 s straight into "01 · CAPITAL HANGAR". From there the spine, the elevator and all three decks work.
+
+### How to reach it
+- **Real path:** title → BEGIN DEFENSE → boarding-lock checkpoint (`deployFromMap` with `resumeActKey: 'boarding'`, `checkpointKey: 'earth.boarding_lock'`). Fly the fighter into the portal on the disabled warship. The portal centre is at warship y + 28, and you must hold there 0.65 s. `DirectBoardingRuntime` then fires `coded:boarding-complete`. `main.ts` calls `enterWarship` → `showChapter('landing')` → the 3D recovery-bay cinematic (`LANDING_DURATION=18`). At the end, `dockFighter` → `onDock` → `MeshRuntime.showBoarding(save)`.
+- **Shortcut:** `/?review=walkthrough`, the isolated review (no quest writes). **`/?review=boarding`** is the campaign-style boarding entry, and it hits the same load failure as the real path.
+
+### Bugs, ranked
+| # | Sev | Bug | Repro / evidence |
+|---|-----|-----|------------------|
+| 1 | **S1** | **Campaign boarding never reaches the deck: "Boarding could not load".** Captured error: `Error: The saved route changed while the bridge was loading`. Cause: the empty vessel makes every campaign boarding `peaceful` (`MeshRuntime.ts:253`, `peaceful = walkthrough \|\| VESSEL_EMPTY`). `BoardingScene`'s constructor then runs `enterPeacefulRoom(this.room)` (`BoardingScene.ts:218`), which writes the save (`quest.enter` / `clear`) and bumps `revision`. `showBoarding` compares revisions after construction and throws (`MeshRuntime.ts:264`). The walkthrough skips that write, so only the shortcut works. | Real path: boarding-lock → portal → recovery bay "Docking clamps secured. XRPMan is ready to disembark." → error panel + Retry boarding (2 runs). `/?review=boarding` alone reproduces it in about 5 s. `shot: deck-real-path-boarding-could-not-load-desktop.jpg`. Likely fix: take the `before.revision` snapshot after the constructor, or let the loader's own writes through. Not changed: findings only. |
+| 2 | S2 | **Everything slows down below 20 fps.** `SceneController.frame` caps dt at 0.05 s (`SceneController.ts:58`). Walk speed is `dt*4.2` (`BoardingScene.ts:795`), and the landing cinematic advances by the same capped dt. On this box's software GL (about 0.5–1.8 fps) the Sentinel walks about 0.2 m/s and the 18 s cinematic takes about 100 s of wall time. A mid-range phone that drops to 10 fps would walk at half speed. | Measured fps: desktop 0.5–1.8, phone landscape CPU×4 0.3–1.8 (box-limited; not a device measurement). Fix direction: allow dt up to about 0.1 s, or sub-step movement. |
+| 3 | S2 | **Foreground blast-door frames hide the hero on the upper decks and in the lobby.** The camera sits 8.3 m behind and 5.4 m up (`BoardingScene.ts:819-820`) and has no occlusion handling. On arrival on deck 2 or 3 the hero is seen only through the doorway gap. In phone landscape he is tiny. | Ride elevator to deck 2/3. `deck-deck2-elevator-lobby-desktop.jpg`, `deck-deck2-elevator-lobby-phone-landscape.jpg`. |
+| 4 | S3 | **The deck-1 elevator lobby is still labelled "08 · WARSHIP BRIDGE"** in the HUD and the deck-map sector list. `DeckPlans.ts` renames it "08 · ELEVATOR LOBBY", but the deck-0 HUD reads `reviewDeckRoom(this.room).title` (`BoardingScene.ts:849`) and the map page reads `boarding-deck.json:102`. | Walk to the lobby at (0,40). |
+| 5 | S3 | **A leftover red slab sits on the foreground door in the deck-1 lobby.** This is the combat-era exit field (`BoardingScene.ts:138`, z=36). It is red because `warshipOwned` is false. It reads as a locked or hostile marker in an empty, peaceful ship. | `deck-elevator-lobby-deck1-desktop.jpg`. |
+| 6 | S3 | **Story contradiction on entry.** The campaign threshold dialogue still says "STONE · COMMS: Exterior batteries are down. Internal security is still awake." (`Dialogue.ts:44`), while the deck HUD says "FREE ROAM / NO COMBAT" and the map says "an empty vessel". | Campaign entry only; it could not be seen live because of bug 1. |
+| 7 | S3 | **Phone landscape deck map is cramped.** The fullscreen icon overlaps the DECK 1 tab, the LOG/menu button covers the "DRAG TO PAN…" hint, and the sector list shows three items. | `deck-map-deck3-phone-landscape.jpg`. |
+
+Not bugs, checked: no page errors and no failed network requests in any deck run. The only console output was WebGL ReadPixels performance warnings and the deprecated PCFSoftShadowMap warning. The Playwright locator clicks on the elevator and STAR MAP buttons timed out on this box. DOM `.click()` on the same buttons worked, so that is a bot artifact.
+
+### Transition from boarding into the deck (real path)
+- Flight boarding act: the fighter and the RCK wingman (labelled "RCK", formation) fly toward the portal. Voice: one RCK line, "RCK on station. Your wing, your cover, and the bad news all come through me." It started at 10.2 s and ended at 15.8 s, full. Boarding-complete fired at 13.5 s.
+- The recovery-bay cinematic plays automatically (PAUSE shown, not BEGIN APPROACH): approach → "Recovery lift engaged" → "Docking clamps secured. XRPMan is ready to disembark." Then "Entering the Warship…", and then the load fails (bug 1).
+- **Carry-over:** cannot be judged on the campaign path because the deck never appears. In the shortcut, the hero is the Nov-08 Sentinel, the Striker is berthed in the hangar, there is no wingman or RCK on the deck, and no voice plays (the voice log stayed empty during the deck and elevator rides). The deck UI is DECK MAP, RESET VIEW, the elevator panel in lobbies, plus the global STAR MAP, LOG and ☰.
+
+### What the level contains now
+- **Scale:** three decks, 6 m apart, on one spine, with one elevator shaft at (0,40).
+  - Deck 1 HANGAR DECK: the 74×92 m capital hangar plus the spine rooms security → atrium → command → core → elevator lobby.
+  - Deck 2 CREW DECK: mess, brig, crew atrium, med bay, quarters, armory, RCK core, elevator lobby.
+  - Deck 3 BRIDGE DECK: chart room, the bridge (24×24), captain's ready room, elevator lobby.
+- **Art:** tiled ceramic floor and low walls everywhere. Deck 1 has red wall-art plates and the berthed Meshy Striker. Decks 2 and 3 are "clean empty shells… no art plates yet" (`BoardingScene.ts:398`), with the same Meshy blast-door frames. Only deck-scoped rooms render.
+- **Movement:** hold-and-drag floor steering, WASD/arrows, 4.2 m/s, two-finger pinch zoom/orbit, RESET VIEW. Doors slide open when you approach (green indicator). Collision is room bounds plus door apertures. Upper-deck movement ignores obstacles (`BoardingScene.ts:796`), which is harmless while the decks are empty.
+- **Bounds:** you cannot leave the deck footprint. No falling off, no out-of-bounds.
+- **Elevator:** the ELEVATOR DECK 1/2/3 panel appears only inside a lobby. Rides 1→2 and 2→3 worked on desktop and on the phone. You arrive in the target lobby.
+- **Deck map:** one page per deck, with DECK 1/2/3 tabs. Unvisited rooms show "?" / UNEXPLORED. Verified on desktop; on the phone the page renders but is cramped.
+- **Exit / die / finish:**
+  - Die: impossible. Peaceful mode has no enemies and no damage.
+  - Exit: STAR MAP returns to the route select (verified).
+  - Finish: there is no part-two goal. The DEPART / CIVIC panel only opens through bridge INTERACT in the campaign, and the walkthrough has no INTERACT.
+  - Soft-lock: none inside the deck. The only hard stop is bug 1, before the deck loads.
+
+### Design read: what the empty deck needs to become a fun part two
+Grounded in what exists: the spine, three decks, the elevator, the deck map, the Sentinel, the Striker, and the staged-boss plan in design-doc entry 45 (Warden at the deck-1 core, Chief Jailer at the brig, Captain on the bridge).
+1. **Fix the door first (bug 1).** Until the campaign can enter the deck, part two doesn't exist for players.
+2. **Give the walk a spine goal.** Right now the only objective text is "Walk her decks." Make the elevator the first beat: the lobby at the end of deck 1 should be visibly powered down, and RCK (voice, since he isn't in the deck) tells you the lift needs the deck-1 core. That turns an empty hangar into a short route with a destination. Michael's acceptance walk (spine → lobby → deck 2 → deck 3 bridge) becomes the quest line.
+3. **Narrow victories without combat yet: pressure through the environment.** Use timed or scarce resources on the way up, for example a life-support or power budget that drains as you explore side rooms. Each deck should end with you "just barely" getting the lift running, not cruising. Later, the turn-based RPG battles (design doc entry 40) take over that tension. Keep the empty shell, but put one cost on exploration.
+4. **RCK in everything.** RCK is absent from the deck today. Add him as the deck's voice: a room-entry line per sector (hangar: the berthed Striker; deck 2: "RCK core"; deck 3: the Captain's bridge), plus banter at the elevator. Use the existing dialogue panel and voice events (`coded:voice-*`). Rewrite the threshold line (bug 6) to match the empty ship.
+5. **Placeholders with purpose.** Decks 2 and 3 have no art plates. Before the RPG content lands, give each room one readable landmark: a brig cell block, med-bay pods, a bridge viewport. That fixes the "same grey tiles" problem seen in the screenshots. Also fade or lower the foreground door frames so the hero stays visible.
+6. **An ending for part two.** Standing on the deck-3 bridge should trigger a payoff: RCK claims the ship, the STAR MAP unlocks the next leg, and the captured-ship 3D flight (kept per entry 40) becomes the exit. Today there is no finish state on the deck.
+
+### Screenshots (`grok/playtest-shots/`)
+- `deck-real-path-boarding-could-not-load-desktop.jpg`: real path, "Boarding could not load" over the recovery bay.
+- `deck-shortcut-hangar-arrival-desktop.jpg`: shortcut arrival, capital hangar with the Sentinel and the Striker.
+- `deck-deck2-elevator-lobby-desktop.jpg`, `deck-deck2-elevator-lobby-phone-landscape.jpg`: deck 2 lobby, hero behind the door frame.
+- `deck-deck3-captains-ready-room-desktop.jpg`, `deck-deck2-rck-core-desktop.jpg`: empty upper-deck shells.
+- `deck-map-deck2-page-desktop.jpg`, `deck-map-deck3-phone-landscape.jpg`: deck map pages.
+- `deck-elevator-lobby-deck1-desktop.jpg`: deck-1 lobby, "08 · WARSHIP BRIDGE" label and red slab.
+- `deck-shortcut-hangar-arrival-phone-landscape.jpg`, `deck-real-path-recovery-bay-cinematic-desktop.jpg`.
+
 ## Round 16-18 (a1d9245) — READ THIS FIRST
 
 **Build:** `muse/rck-wingman-boss` @ `a1d9245`. Tip `fc5fef5` is the empty redeploy commit: `git diff a1d9245 fc5fef5` is empty, so the code is identical. The tip was still `fc5fef5` at 10:13 CT, Dec 1 2026.

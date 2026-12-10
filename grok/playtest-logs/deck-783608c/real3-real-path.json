@@ -1,0 +1,589 @@
+{
+ "vp": [
+  1280,
+  800
+ ],
+ "throttle": 0,
+ "timeline": [
+  {
+   "t": 2.6,
+   "n": "title",
+   "boarding": false,
+   "btns": [
+    "1\n        EARTH",
+    "?\n        UNKNOWN",
+    "?\n        UNKNOWN",
+    "?\n        UNKNOWN",
+    "?\n        UNKNOWN",
+    "?\n        UNKNOWN",
+    "?\n        UNKNOWN",
+    "?\n        UNKNOWN",
+    "?\n        UNKNOWN",
+    "?\n        UNKNOWN",
+    "?\n        UNKNOWN",
+    "BEGIN DEFENSE",
+    "ARCADE TEST RUN"
+   ],
+   "mode": "title",
+   "ws": null,
+   "p": [
+    null,
+    null
+   ],
+   "voice": [],
+   "dom": "XRPMan // CLARITY SYSTEM THE HUNT FOR CLARITY Choose a route. Break the blockade. Restore the worlds. BEST 0 UPGRADES 0 CLEARED 0/11 1 EARTH ? UNKNOWN ? UNKNOWN ? UNKNOWN ? UNKNOWN ? UNKNOWN ? UNKNOWN ? UNKNOWN ? UNKNOWN ? UNKNOWN ? UNKNOWN AVAILABLE CLEARED FOG LEDGER PRIME // SECTOR 01 EARTH AVAILABLE Defend Earth, break the invasion blockade, and take the enemy capital ship. ORBITAL GUARDIAN GA"
+  },
+  {
+   "t": 6.9,
+   "n": "boarding-act-start",
+   "boarding": false,
+   "btns": [
+    "CONTINUE",
+    "SKIP"
+   ],
+   "mode": "play",
+   "ws": [
+    640,
+    253,
+    "disabled"
+   ],
+   "p": [
+    640,
+    688
+   ],
+   "voice": [],
+   "dom": "STAR MAP STONE · COMMS Ledger City is going dark. The reserves are still there. Someone closed every route. 1 / 3CONTINUESKIP PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+  },
+  {
+   "t": 7.4,
+   "n": "clicked CONTINUE"
+  },
+  {
+   "t": 7.9,
+   "n": "flight",
+   "boarding": false,
+   "btns": [
+    "CONTINUE",
+    "SKIP"
+   ],
+   "mode": "play",
+   "ws": [
+    640,
+    255,
+    "disabled"
+   ],
+   "p": [
+    640,
+    688
+   ],
+   "voice": [],
+   "dom": "STAR MAP XRPMAN Then we open them. Send 2 / 3CONTINUESKIP PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+  },
+  {
+   "t": 8.5,
+   "n": "clicked CONTINUE"
+  },
+  {
+   "t": 9.2,
+   "n": "clicked CONTINUE"
+  },
+  {
+   "t": 10,
+   "n": "clicked CONTINUE"
+  },
+  {
+   "t": 27.1,
+   "n": "flight",
+   "boarding": false,
+   "btns": [
+    "DETAIL: FULL",
+    "PAUSE"
+   ],
+   "mode": "play",
+   "ws": [
+    640,
+    256,
+    "disabled"
+   ],
+   "p": [
+    640,
+    286
+   ],
+   "voice": [
+    [
+     10.2,
+     "coded:voice-started",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ],
+    [
+     13.5,
+     "coded:boarding-complete",
+     "{\"planetKey\":\"ledger_prime\",\"checkpointKey\":\"earth.boarding_lock\"}"
+    ],
+    [
+     15.8,
+     "coded:voice-ended",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ]
+   ],
+   "dom": "STAR MAP DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY The capital ship is disabled. Your fighter approaches its ventral recovery bay. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+  },
+  {
+   "t": 43.7,
+   "n": "flight",
+   "boarding": false,
+   "btns": [
+    "DETAIL: FULL",
+    "PAUSE"
+   ],
+   "mode": "play",
+   "ws": [
+    640,
+    256,
+    "disabled"
+   ],
+   "p": [
+    640,
+    286
+   ],
+   "voice": [
+    [
+     10.2,
+     "coded:voice-started",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ],
+    [
+     13.5,
+     "coded:boarding-complete",
+     "{\"planetKey\":\"ledger_prime\",\"checkpointKey\":\"earth.boarding_lock\"}"
+    ],
+    [
+     15.8,
+     "coded:voice-ended",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ]
+   ],
+   "dom": "STAR MAP DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY The capital ship is disabled. Your fighter approaches its ventral recovery bay. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+  },
+  {
+   "t": 71.1,
+   "n": "flight",
+   "boarding": false,
+   "btns": [
+    "DETAIL: FULL",
+    "PAUSE"
+   ],
+   "mode": "play",
+   "ws": [
+    640,
+    256,
+    "disabled"
+   ],
+   "p": [
+    640,
+    286
+   ],
+   "voice": [
+    [
+     10.2,
+     "coded:voice-started",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ],
+    [
+     13.5,
+     "coded:boarding-complete",
+     "{\"planetKey\":\"ledger_prime\",\"checkpointKey\":\"earth.boarding_lock\"}"
+    ],
+    [
+     15.8,
+     "coded:voice-ended",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ]
+   ],
+   "dom": "STAR MAP DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY Recovery lift engaged. Hold steady—the fighter stays with you. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+  },
+  {
+   "t": 101.5,
+   "n": "flight",
+   "boarding": false,
+   "btns": [
+    "DETAIL: FULL",
+    "PAUSE"
+   ],
+   "mode": "play",
+   "ws": [
+    640,
+    256,
+    "disabled"
+   ],
+   "p": [
+    640,
+    286
+   ],
+   "voice": [
+    [
+     10.2,
+     "coded:voice-started",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ],
+    [
+     13.5,
+     "coded:boarding-complete",
+     "{\"planetKey\":\"ledger_prime\",\"checkpointKey\":\"earth.boarding_lock\"}"
+    ],
+    [
+     15.8,
+     "coded:voice-ended",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ]
+   ],
+   "dom": "STAR MAP DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY Recovery lift engaged. Hold steady—the fighter stays with you. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+  },
+  {
+   "t": 123.7,
+   "n": "flight",
+   "boarding": false,
+   "btns": [
+    "DETAIL: FULL",
+    "PAUSE"
+   ],
+   "mode": "play",
+   "ws": [
+    640,
+    256,
+    "disabled"
+   ],
+   "p": [
+    640,
+    286
+   ],
+   "voice": [
+    [
+     10.2,
+     "coded:voice-started",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ],
+    [
+     13.5,
+     "coded:boarding-complete",
+     "{\"planetKey\":\"ledger_prime\",\"checkpointKey\":\"earth.boarding_lock\"}"
+    ],
+    [
+     15.8,
+     "coded:voice-ended",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ]
+   ],
+   "dom": "STAR MAP DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY Recovery lift engaged. Hold steady—the fighter stays with you. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+  },
+  {
+   "t": 148.7,
+   "n": "flight",
+   "boarding": false,
+   "btns": [
+    "DETAIL: FULL",
+    "PAUSE"
+   ],
+   "mode": "play",
+   "ws": [
+    640,
+    256,
+    "disabled"
+   ],
+   "p": [
+    640,
+    286
+   ],
+   "voice": [
+    [
+     10.2,
+     "coded:voice-started",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ],
+    [
+     13.5,
+     "coded:boarding-complete",
+     "{\"planetKey\":\"ledger_prime\",\"checkpointKey\":\"earth.boarding_lock\"}"
+    ],
+    [
+     15.8,
+     "coded:voice-ended",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ]
+   ],
+   "dom": "STAR MAP DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY Docking clamps secured. XRPMan is ready to disembark. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+  },
+  {
+   "t": 174.4,
+   "n": "flight",
+   "boarding": true,
+   "btns": [
+    "Retry boarding",
+    "DETAIL: FULL",
+    "PAUSE"
+   ],
+   "mode": "play",
+   "ws": [
+    640,
+    256,
+    "disabled"
+   ],
+   "p": [
+    640,
+    286
+   ],
+   "voice": [
+    [
+     10.2,
+     "coded:voice-started",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ],
+    [
+     13.5,
+     "coded:boarding-complete",
+     "{\"planetKey\":\"ledger_prime\",\"checkpointKey\":\"earth.boarding_lock\"}"
+    ],
+    [
+     15.8,
+     "coded:voice-ended",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ]
+   ],
+   "dom": "STAR MAP Boarding could not load: Your checkpoint is retained. Try again. Retry boarding DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY Docking clamps secured. XRPMan is ready to disembark. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+  },
+  {
+   "t": 182.2,
+   "n": "deck-entered",
+   "boarding": true,
+   "btns": [
+    "Retry boarding",
+    "DETAIL: FULL",
+    "PAUSE"
+   ],
+   "mode": "play",
+   "ws": [
+    640,
+    256,
+    "disabled"
+   ],
+   "p": [
+    640,
+    286
+   ],
+   "voice": [
+    [
+     10.2,
+     "coded:voice-started",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ],
+    [
+     13.5,
+     "coded:boarding-complete",
+     "{\"planetKey\":\"ledger_prime\",\"checkpointKey\":\"earth.boarding_lock\"}"
+    ],
+    [
+     15.8,
+     "coded:voice-ended",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ]
+   ],
+   "dom": "STAR MAP Boarding could not load: Your checkpoint is retained. Try again. Retry boarding DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY Docking clamps secured. XRPMan is ready to disembark. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+  },
+  {
+   "t": 189.5,
+   "n": "deck-settled",
+   "boarding": true,
+   "btns": [
+    "Retry boarding",
+    "DETAIL: FULL",
+    "PAUSE"
+   ],
+   "mode": "play",
+   "ws": [
+    640,
+    256,
+    "disabled"
+   ],
+   "p": [
+    640,
+    286
+   ],
+   "voice": [
+    [
+     10.2,
+     "coded:voice-started",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ],
+    [
+     13.5,
+     "coded:boarding-complete",
+     "{\"planetKey\":\"ledger_prime\",\"checkpointKey\":\"earth.boarding_lock\"}"
+    ],
+    [
+     15.8,
+     "coded:voice-ended",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ]
+   ],
+   "dom": "STAR MAP Boarding could not load: Your checkpoint is retained. Try again. Retry boarding DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY Docking clamps secured. XRPMan is ready to disembark. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+  },
+  {
+   "t": 213.5,
+   "n": "deck-after-dialogue",
+   "boarding": true,
+   "btns": [
+    "Retry boarding",
+    "DETAIL: FULL",
+    "PAUSE"
+   ],
+   "mode": "play",
+   "ws": [
+    640,
+    256,
+    "disabled"
+   ],
+   "p": [
+    640,
+    286
+   ],
+   "voice": [
+    [
+     10.2,
+     "coded:voice-started",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ],
+    [
+     13.5,
+     "coded:boarding-complete",
+     "{\"planetKey\":\"ledger_prime\",\"checkpointKey\":\"earth.boarding_lock\"}"
+    ],
+    [
+     15.8,
+     "coded:voice-ended",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ]
+   ],
+   "dom": "STAR MAP Boarding could not load: Your checkpoint is retained. Try again. Retry boarding DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY Docking clamps secured. XRPMan is ready to disembark. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+  },
+  {
+   "t": 224.1,
+   "n": "deck-walked-forward",
+   "boarding": true,
+   "btns": [
+    "Retry boarding",
+    "DETAIL: FULL",
+    "PAUSE"
+   ],
+   "mode": "play",
+   "ws": [
+    640,
+    256,
+    "disabled"
+   ],
+   "p": [
+    640,
+    286
+   ],
+   "voice": [
+    [
+     10.2,
+     "coded:voice-started",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ],
+    [
+     13.5,
+     "coded:boarding-complete",
+     "{\"planetKey\":\"ledger_prime\",\"checkpointKey\":\"earth.boarding_lock\"}"
+    ],
+    [
+     15.8,
+     "coded:voice-ended",
+     "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+    ]
+   ],
+   "dom": "STAR MAP Boarding could not load: Your checkpoint is retained. Try again. Retry boarding DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY Docking clamps secured. XRPMan is ready to disembark. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+  }
+ ],
+ "deckArrival": {
+  "boarding": true,
+  "deck": 0,
+  "room": "hangar",
+  "vesselRoom": "hangar",
+  "hero": [
+   1.7,
+   0,
+   -62.5
+  ],
+  "peaceful": true,
+  "walkthrough": false,
+  "paused": false,
+  "dialog": false,
+  "crewVisible": false,
+  "enemies": 0,
+  "ui": [],
+  "dom": "STAR MAP Boarding could not load: Your checkpoint is retained. Try again. Retry boarding DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY Docking clamps secured. XRPMan is ready to disembark. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+ },
+ "dialogue": null,
+ "deckAfterDialogue": {
+  "boarding": true,
+  "deck": 0,
+  "room": "hangar",
+  "vesselRoom": "hangar",
+  "hero": [
+   1.7,
+   0,
+   -62.5
+  ],
+  "peaceful": true,
+  "walkthrough": false,
+  "paused": false,
+  "dialog": false,
+  "crewVisible": false,
+  "enemies": 0,
+  "ui": [],
+  "dom": "STAR MAP Boarding could not load: Your checkpoint is retained. Try again. Retry boarding DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY Docking clamps secured. XRPMan is ready to disembark. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+ },
+ "deckWalked": {
+  "boarding": true,
+  "deck": 0,
+  "room": "hangar",
+  "vesselRoom": "hangar",
+  "hero": [
+   1.7,
+   0,
+   -62.5
+  ],
+  "peaceful": true,
+  "walkthrough": false,
+  "paused": false,
+  "dialog": false,
+  "crewVisible": false,
+  "enemies": 0,
+  "ui": [],
+  "dom": "STAR MAP Boarding could not load: Your checkpoint is retained. Try again. Retry boarding DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY Docking clamps secured. XRPMan is ready to disembark. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰"
+ },
+ "voice": [
+  [
+   10.2,
+   "coded:voice-started",
+   "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+  ],
+  [
+   13.5,
+   "coded:boarding-complete",
+   "{\"planetKey\":\"ledger_prime\",\"checkpointKey\":\"earth.boarding_lock\"}"
+  ],
+  [
+   15.8,
+   "coded:voice-ended",
+   "{\"speaker\":\"wingman\",\"text\":\"RCK on station. Your wing, your cover, and the bad news all come through me.\"}"
+  ]
+ ],
+ "console": [
+  "warning:[.WebGL-0x286401565e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning:[.WebGL-0x286401565e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning:[.WebGL-0x286401565e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning:[.WebGL-0x286401565e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ],
+ "net": []
+}

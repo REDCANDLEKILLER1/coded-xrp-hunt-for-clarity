@@ -1,0 +1,279 @@
+{
+ "vp": [
+  844,
+  390
+ ],
+ "mobile": true,
+ "throttle": 4,
+ "steps": [
+  {
+   "name": "arrival",
+   "deck": 0,
+   "vesselRoom": "hangar",
+   "room": "hangar",
+   "hero": [
+    1.7,
+    0,
+    -62.5
+   ],
+   "elev": {
+    "hidden": true,
+    "btns": [
+     "DECK 1",
+     "DECK 2",
+     "DECK 3"
+    ]
+   },
+   "fps": null,
+   "hud": "",
+   "shot": "01-arrival.png"
+  },
+  {
+   "name": "placed-in-lobby-d1",
+   "deck": 0,
+   "vesselRoom": "hangar",
+   "room": "hangar",
+   "hero": [
+    0,
+    0,
+    40
+   ],
+   "elev": {
+    "hidden": true,
+    "btns": [
+     "DECK 1",
+     "DECK 2",
+     "DECK 3"
+    ]
+   },
+   "fps": {
+    "fps": 0.6,
+    "p95ms": 3333.2,
+    "maxms": 5499.8
+   },
+   "hud": "01 · CAPITAL HANGAR · FREE ROAM",
+   "shot": "02-placed-in-lobby-d1.png"
+  },
+  {
+   "name": "ride-deck2",
+   "deck": 1,
+   "vesselRoom": "d2_elevator",
+   "room": "hangar",
+   "hero": [
+    0,
+    6,
+    37
+   ],
+   "elev": {
+    "hidden": false,
+    "btns": [
+     "DECK 1",
+     "DECK 2",
+     "DECK 3"
+    ]
+   },
+   "fps": {
+    "fps": 0.8,
+    "p95ms": 3333.2,
+    "maxms": 5499.8
+   },
+   "hud": "08 · ELEVATOR LOBBY · FREE ROAM",
+   "shot": "03-ride-deck2.png",
+   "click": "clicked hidden=false display=flex"
+  },
+  {
+   "name": "deck2-walk-south",
+   "deck": 1,
+   "vesselRoom": "d2_core",
+   "room": "hangar",
+   "hero": [
+    0,
+    6,
+    30.28
+   ],
+   "elev": {
+    "hidden": true,
+    "btns": [
+     "DECK 1",
+     "DECK 2",
+     "DECK 3"
+    ]
+   },
+   "fps": {
+    "fps": 1.2,
+    "p95ms": 3049.8,
+    "maxms": 5499.8
+   },
+   "hud": "07 · RCK CORE · FREE ROAM",
+   "shot": "04-deck2-walk-south.png"
+  },
+  {
+   "name": "deck2-back-lobby",
+   "deck": 1,
+   "vesselRoom": "d2_elevator",
+   "room": "hangar",
+   "hero": [
+    0,
+    6,
+    37.63
+   ],
+   "elev": {
+    "hidden": false,
+    "btns": [
+     "DECK 1",
+     "DECK 2",
+     "DECK 3"
+    ]
+   },
+   "fps": {
+    "fps": 1.6,
+    "p95ms": 2566.6,
+    "maxms": 5499.8
+   },
+   "hud": "08 · ELEVATOR LOBBY · FREE ROAM",
+   "shot": "05-deck2-back-lobby.png"
+  },
+  {
+   "name": "ride-deck3",
+   "deck": 2,
+   "vesselRoom": "d3_elevator",
+   "room": "hangar",
+   "hero": [
+    0,
+    12,
+    37
+   ],
+   "elev": {
+    "hidden": false,
+    "btns": [
+     "DECK 1",
+     "DECK 2",
+     "DECK 3"
+    ]
+   },
+   "fps": {
+    "fps": 1.6,
+    "p95ms": 2566.6,
+    "maxms": 5499.8
+   },
+   "hud": "04 · ELEVATOR LOBBY · FREE ROAM",
+   "shot": "06-ride-deck3.png",
+   "click": "clicked hidden=false display=flex"
+  },
+  {
+   "name": "deck3-walk-south-bridge",
+   "deck": 2,
+   "vesselRoom": "d3_ready",
+   "room": "hangar",
+   "hero": [
+    0,
+    12,
+    30.7
+   ],
+   "elev": {
+    "hidden": true,
+    "btns": [
+     "DECK 1",
+     "DECK 2",
+     "DECK 3"
+    ]
+   },
+   "fps": {
+    "fps": 1.8,
+    "p95ms": 2483.2,
+    "maxms": 5499.8
+   },
+   "hud": "03 · CAPTAIN’S READY ROOM · FREE ROAM",
+   "shot": "07-deck3-walk-south-bridge.png"
+  },
+  {
+   "name": "deck-map",
+   "deck": 2,
+   "vesselRoom": "d3_ready",
+   "room": "hangar",
+   "hero": [
+    0,
+    12,
+    30.7
+   ],
+   "elev": {
+    "hidden": true,
+    "btns": [
+     "DECK 1",
+     "DECK 2",
+     "DECK 3"
+    ]
+   },
+   "fps": {
+    "fps": 1.8,
+    "p95ms": 2466.6,
+    "maxms": 5499.8
+   },
+   "hud": "03 · CAPTAIN’S READY ROOM · FREE ROAM",
+   "shot": "08-deck-map.png"
+  },
+  {
+   "name": "map-DECK2",
+   "deck": 2,
+   "vesselRoom": "d3_ready",
+   "room": "hangar",
+   "hero": [
+    0,
+    12,
+    30.7
+   ],
+   "elev": {
+    "hidden": true,
+    "btns": [
+     "DECK 1",
+     "DECK 2",
+     "DECK 3"
+    ]
+   },
+   "fps": {
+    "fps": 1.8,
+    "p95ms": 2199.9,
+    "maxms": 5499.8
+   },
+   "hud": "03 · CAPTAIN’S READY ROOM · FREE ROAM",
+   "shot": "09-map-DECK2.png",
+   "tab": "clicked "
+  },
+  {
+   "name": "map-DECK1",
+   "deck": 2,
+   "vesselRoom": "d3_ready",
+   "room": "hangar",
+   "hero": [
+    0,
+    12,
+    30.7
+   ],
+   "elev": {
+    "hidden": true,
+    "btns": [
+     "DECK 1",
+     "DECK 2",
+     "DECK 3"
+    ]
+   },
+   "fps": {
+    "fps": 1.7,
+    "p95ms": 2199.9,
+    "maxms": 5499.8
+   },
+   "hud": "",
+   "shot": "10-map-DECK1.png",
+   "tab": "clicked "
+  }
+ ],
+ "voice": [],
+ "console": [
+  "warning:[.WebGL-0x2d1c00193e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning:THREE.WebGLShadowMap: PCFSoftShadowMap has been deprecated. Using PCFShadowMap instead.",
+  "warning:[.WebGL-0x2d1c00193e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning:[.WebGL-0x2d1c00193e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning:[.WebGL-0x2d1c00193e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ],
+ "net": []
+}

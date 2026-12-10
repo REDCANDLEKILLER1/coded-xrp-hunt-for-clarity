@@ -1,0 +1,98 @@
+{
+ "vp": [
+  1280,
+  800
+ ],
+ "mobile": false,
+ "throttle": 0,
+ "timeline": [
+  {
+   "t": 6.7,
+   "n": "boarding-act-start",
+   "btns": [
+    "CONTINUE",
+    "SKIP"
+   ],
+   "errs": [],
+   "dom": "STAR MAP STONE · COMMS Ledger City is going dark. The reserves are still there. Someone closed every route. 1 / 3CONTINUESKIP PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰",
+   "g": {
+    "mode": "play",
+    "ws": [
+     640,
+     253
+    ],
+    "p": [
+     640,
+     688
+    ]
+   },
+   "boarding": false
+  },
+  {
+   "t": 7.6,
+   "n": "progress",
+   "btns": [
+    "CONTINUE",
+    "SKIP"
+   ],
+   "errs": [],
+   "dom": "STAR MAP XRPMAN Then we open them. Send 2 / 3CONTINUESKIP PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰",
+   "g": {
+    "mode": "play",
+    "ws": [
+     640,
+     255
+    ],
+    "p": [
+     640,
+     688
+    ]
+   },
+   "boarding": false
+  },
+  {
+   "t": 40.6,
+   "n": "progress",
+   "btns": [
+    "DETAIL: FULL",
+    "PAUSE"
+   ],
+   "errs": [],
+   "dom": "STAR MAP DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY The capital ship is disabled. Your fighter approaches its ventral recovery bay. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰",
+   "g": {
+    "mode": "play",
+    "ws": [
+     640,
+     256
+    ],
+    "p": [
+     640,
+     286
+    ]
+   },
+   "boarding": false
+  },
+  {
+   "t": 74.1,
+   "n": "progress",
+   "btns": [
+    "DETAIL: FULL",
+    "PAUSE"
+   ],
+   "errs": [],
+   "dom": "STAR MAP DETAIL: FULL REGULATORY WARSHIP · RECOVERY BAY Recovery lift engaged. Hold steady—the fighter stays with you. PAUSE PROGRESS SAVED ON THIS DEVICE · THE ☰ MENU EXPORTS IT TO A FILE ♪ ON LOG ☰",
+   "g": {
+    "mode": "play",
+    "ws": [
+     640,
+     256
+    ],
+    "p": [
+     640,
+     286
+    ]
+   },
+   "boarding": false
+  }
+ ]
+}
