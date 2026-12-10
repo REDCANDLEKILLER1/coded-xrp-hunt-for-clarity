@@ -1,11 +1,13 @@
 # Grok playtest findings — CODED: XRP, RCK wingman + director build
 
 > **On-foot RPG battle spec (783608c, 2026-12-09):** [grok/rpg-battle-spec-2026-12-09.md](rpg-battle-spec-2026-12-09.md) — FF7-style random encounters + ATB menu battles for the warship decks; pilot + RCK; separate on-foot save; narrow-victory tuning.
+> **RPG spec update, Michael's Level 1 roster (2026-12-09 evening):** the ship is **Level 1**, party L1 → soft cap ~L5; boss checks **Warden ~2–3, Chief Jailer ~4, Captain ~5**, superseding the Captain L16/L15 proposal. Rescaled stats, XP curve and three-boss sim: RPG spec §6, §7.1, §9.5. Enemy roster with separate weapon props, animation sets, Jailer-weapon question, sampled enemy red (#A41615 / #F43429 / #7C0000): §18. Asset rule (weapons and shields are never baked into characters; separate GLBs on hand/forearm bones), clean shield-free Zamn, finished Blender shield prop: §19. Roster boards: `grok/playtest-shots/enemy-sheets/roster-board-{1,2,3}.png`. The 11 individual character sheets are still pending (not on the box yet).
+
 
 > **Elevator animation spec (783608c, 2026-12-09):** [grok/elevator-animation-spec-2026-12-09.md](elevator-animation-spec-2026-12-09.md) — current ride is a cut + camera slide; spec for an animated ride with the swap hidden behind closed lobby doors.
 
 > **Deck rooms plan (Silka, 783608c, 2026-12-09):** [grok/deck-rooms-plan-2026-12-09.md](deck-rooms-plan-2026-12-09.md) — Silka's room-by-room layout, SAFE / ENCOUNTER / BOSS tags with danger 1–5, 7 save points, 3 boss stages, chests; copied unchanged. The RPG spec section 16 aligns to it and maps her [TERM?] placeholders.
-> **Deck rooms decisions + Meshy prop cost (2026-12-09):** [grok/deck-rooms-plan-decisions-2026-12-09.md](deck-rooms-plan-decisions-2026-12-09.md) — Michael's overrides to Silka's plan (Zamn is the D2 brig prisoner, bridge end = front, Captain lowered to L16); [grok/meshy-prop-cost-2026-12-09.md](meshy-prop-cost-2026-12-09.md) — 22 props × 15 credits = 330 vs 3320 balance; Zamn previews in `grok/playtest-shots/zamn-candidates/`.
+> **Deck rooms decisions + Meshy prop cost (2026-12-09):** [grok/deck-rooms-plan-decisions-2026-12-09.md](deck-rooms-plan-decisions-2026-12-09.md) — Michael's overrides to Silka's plan (Zamn is the D2 brig prisoner, bridge end = front, Captain lowered to L16, since superseded by Michael's Level 1 roster: Captain ~5); [grok/meshy-prop-cost-2026-12-09.md](meshy-prop-cost-2026-12-09.md) — 22 props × 15 credits = 330 vs 3320 balance; Zamn previews in `grok/playtest-shots/zamn-candidates/`.
 
 Branch under test: `muse/rck-wingman-boss` @ `c5b7264` (the packet says 431f101 / 4d8223d; the branch has since gained c5b7264).
 Findings branch: `grok/playtest-findings-2026-11-28` (local only until pushed).

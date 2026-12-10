@@ -15,3 +15,5 @@ Other decisions that touch her plan (no conflict, recorded for Remy):
 - **Zamn's 3D model:** use an earlier rigged, animated Zamn from Michael's Meshy account, not the newest one (its shield is wrongly attached). None was found through the read-only API; see RPG spec §17.3.
 
 Still open: which earlier Zamn model to use (Michael to confirm from a share link or task id, or confirm the repo `public/assets/models/mr_zamn.glb`); final Captain level (L16 proposed, L15 narrower).
+
+**Superseded (Michael's Level 1 roster correction, 2026-12-09 evening):** row 3's Captain check L16 is replaced by **Captain ~5**, with the Warden ~2–3 and the Chief Jailer ~4 (party L1 → soft cap ~L5). The Zamn model is resolved: the clean shield-free Zamn from Michael's Meshy account, with the shield as a separate prop. See RPG spec top correction, §18, §19.

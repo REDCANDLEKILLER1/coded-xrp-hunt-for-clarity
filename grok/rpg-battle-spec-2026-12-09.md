@@ -12,6 +12,23 @@
 
 Earlier canon this builds on: `docs/deck-plan-draft-2026-12-05.md` (approved: FF7/8 scene battles, random encounters with per-deck tables, staged bosses, levels 1→99, boss level checks ~5 / ~12 / ~20) and design-doc entry 40 (the interior's future is an RPG; the vessel starts empty and big). Author: Grok. For Remy to implement. Nothing committed to `muse/*`, `astra/*` or `main`; no Vercel changes.
 
+## Level 1 roster correction (Michael, 2026-12-09 evening) — SUPERSEDES the L16/L15 scale
+
+Source: Michael's roster note "Enemy roster — Level 1 ship (corrected 2026-12-09)" plus his follow-up corrections the same evening.
+- This ship is **Level 1**. The party starts at **level 1** and has a **soft cap of ~level 5** at the Captain.
+- Boss level checks: **The Warden ~2–3** (Deck 1, guards the elevator), **Chief Jailer "Lockdown" ~4** (Deck 2, outside the brig; beating him frees Mr Zamn), **The Captain ~5** (Deck 3, on the bridge; the top of this level).
+- Roster: **8 regulars + 3 bosses = 11 builds**. Elite variants (recoloured, nastier versions of earlier enemies) fill the per-deck encounter tables, about 14 fights from 11 builds, with no new art.
+- Hard, but first-level hard. Grinding a hallway is still legal by design.
+
+**Superseded by this correction:**
+- Captain check **L16** (proposed) and the **L15** narrower alternative, in the decisions table below (row 3), §6, §7.1, §9.5 and §16.3/§16.6.
+- Jailer check ≈ L12, Warden check ≈ L5, and the draft's levels 1→99 / ~5 / ~12 / ~20.
+- The old boss stats (Warden 320/16/9, Jailer 600/27/20, Captain 650/30/26) and the Deck 2 / Deck 3 XP inflation (90–300 XP per enemy).
+
+**Unchanged (Michael's earlier decisions still stand):** Wait-mode turn bars (§4); RCK on AUTO with his limits (§5.1); scarce healing, one starting Liquidity Cell and save points heal 25% (§7.2); Silka's flavour item names (§7.2, §16.1); **Mr Zamn is the Deck 2 brig prisoner, rescued by beating the Chief Jailer** (§17); on-foot progression separate from flight.
+
+Where the rescaled numbers are: §6 (enemies and bosses), §7.1 (XP curve and enemy XP), §9.5 (three-boss sim re-run), §18 (roster, weapon props, animations).
+
 ## Michael's decisions 2026-12-09
 
 Michael answered all 8 open questions. These override anything earlier in this spec or in Silka's plan.
@@ -20,7 +37,7 @@ Michael answered all 8 open questions. These override anything earlier in this s
 |---|---|---|---|
 | 1 | Brig prisoner | **Mr Zamn** is the prisoner in the Deck 2 brig. Canon has him rescued on Deck 1, so that rescue beat moves to the D2 brig. | §17 (every code/text spot that changes) |
 | 2 | Forward on the ship | **The bridge end is the front of the ship.** | §16.3 note; addendum `grok/deck-rooms-plan-decisions-2026-12-09.md` |
-| 3 | Deck 3 level span | **Lower the Captain's level** so Deck 3 is a shorter climb. | §6, §7.1, §9.5: Captain check **L16** (was ~20) |
+| 3 | Deck 3 level span | **Lower the Captain's level** so Deck 3 is a shorter climb. | §6, §7.1, §9.5: Captain check **L16** (was ~20). **Superseded (Michael's Level 1 roster correction, same evening): Captain ~5, Jailer ~4, Warden ~2–3; party soft cap ~L5.** |
 | 4 | D2 RCK Core | **Confirmed:** a safe room where RCK plugs in and unlocks an ability. Not a join point. | §16.5 |
 | 5 | RCK in battle | **RCK acts on AUTO.** His AI helps but never beats the fight for the player. | §5.1 (limits), §9.6 (sim) |
 | 6 | ATB mode | **Wait mode:** bars pause while a menu is open. | §4 |
@@ -105,9 +122,10 @@ export const GRACE_M = 15;
 A beaten boss room reports tag `safe` at runtime (`afterBoss`).
 
 ### 2.3 Encounter tables (per deck)
-- Deck 1: Patrol Drone, Regulator Trooper, Maintenance Bot. Group size 1–3 (weighted 25% / 55% / 20%).
-- Deck 2: Enforcer, Security Hound, Compliance Caster (later phase).
-- Deck 3: Elite Bridge Guard, Elite Warden-Caster (later phase).
+- Deck 1: Sentry-9 Patrol Drone, Regulator Trooper, Rogue Service Unit. Group size 1–3 (weighted 25% / 55% / 20%).
+- Deck 2: The Bailiff, Security Hound, The Auditor (later phase).
+- Deck 3: Honor Guard, The Marksman (later phase).
+- Elite variants (recoloured, ~1.1× stats) fill out the per-deck tables: about 14 fights from 11 builds (Michael's roster).
 - Pre-emptive / back attack (FF7): 1/16 chance each, from party facing vs approach. Optional, phase 3.
 
 ## 3. Battle-screen transition and layout
@@ -198,35 +216,38 @@ The player never opens a menu for RCK. When RCK's ATB fills he acts at once (in 
 
 **Upgrade (RCK Core, §16.5):** one new auto behaviour, e.g. Overclock, still under the same limits.
 
-## 6. Enemies (warship crew) and deck boss
+## 6. Enemies (warship crew) and deck bosses — rescaled to the Level 1 ship (2026-12-09 evening)
 
-Stats at the level the deck expects. Damage formula in section 9.
+Names follow Michael's roster note. Old spec names in brackets. Stats are for the level each deck expects: Deck 1 party L1–2, Deck 2 L3–4, Deck 3 L4–5. Damage formula in section 9.
 
-| Archetype | HP | ATK | DEF | SPD | XP | Behaviour |
-|---|---|---|---|---|---|---|
-| **Patrol Drone** (deck 1) | 26 | 7 | 3 | 11 | 18 | Fast, weak; single zap |
-| **Regulator Trooper** (deck 1) | 40 | 9 | 5 | 8 | 22 | Balanced rifle shot |
-| **Maintenance Bot** (deck 1) | 56 | 7 | 10 | 5 | 26 | High DEF; repairs an ally 10 HP every 3rd turn |
-| **Security Hound** (deck 2) | 40 | 14 | 4 | 14 | 90 | Very fast; bites twice at power 60 |
-| **Compliance Caster** (deck 2) | 44 | 6 | 5 | 9 | 100 | Casts "Audit" (party −15% DEF, 2 turns); weak to physical |
-| **Enforcer** (deck 2) | 90 | 15 | 12 | 6 | 120 | Slow tank; heavy slam power 140 every 2nd turn |
+| Deck | Enemy (roster) | Type | HP | ATK | DEF | SPD | XP | Behaviour / separate weapon prop (§18) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | **Sentry-9 Patrol Drone** [Patrol Drone] | Regular | 26 | 7 | 3 | 11 | 5 | Fast, weak; single zap. Prop: stun prod with an energy arc |
+| 1 | **Regulator Trooper** | Regular | 40 | 9 | 5 | 8 | 6 | Balanced rifle shot. Prop: energy rifle |
+| 1 | **Rogue Service Unit** [Maintenance Bot] | Regular | 56 | 7 | 10 | 5 | 7 | High DEF; repairs an ally 10 HP every 3rd turn. Prop: welding torch (gripper claw is a limb, may stay on the body) |
+| 2 | **The Bailiff** [Enforcer] | Regular | 60 | 11 | 8 | 6 | 10 | Slow tank; heavy slam power 140 every 2nd turn. Props: riot shield (left forearm) + shock baton (right hand) |
+| 2 | **Security Hound** | Regular | 32 | 11 | 4 | 14 | 8 | Very fast; bites twice at power 60. No prop: jaws and stinger/spike tail are body parts |
+| 2 | **The Auditor** [Compliance Caster] | Regular | 34 | 6 | 5 | 9 | 8 | Caster: "Audit" hits the **whole party** and lowers DEF 15% for 2 turns; weak to physical. Props: data/ledger staff + floating ledger book |
+| 3 | **Honor Guard** [Elite Bridge Guard] | Regular | 66 | 12 | 9 | 7 | 10 | Melee swordsman, red energy cutlass (prop) |
+| 3 | **The Marksman** [Elite Warden-Caster] | Regular | 44 | 12 | 5 | 10 | 9 | Long-range precision shot, aims for one target, higher crit. Prop: precision rifle |
 
-**Deck 1 boss: The Ledger Warden** (deck-1 core, guards the elevator), **+ 2 guards** (1 Regulator Trooper, 1 Patrol Drone).
-- Warden: HP **320**, ATK **16**, DEF 9, SPD 8, XP 60. Every 3rd turn: "Ledger Slam", power 140, single target. At 50% HP: calls one more Patrol Drone once.
+Elite variants: recoloured versions of these regulars with about 1.1× HP/ATK for the per-deck encounter tables (about 14 fights from 11 builds). No new art.
+
+**Three staged bosses (Silka §4.3 positions; stats rescaled with the §9.5 sim re-run on the L1–5 scale):**
+
+| Boss | Room | Guards | Trigger | Level check (Michael) | Boss stats HP / ATK / DEF / SPD | XP | Weapon prop |
+|---|---|---|---|---|---|---|---|
+| **The Warden** [Ledger Warden] | `core` (D1), guards the elevator | 2: Regulator Trooper + Sentry-9 | 6 m | **~2–3** | **240** / **11** / 6 / 8 | 20 | Shock hammer / maul (separate) |
+| **Chief Jailer "Lockdown"** | `d2_brig` (D2), outside the brig; beating him frees Mr Zamn | 3: Bailiff + Security Hound + Auditor | 6 m | **~4** | **200** / **11** / 8 / 10 | 30 | **OPEN** (boards disagree, §18.3) |
+| **The Captain** | `d3_bridge` (D3) | 4: 2 Honor Guard + 2 Marksman (**boss-stage guards at 0.65× the regular stats**: Honor Guard 43/8/6, Marksman 29/8/3) | 7 m (Silka) | **~5** | **220** / **11** / 10 / 11 | 40 | **TBD** (the Captain is not on the roster boards) |
+
+- Every boss: heavy hit every 3rd turn (power 130 in the rescaled sim; 140 before).
+- Warden: every 3rd turn "Ledger Slam" (heavy hit), single target. At 50% HP: calls one more Sentry-9 once.
 - Visible in the room: Warden at (0, 31.5) with guards at (-4.5, 29.5) and (4.5, 29.5) (Silka §4.3). Walking within the **6 m trigger** (Silka; `z ≈ 25`) starts the entrance talk scene (section 10), then the battle.
 - BOSS ROOM: no randoms until beaten, then SAFE.
-
-**Three staged bosses (Silka §4.3 positions; stats re-tuned with the three-boss sim in §9.6):**
-
-| Boss | Room | Guards | Trigger | Level check | Boss stats HP / ATK / DEF / SPD | XP |
-|---|---|---|---|---|---|---|
-| **Ledger Warden** | `core` (D1) | 2: Trooper + Drone | 6 m | ≈ L5 | 320 / 16 / 9 / 8 | 60 |
-| **Chief Jailer** | `d2_brig` (D2) | 3: Enforcer + Security Hound + Compliance Caster | 6 m | ≈ L12 | **600** / **27** / 20 / 10 | 400 |
-| **The Captain** | `d3_bridge` (D3) | 4: 2 Elite Bridge Guard + 2 Elite Warden-Caster | 7 m (Silka) | **≈ L16** (Michael: lower; was ~20) | **650** / **30** / 26 / 11 | 700 |
-
 - Group layout: boss on a 0.15 m dais, guards in an arc, about 10 m wide × 5 m deep, standing between the player and the next door (Silka §3.4).
-- Deck 3 elites (re-tuned for the L16 Captain): **Elite Bridge Guard** 108 / 18 / 14 / 6, XP 200; **Elite Warden-Caster** 53 / 7 / 6 / 9, XP 160. These are 1.2× the Deck 2 Enforcer / Caster stats. The earlier first-pass elites (150/30/22 and 120/22/18) plus Captain 1,900/52/32 lost **0 of 300** at every level from L14 to L20, so they were unusable.
-- Deck 2 and Deck 3 enemy XP is raised so Silka's battle counts hit the level checks; values in 7.1.
+- **Why the Captain's stage guards are scaled down:** on the L1–5 scale, four full-strength Deck 3 regulars plus any Captain won 0% of 300 sims at L4 and L5. Either the stage guards are 0.65× regulars (used above) or the Captain stands with **2** full-strength guards (1 Honor Guard + 1 Marksman); the 2-guard option with Captain 280/13/10 gives L4 3.7%, L5 96.7% (22.8% HP left). Guard count is Silka's layout choice; flag for Michael if the look matters.
+- Old numbers (superseded): Warden 320/16/9 check L5, Jailer 600/27/20 check L12, Captain 650/30/26 check L16, Deck 3 elites 1.2× Deck 2.
 
 ## 7. XP, levels, stats, items, chests
 
@@ -238,19 +259,27 @@ Stats at the level the deck expects. Damage formula in section 9.
 | DEF | 8 | +2 | 6 | +1.5 |
 | SPD | 10 | +0.3 | 9 | +0.3 |
 
-- **XP to next level** = `round(20 × L^1.6)`: L1→2: 20, 2→3: 61, 3→4: 116, 4→5: 184, 5→6: 263. Cumulative to reach L5: **381 XP**.
-- Levels 1→99 (design draft). Cap growth linearly as above; revisit past L20.
-- **Aligned with Silka §6.2** (suggested battles to reach each boss on level): **D1 ~8–10** (L1→L5), **D2 ~16–22** (L5→L12). **D3 re-tuned (Michael: lower the Captain):** Captain check **L16**, span L12→L16, target **~8–10 battles** (was L12→L20 over 14–20 battles). The earlier draft said 20–24 deck-1 fights, which was too many.
-- Cumulative XP (curve above): L5 = 381, L12 = 4,399, L20 = 17,376. So the spans are: D1 381 XP over 8–10 battles → **~40 XP/battle**; D2 4,018 XP over 16–22 → **~200 XP/battle**; D3 (to L16) 5,165 XP over ~8–10 → **~520–650 XP/battle** (was 12,977 XP to L20).
-- Enemy XP per deck (raised from the first draft's 5–22 flat):
+- **XP to next level (rescaled, Level 1 ship)** = `30 + 15 × (L − 1)`: L1→2: **30**, 2→3: **45**, 3→4: **60**, 4→5: **75**. Cumulative to reach: L2 **30**, L3 **75**, L4 **135**, L5 **210**.
+- **Level cap for this ship: soft cap ~L5** (Michael). Levels beyond 5 belong to later areas; the old "Levels 1→99" draft scale is superseded.
+- Superseded curve: `round(20 × L^1.6)` (L1→2: 20, 2→3: 61, 3→4: 116, 4→5: 184; cumulative L5 381, L12 4,399, L16 9,564) built for boss checks L5 / L12 / L16.
+- **Battle spans (roster: about 14 fights from 11 builds across the ship; grinding allowed):**
+
+| Deck | Level span | XP needed | Battles (proposed) | XP per battle needed |
+|---|---|---|---|---|
+| 1 | L1 → between L2 and L3 (Warden check ~2–3) | 30 to L2, 75 to L3 | ~4–6 | ~9–13 (to land mid-band ~L2.5 = 52 XP) |
+| 2 | ~L2.5 → L4 (Jailer check ~4) | ~82 | ~4–5 | ~16–21 |
+| 3 | L4 → L5 (Captain check ~5) | 75 | ~3–5 | ~15–25 |
+
+- Enemy XP per deck (rescaled; the old raised values Drone 18 … Elite Bridge Guard 300 are superseded):
 
 | Deck | Enemy XP | Typical group (2 enemies) |
 |---|---|---|
-| 1 | Drone 18, Trooper 22, Maintenance Bot 26 | ~40–48 |
-| 2 | Hound 90, Caster 100, Enforcer 120 | ~190–220 |
-| 3 | Elite Bridge Guard 300, Elite Warden-Caster 250 | ~550 (two guards) |
+| 1 | Sentry-9 5, Regulator Trooper 6, Rogue Service Unit 7 | ~10–13 |
+| 2 | Security Hound 8, Auditor 8, Bailiff 10 | ~16–18 |
+| 3 | Marksman 9, Honor Guard 10 | ~18–20 |
 
-- The Warden's 60 XP lands after the level check, so it helps Deck 2 rather than Deck 1.
+- Boss XP (lands after the level check, helps the next deck): Warden 20, Chief Jailer 30, Captain 40.
+- Silka's §6.2 battle counts (~8–10 / ~16–22 / ~14–20) belong to the old scale; with the L1–5 scale the per-deck counts shrink to about a third.
 - Boss drops (Silka placeholders): Warden → Ledger Shield + Authority Chip; Jailer → Jailer's Clearance Tag (+ frees the prisoner); Captain → Route Ledger.
 
 ### 7.2 Items (on-foot inventory, separate from flight `inventory`)
@@ -323,7 +352,17 @@ Median **party HP % left** after each fight, chain: trooper+drone → drone+dron
 
 **Reading:** one random fight costs about 30% of party HP. With the starting single Patch Kit, the party is at about 23% after three fights and gone by the fourth. So **safe rooms must come every ~3 encounters**: lobbies, the med bay, and save points. Encounter pacing target: about 3 encounters per stretch between safe rooms. With Silka's rates that is about 420 m of walking at danger 1, 300 m at danger 2, 225 m at danger 3. Silka's critical paths to each boss are only ~90 m / ~50 m / ~25 m, so the critical path alone gives about one battle per deck; the ~3-fight stretch happens in her designed grind lanes (D1 hangar floor, D2 armory ↔ atrium axis, D3 bridge north half). The level-1 attrition numbers above therefore describe a grind loop, not the walk to the boss. That is the narrow-victory curve: you reach the next safe room or the boss hurt, not fresh.
 
-### 9.4 Deck-1 boss: Ledger Warden (320 HP, ATK 16) + Trooper + Drone (500 seeds per row)
+**Rescaled regulars, Deck 2 and Deck 3 (adapted `random_attr.py`, 1000 seeds, one starting Liquidity Cell shared across the chain):**
+
+| Deck (party level) | Cells carried | Median party HP % left after fight 1 / 2 / 3 / 4 | Wipes in 1000 chains |
+|---|---|---|---|
+| D1 (L1) | 1 | 69 / 62.5 / 23 / 1 | 1000 |
+| D2 (L3) | 1 | 77 / 60 / 58 / 25 (after 5: 4) | 619 |
+| D3 (L4) | 1 | 79 / 58 / 47 / 27 | 1 |
+
+Reading: with the rescaled Deck 2 / Deck 3 regulars (§6) one random fight costs about 20–25% of party HP, and the single Liquidity Cell carries the party through about 3–4 fights before a save point, similar to Deck 1. Chains: D2 bailiff+hound → hound+auditor → bailiff+auditor → hound+hound → bailiff+hound; D3 honor+marksman → marksman+marksman → honor+honor → honor+marksman.
+
+### 9.4 Deck-1 boss: Ledger Warden (320 HP, ATK 16) + Trooper + Drone (500 seeds per row) — SUPERSEDED by the Level 1 scale (§9.5 re-run)
 The sim gives the pilot a skill (power 150) every 3rd turn, RCK a 12 HP Patch Up every 3rd turn, 1 Patch Kit, and the boss a power-140 hit every 3rd turn.
 
 | Party level | HP at boss entry | Wins / 500 | Median party HP % left (wins) | p10 |
@@ -334,7 +373,30 @@ The sim gives the pilot a skill (power 150) every 3rd turn, RCK a 12 HP Patch Up
 
 **Reading:** at the draft's level check (~5), arriving full gives a hard but winnable fight that ends around a quarter HP. Arriving worn down (75%) mostly loses, and level 3 never wins. That matches "possible but not easy" and makes the safe lobby / save point before the core matter. These numbers come from a simplified AI (focus weakest enemy, heal under 35%). Real play with skills and Scan will shift them; retune after the first playtest.
 
-### 9.5 Three-boss sim (Warden, Jailer, Captain), RCK on AUTO, Wait mode
+### 9.5 Three-boss sim on the Level 1 scale (Warden ~2–3, Chief Jailer ~4, Captain ~5), RCK on AUTO, Wait mode — re-run 2026-12-09
+Script: `/workspace/pwdeck/rescale/final_rescale.py` (same engine `boss3.py` as the earlier run; copied with its output to `grok/playtest-logs/rpg-spec/rescale-l1-5/`). 500 seeds per cell. Same damage formula (§9.1, no crits in the sim). Pilot: attacks, Pulse Strike (power 150) every 3rd turn, uses the one starting Liquidity Cell (30 HP) when someone is below 35%. RCK auto per §5.1 (Patch Up 12 HP, cooldown 3 RCK turns, only below 40%; otherwise Cover Fire 70). Boss heavy every 3rd turn, power 130. Win = boss down. Party stats per §7.1.
+
+| Boss (guards) | Party level | Win %, full HP at entry | Median party HP % left (wins) | p10 | Win %, 75% HP at entry | Pilot passive | No RCK |
+|---|---|---|---|---|---|---|---|
+| **Warden** 240/11/6 + Trooper, Sentry-9 | 1 | 1.0% | 5.6 | 2.3 | 0% | 0% | 0% |
+| | **2 (low end of ~2–3)** | **87.6%** | **25.2** | 13.4 | 20.6% | 0% | 0% |
+| | **3 (high end of ~2–3)** | **100%** | **41.7** | 34.9 | 93.4% | 0% | 12.4% |
+| **Chief Jailer** 200/11/8 + Bailiff, Hound, Auditor | 2 | 0% | — | — | 0% | 0% | 0% |
+| | 3 | 9.4% | 6.4 | 0.8 | 0% | 0% | 0% |
+| | **4 (check)** | **88.0%** | **28.0** | 13.9 | 21.0% | 0% | 0% |
+| **Captain** 220/11/10 + 2 Honor Guard, 2 Marksman (stage guards 0.65×) | 3 | 0% | — | — | 0% | 0% | 0% |
+| | 4 | 15.4% | 7.3 | 1.5 | 0% | 0% | 0% |
+| | **5 (check)** | **93.6%** | **29.6** | 13.1 | 46.2% | 0% | 0.4% |
+
+**Reading:**
+- **Level checks hold on the new scale.** Each boss is a wall one level below its check (Warden L1 1%, Jailer L3 9.4%, Captain L4 15.4%) and hard-but-winnable at the check when the party arrives full: Warden L2 87.6% ending around a quarter HP, Jailer L4 88% / 28% left, Captain L5 93.6% / 29.6% left.
+- **Warden band ~2–3:** at L2 it is the narrow fight (87.6%, 25% left; arriving at 75% HP mostly loses, 20.6%). At L3 it is comfortable (100%, 42% left). So the Warden rewards a little grinding on Deck 1 but does not need it.
+- **Arriving hurt matters:** at 75% HP at entry the Jailer drops to 21% wins and the Captain to 46%, so the save point before each boss (25% heal) matters, as under the scarce-healing rule.
+- **RCK auto:** pilot passive wins 0% on every boss at every level; no-RCK wins at most 12.4% (Warden L3). RCK's damage share is 22–24%. The outcome still follows the pilot's play.
+- Caveat: the Auditor's whole-party "Audit" is modelled as a single-target hit in the sim, so the Jailer fight with his Auditor guard is probably a little harder than shown.
+- **Superseded:** the earlier §9.5 table below (Warden L5, Jailer L12, Captain L16/L15) and §9.4 (Warden 320/16) are kept for the record only.
+
+### 9.5-old Three-boss sim on the old scale (Warden L5, Jailer L12, Captain L16/L15) — SUPERSEDED
 Script: `/workspace/pwdeck/sims2/boss3.py` + `final2.py` (copied to `grok/playtest-logs/rpg-spec/`). 500 seeds per cell. Same damage formula (§9.1, no crits in the sim). Pilot: attacks, uses Pulse Strike (power 150) every 3rd turn, uses the one starting Liquidity Cell (30 HP) when someone is below 35%. RCK auto per §5.1 (Patch Up 12 HP, cooldown 3 RCK turns, only below 40%; otherwise Cover Fire 70). Win = boss down. Party stats scale per §7.1.
 
 | Boss (guards) | Party level | Win %, full HP at entry | Median party HP % left (wins) | Win %, 75% HP at entry | Pilot passive (does nothing) | No RCK in party |
@@ -360,7 +422,7 @@ Script: `/workspace/pwdeck/sims2/boss3.py` + `final2.py` (copied to `grok/playte
 
 ### 9.6 Does the player decide the outcome with RCK on auto?
 - **Pilot passive** (pilot takes no action; RCK auto keeps acting): **0% wins on all three bosses at every level tested.** RCK alone never wins a boss fight.
-- **No RCK** (pilot alone): Warden L5 15.8%, Jailer L12 0%, Captain L16 0%. RCK's help matters, but it is not the deciding factor except as support.
+- **No RCK** (pilot alone): Warden L5 15.8%, Jailer L12 0%, Captain L16 0%. **On the Level 1 scale (§9.5 re-run):** pilot passive 0% on all three bosses; no RCK: Warden L3 12.4%, Jailer L4 0%, Captain L5 0.4%. Same conclusion. RCK's help matters, but it is not the deciding factor except as support.
 - **RCK damage share:** 23–26% of party damage across the three bosses (lower than the ~35% deck-1 estimate in §9.2 because bosses have high DEF and RCK's Cover Fire is power 70).
 - Conclusion: with the §5.1 limits (no revives, no items, Patch Up on a 3-turn cooldown, damage cap), RCK helps but the outcome follows the pilot's play.
 
@@ -502,7 +564,7 @@ Michael decided (2026-12-09) that the UI uses Silka's flavour names.
 | Items | Patch Kit, Stim, Focus Cell, Deck Keycard | Mapped to her placeholder list (7.2) |
 
 ### 16.3 Level spans
-Silka: arrive D1 at L1, D2 at ≈5–6, D3 at ≈12–13; boss checks ≈5 / ≈12 / ≈20. With the XP values in 7.1 the expected battles are within her counts. **Resolved (Michael, 2026-12-09): lower the Captain's level.** Captain check **L16**, so Deck 3 is L12→L16 (~8–10 battles, §7.1). Also decided: **the bridge end is the front of the ship**, so on Deck 3 progress runs toward the bridge (lower z) and the chart room is behind it.
+Silka: arrive D1 at L1, D2 at ≈5–6, D3 at ≈12–13; boss checks ≈5 / ≈12 / ≈20. With the XP values in 7.1 the expected battles are within her counts. **Resolved (Michael, 2026-12-09): lower the Captain's level.** Captain check **L16**, so Deck 3 is L12→L16 (~8–10 battles, §7.1). **Superseded the same evening by Michael's Level 1 roster correction:** this ship is Level 1, party L1 → soft cap ~L5; boss checks Warden ~2–3, Chief Jailer ~4, Captain ~5 (see the correction at the top, §6, §7.1, §9.5). Also decided: **the bridge end is the front of the ship**, so on Deck 3 progress runs toward the bridge (lower z) and the chart room is behind it.
 
 ### 16.4 Code check: C5 wing/atrium overlap (1 m)
 Silka's C5 (code-reading only on her side): the deck-2 wings (`d2_medbay`, `d2_quarters`) overlap the atrium by 1 m, so the wing inner wall at x = ±11 might not be cut at the doorway.
@@ -530,8 +592,10 @@ On screen (`/?review=walkthrough`, Deck 2 crew atrium, hero at (-5.9, 0), camera
 
 ### 16.6 Open questions for Michael
 All 8 questions from the last round are answered (see "Michael's decisions 2026-12-09" at the top). Still to confirm:
-1. **Zamn model:** Michael says a rigged, animated Zamn exists in his Meshy account, and that the newest Zamn (shield wrongly attached) must not be used. The Meshy API task list available to this key (99 tasks, oldest 2026-10-26; rigging and animation lists empty) has **no Zamn task**, so no candidates or thumbnails could be listed. Michael needs to point to the model (share link or task id), or confirm using the repo's `public/assets/models/mr_zamn.glb` (clips Hit, Idle, Interact, Run, Walk).
-2. **Captain level number:** this spec proposes **L16** as the lowered check (Michael said "lower", no number). L15 is the narrower alternative (§9.5).
+1. **Zamn model — RESOLVED:** clean shield-free Zamn with 12 animations downloaded from Michael's Meshy account (§19.1). Earlier text: Michael says a rigged, animated Zamn exists in his Meshy account, and that the newest Zamn (shield wrongly attached) must not be used. The Meshy API task list available to this key (99 tasks, oldest 2026-10-26; rigging and animation lists empty) has **no Zamn task**, so no candidates or thumbnails could be listed. Michael needs to point to the model (share link or task id), or confirm using the repo's `public/assets/models/mr_zamn.glb` (clips Hit, Idle, Interact, Run, Walk).
+2. **Captain level number — RESOLVED:** Michael's roster correction sets the Captain at **~5** (Jailer ~4, Warden ~2–3). The L16 / L15 proposal is superseded.
+3. **Chief Jailer weapon:** open; boards show energy chain & gauntlet, restraint hammer, shock gauntlets (§18.3).
+4. **Captain weapon** and **which trench-coat sheet is the Captain** (both Captain candidates, provisional); **Warden** possibly not yet modeled. Reconcile against the Meshy library inventory (§18).
 
 ## 17. Brig plan: Mr Zamn is the Deck 2 prisoner (Michael, 2026-12-09)
 
@@ -580,10 +644,13 @@ Save note: existing campaign saves that already have `crew.zamn_introduced` from
 | R2 | Repo `mr_zamn.glb` @ git `6268b28` | blob `7c79e60` | 2026-09-07 02:55 | Yes, dropped low and tilted in front of the thigh | Yes | Hit, Idle, Interact | GLB, 43,654 tris | Shield placement looks wrong |
 | R3 | Repo `mr_zamn.glb` @ git `358c806` (current on `783608c`) | blob `dd57c78` | 2026-09-13 14:32 | Yes, same low tilted placement as R2 | Yes | Hit, Idle, Interact, Run, Walk | GLB, 43,654 tris | **Newest repo version: excluded per Michael** |
 
-- **Pick:** R1 (`26aacab`) if Michael means the repo model. Trade-off: it has no Walk/Run clips, so leaving the cell would need the Walk/Run clips retargeted from R3 (same 163-joint rig, so likely straightforward) or a slide. If Michael means models in his Meshy web app that the API doesn't list, he needs to send a share link or task id.
+- **Resolved (2026-12-09 evening):** the clean Mr Zamn downloaded from Michael's Meshy account, `/workspace/pwdeck/zamn-meshy/mr_zamn_clean_12anim.glb` (single mesh, shield-free, 12 animations), replaces the pick below (§19.1). The shield is a separate prop (§19.2).
+- ~~Pick:~~ **Superseded earlier pick:** R1 (`26aacab`) if Michael means the repo model. Trade-off: it has no Walk/Run clips, so leaving the cell would need the Walk/Run clips retargeted from R3 (same 163-joint rig, so likely straightforward) or a slide. If Michael means models in his Meshy web app that the API doesn't list, he needs to send a share link or task id.
 - Preview images rendered locally from the repo GLBs (three.js, Idle pose), not Meshy thumbnails: `/workspace/pwdeck/zamn-candidates/repo_zamn_versions_sheet.png` (3 versions × front/side/back), plus the single views `repo_<commit>_<date>_<view>_Idle.png` in the same folder. No Meshy thumbnail could be saved (all 403).
 
-### 17.4 Animation use in the brig (once a model is picked)
+### 17.4 Animation use in the brig (clean Zamn, 12 clips — §19.1)
+Clip mapping for the clean model (suggested): the clean file has **no Idle clip**, so a standing idle needs a short loop (e.g. hold or slow a few frames of `Casual_Walk`, or a new idle clip, which in Meshy costs credits and needs Michael's OK). Interact → `Big_Wave_Hello`, Walk → `Walking` / `Casual_Walk`, Hit → `Hit_Reaction`. Original table kept below.
+
 | Beat | Animation | Notes |
 |---|---|---|
 | Before the boss, Zamn in the cell | **Idle** (loop), seated or standing variant if the rig has one | Behind the cell bars; the cell is the only lit one (Silka). |
@@ -592,3 +659,122 @@ Save note: existing campaign saves that already have `crew.zamn_introduced` from
 | Rescue conversation | Idle with small gesture (Interact) | Talk scene, voice + face. |
 | Leaving the cell | **Walk** | Out of the cell to the brig centre. |
 | Hit reaction (if the Jailer strikes the cell) | **Hit** | Optional. |
+
+## 18. Enemy roster: boards, weapon props, animations (Michael, 2026-12-09)
+
+**Sources:** Michael's roster note "Enemy roster — Level 1 ship (corrected 2026-12-09)" and his three "Level 1 Enemy Roster — Part 1 (10 of 11)" boards, copied to this branch:
+- [roster-board-1.png](playtest-shots/enemy-sheets/roster-board-1.png): weapon callouts include "Shock Hammer" (Warden) and "Energy Chain & Gauntlet" (Chief Jailer). Sprites labelled 32×48.
+- [roster-board-2.png](playtest-shots/enemy-sheets/roster-board-2.png): "Shock Maul" (Warden) and "Restraint Hammer" (Chief Jailer).
+- [roster-board-3.png](playtest-shots/enemy-sheets/roster-board-3.png): numbered 01–10; "Shock Maul" (Warden) and "Shock Gauntlets" (Chief Jailer).
+
+All three boards show **10 enemies**. **The Captain (11th) is not on the boards.**
+
+**Source of truth for which enemies exist is Michael's Meshy library, not the sheets** (Michael, 2026-12-09: one of the trench-coat sheets is a duplicate). **This roster table will be reconciled against the Meshy library inventory** once it has been checked.
+
+**Pending images:** the 11 individual character turnaround sheets Michael sent earlier are **not on the box** (the attachments folder never received them). They still need to be added to `grok/playtest-shots/enemy-sheets/` (planned names `captain.png`, `warden.png`, `marksman.png`, `honor-guard.png`, `auditor.png`, `security-hound.png`, `bailiff.png`, `chief-jailer.png`, `rogue-service-unit.png`, `regulator-trooper.png`, `sentry-9.png`) once his uploads land. The enemies are referenced by name below.
+
+### 18.1 Roster table
+
+| # | Deck | Enemy | Type | Level check | Separate weapon / shield prop | On-body parts (not props) | Board label(s) |
+|---|---|---|---|---|---|---|---|
+| 01 | 1 Hangar | **Sentry-9 Patrol Drone** | Regular | — | **Stun prod with an energy arc** | — | "Stun Prod (Energy Arc)" / "Stun Prod" |
+| 02 | 1 Hangar | **Regulator Trooper** | Regular | — | **Energy rifle** | — | "Regulator Rifle" / "Energy Rifle" |
+| 03 | 1 Hangar | **Rogue Service Unit** | Regular | — | **Welding torch** | Gripper claw (a limb, may stay on the body) | "Welding Torch" / "Welder Torch" |
+| 04 | 1 Hangar | **The Warden** — armored heavy, guards the elevator | **Boss** | **~2–3** | **Shock hammer / maul** | — | "Shock Hammer" (board 1), "Shock Maul" (boards 2, 3) |
+| 05 | 2 Crew | **The Bailiff** (2.4 m riot plate) | Regular | — | **Riot shield** (left forearm) + **shock baton** (right hand) | — | "Riot Shield & Baton" |
+| 06 | 2 Crew | **Security Hound** | Regular | — | none | Stinger / spike tail and jaws are part of the body | "Bite / Stinger Tail" / "Spike Tail" / "Stinger Tail" |
+| 07 | 2 Crew | **The Auditor** (caster, hits the whole party) | Regular | — | **Data / ledger staff** + **floating ledger book** | — | "Data Staff (Energy)" / "Ledger Staff" / "Data Staff + Ledger (Caster)" |
+| 08 | 2 Crew | **Chief Jailer "Lockdown"** — outside the brig; beating him frees Mr Zamn | **Boss** | **~4** | **OPEN**: board 1 energy chain & gauntlet; board 2 restraint hammer; board 3 shock gauntlets | Keys and chains on the costume are on-body | see §18.3 |
+| 09 | 3 Bridge | **Honor Guard** | Regular | — | **Energy cutlass** (red) | — | "Energy Cutlass" |
+| 10 | 3 Bridge | **The Marksman** | Regular | — | **Precision rifle** (long) | — | "Precision Rifle" |
+| 11 | 3 Bridge | **The Captain** — on the bridge | **Boss** | **~5** | **TBD** (not on the boards; ask Michael) | — | — |
+
+**Trench-coat sheets (PROVISIONAL):** the two trench-coat turnaround sheets (upload prefixes `321ee1e0…` clean-faced, red chest core; `2e13d4b2…` scarred) are both **Captain candidates, provisional until the Meshy library check is done**. Michael says one of them is a duplicate. The earlier mapping of the scarred trench-coat man to **the Warden is removed**: on all three boards the Warden is the **armored heavy**, not a trench-coat man. Whether the Warden's 3D model exists in Meshy is part of the same check (possibly not yet modeled).
+
+### 18.2 Bailiff shield
+On **board 3 (730ca8b4)** the Bailiff's riot shield is **drawn in his turnaround views** (front and side), i.e. fused into the character art. Use **boards 1 and 2** as the Bailiff's 3D source, where the shield is shown only in the separate weapon callout. The riot shield is its own prop either way (§19).
+
+### 18.3 Open: Chief Jailer weapon
+The three boards disagree:
+| Board | Chief Jailer weapon |
+|---|---|
+| roster-board-1 | **Energy chain & gauntlet** |
+| roster-board-2 | **Restraint hammer** |
+| roster-board-3 | **Shock gauntlets** |
+**Ask Michael which one.** All three would be separate props (§19).
+
+### 18.4 Sampled enemy palette (from the roster boards)
+| Role | Hex | Note |
+|---|---|---|
+| Main red (median) | **#A41615** | |
+| Glow core | **#F43429** | emissive accents, weapon energy |
+| Shadow red | **#7C0000** | |
+| True crimson (reference only) | #DC143C | **not** the enemy red |
+
+The enemy red sits at hue ≈ 0° (≈0.5°, pure warm red, a hair toward orange). Crimson sits at hue ≈ 348° (toward pink), so it is not a match. Use #A41615 / #F43429 / #7C0000 for enemy emissives and trims. Green stays the heroes' colour.
+
+### 18.5 Animation sets
+The boards show **16-bit sprite rows: Idle, Walk, Attack, Hurt, Fall** for every enemy. For the 3D battle scene:
+
+| Enemy | 3D animation set needed | Suggested fighting style (matched to weapon) |
+|---|---|---|
+| Sentry-9 Patrol Drone | idle (hover), walk (hover drift), attack, hurt, fall | Hovers; darts in to jab with the stun prod, small arc flash on hit; fast and weak |
+| Regulator Trooper | idle, walk, attack, hurt, fall | Rifleman: aims and fires from mid range, short burst |
+| Rogue Service Unit | idle, walk, attack, hurt, fall | Lunges with the welding torch (flame jab / sweep); gripper claw grab as a secondary; repairs allies |
+| **The Warden** (boss) | idle, walk, attack, hurt, fall, **room-stand loop** | Heavy two-handed overhead and side swings with the shock hammer/maul; ground slam (the every-3rd-turn heavy hit) |
+| The Bailiff | idle, walk, attack, hurt, fall | Shield-and-baton riot fighter: raises the riot shield to guard, baton shock strike; slow tank |
+| Security Hound | idle, walk, attack, hurt, fall | Quadruped pounce and bite, tail sting; very fast, two quick hits |
+| The Auditor | idle, walk, attack (cast), hurt, fall | Caster: raises the staff, floating ledger opens and pulses; "Audit" wave hits the whole party |
+| **Chief Jailer "Lockdown"** (boss) | idle, walk, attack, hurt, fall, **room-stand loop** | Depends on the weapon choice: chain swing / grab (energy chain), heavy hammer blow (restraint hammer), or close-range gauntlet punches with shock (shock gauntlets) |
+| Honor Guard | idle, walk, attack, hurt, fall | Ceremonial duellist: cutlass slashes and lunges |
+| The Marksman | idle, walk, attack (aim + fire), hurt, fall | Kneeling or standing sniper; long aimed shot, one target |
+| **The Captain** (boss) | idle, walk, attack, hurt, fall, **room-stand loop** | Weapon TBD; style to match once Michael picks it |
+
+Bosses also need a standing-in-their-room loop on the deck (visible boss with guards), separate from the battle idle.
+
+## 19. Asset rule: weapons and shields are separate from characters (Michael, 2026-12-09)
+
+Michael: "You can't attach shields, you have to do weapons separate from the characters."
+
+**Rule:**
+1. **Characters never have shields or weapons baked into the mesh.** This applies to generation (Meshy prompts / image inputs must show the character empty-handed, or with the weapon removed from the reference) and to any model picked from the library.
+2. **Every weapon and shield is its own GLB**, attached **at runtime** to a hand or forearm bone. The clean Zamn rig uses Mixamo-style names: `mixamorig:LeftHand`, `mixamorig:RightHand`, `mixamorig:LeftForeArm`, `mixamorig:RightForeArm` (Three.js `GLTFLoader` strips the colon → `mixamorigLeftHand`).
+3. Each prop has a **per-prop attach offset** (bone, position, quaternion, scale) in an attach table / JSON, fitted in bone-local space of the original glTF joint (not Blender bone matrices).
+4. On-body costume details that are part of the body (Security Hound's stinger tail and jaws, the Rogue Service Unit's gripper claw, the Jailer's costume keys/chains) are not props.
+5. Props can be swapped without touching the character: e.g. a disarmed or upgraded version.
+
+### 19.1 Mr Zamn: clean model
+- **Use:** `/workspace/pwdeck/zamn-meshy/mr_zamn_clean_12anim.glb` (41 MB, **not committed**; box-local reference only). Downloaded from Michael's Meshy account in the browser, 0 credits.
+- Checked: **single mesh** (`output_unwrapped`, 10,360 tris), one skin, **24 joints** including `mixamorig:LeftForeArm`, `mixamorig:LeftHand`, `mixamorig:RightForeArm`, `mixamorig:RightHand`. **Shield-free**: empty fists and belt gear only.
+- **12 animations:** `Running`, `Walking`, `Big_Wave_Hello`, `Block3`, `Burpee_Exercise`, `Casual_Walk`, `Dead`, `Gun_Hold_Left_Turn`, `Hit_Reaction`, `Run_and_Shoot`, `Run_to_Walk_Transition`, `Standard_Forward_Charge_inplace`.
+- **Replaces** the earlier pick of repo `public/assets/models/mr_zamn.glb` @ `26aacab` (§17.3): all repo versions (26aacab, 6268b28, 358c806) have the shield fused.
+
+### 19.2 Shield prop: done (Blender pipeline)
+- **Shield GLB:** `/workspace/blender-props/exports/zamn_shield.glb` (1.6 MB, 7,288 tris, validator clean), made headless in Blender 4.2 with CC0 textures; attach data `/workspace/blender-props/exports/zamn_shield_attach.json`; pipeline notes `/workspace/blender-props/PIPELINE-NOTES.md`. **Reference only, not committed.**
+- Shield local frame: origin = grip-bar centre (fist), face normal +Z, logo-up +Y = forearm axis. Ø 0.751 m.
+- Mount: bone **`mixamorigLeftForeArm`**, position **(-4.2865, 30.3849, -1.8103)**, quaternion (x, y, z, w) **(0, -0.83336, 0, 0.55273)**, **scale 100** (the Zamn `Armature` node has scale 0.01, so bone units are cm). Alternative on `mixamorigLeftHand`: pos (-5.6374, 5.263, 3.3417), quat (0.20742, -0.6255, -0.06328, 0.74948), scale 100 (wrist bend tilts it).
+
+### 19.3 Per-prop attach offset table
+| Prop | Owner | Bone | Position (bone-local) | Quaternion xyzw | Scale | Status |
+|---|---|---|---|---|---|---|
+| Zamn shield (`zamn_shield.glb`) | Mr Zamn (brig prisoner, §17) | `mixamorigLeftForeArm` | (-4.2865, 30.3849, -1.8103) | (0, -0.83336, 0, 0.55273) | 100 | Done (Blender) |
+| Stun prod | Sentry-9 | right-side weapon mount / hand | TBD | TBD | TBD | Not built |
+| Energy rifle | Regulator Trooper | two-hand: `RightHand` (+ left-hand IK) | TBD | TBD | TBD | Not built |
+| Welding torch | Rogue Service Unit | right arm | TBD | TBD | TBD | Not built |
+| Shock hammer / maul | The Warden | two-hand: `RightHand` | TBD | TBD | TBD | Not built |
+| Riot shield | The Bailiff | `LeftForeArm` (same mount as Zamn's shield, refit) | TBD | TBD | TBD | Not built |
+| Shock baton | The Bailiff | `RightHand` | TBD | TBD | TBD | Not built |
+| Data / ledger staff | The Auditor | `RightHand` | TBD | TBD | TBD | Not built |
+| Floating ledger book | The Auditor | floats beside the staff (anchor on chest/staff, not a hand bone) | TBD | TBD | TBD | Not built |
+| Jailer weapon (OPEN: chain & gauntlet / restraint hammer / shock gauntlets) | Chief Jailer | TBD | TBD | TBD | TBD | Waiting on Michael |
+| Energy cutlass | Honor Guard | `RightHand` | TBD | TBD | TBD | Not built |
+| Precision rifle | The Marksman | two-hand: `RightHand` | TBD | TBD | TBD | Not built |
+| Captain weapon | The Captain | TBD | TBD | TBD | TBD | TBD |
+
+Each enemy model must be checked for the same bone naming; offsets are per character because bone scale and hand size differ.
+
+### 19.4 Open questions
+1. **Chief Jailer weapon:** energy chain & gauntlet, restraint hammer, or shock gauntlets? (§18.3)
+2. **Captain weapon:** TBD, and which trench-coat sheet is the Captain (both provisional until the Meshy library check).
+3. **Warden:** confirm his 3D model exists in the Meshy library (possibly not yet modeled).
+4. Captain's boss-stage guards: 4 guards at 0.65× stats, or 2 full-strength guards (§6).
