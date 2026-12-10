@@ -1,5 +1,7 @@
 # Grok playtest findings — CODED: XRP, RCK wingman + director build
 
+> **Elevator animation spec (783608c, 2026-12-09):** [grok/elevator-animation-spec-2026-12-09.md](elevator-animation-spec-2026-12-09.md) — current ride is a cut + camera slide; spec for an animated ride with the swap hidden behind closed lobby doors.
+
 Branch under test: `muse/rck-wingman-boss` @ `c5b7264` (the packet says 431f101 / 4d8223d; the branch has since gained c5b7264).
 Findings branch: `grok/playtest-findings-2026-11-28` (local only until pushed).
 Date: 2026-11-28 (America/Chicago). Author: Grok.
