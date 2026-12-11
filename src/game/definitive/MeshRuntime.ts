@@ -24,7 +24,7 @@ import {beginFogLanding} from './FogMoon';
 import {initialSpaceCheckpoint} from './SpaceCheckpoint';
 import {beginRevisit,revisitCheckpoint} from './RevisitTravel';
 import type {RevisitWorld} from './CampaignNavigation';
-import { fighterModel } from './LandingPlan';
+import { fighterModel, landingFighterModel, LANDING_WARSHIP } from './LandingPlan';
 import { BoardingQuest } from './BoardingQuest';
 import { VESSEL_EMPTY } from './BoardingLayout';
 import type { CampaignSave } from './CampaignSave';
@@ -224,8 +224,13 @@ export class MeshRuntime {
     this.root.dataset.review='landing';this.root.hidden=false;this.hud.hidden=false;
     this.status.textContent='Approaching the disabled Warship…';this.controls.replaceChildren();this.resize();this.startLoop();
     const loaded=await this.controller.change(async signal=>{
-      const [warship,fighter]=await loadModels(['regulatory_warship_open',fighterModel(save.snapshot.fighterShipKey)],signal);
-      try{return new LandingScene({renderer:this.renderer,environment:this.environment.texture,root:this.root,save,warship,fighter,onDock:()=>void this.showBoarding(save)});}
+      // Round 35: the Meshy Behemoth flies the recovery; if she ever fails
+      // to load, the cutscene still plays on the legacy stand-in instead of
+      // stranding the player after the boss fight.
+      let warship:import('three/addons/loaders/GLTFLoader.js').GLTF,fighter:import('three/addons/loaders/GLTFLoader.js').GLTF,legacy=false;
+      try{[warship,fighter]=await loadModels([LANDING_WARSHIP,landingFighterModel(save.snapshot.fighterShipKey)],signal);}
+      catch(error){if(signal.aborted)throw error;legacy=true;[warship,fighter]=await loadModels(['regulatory_warship_open',landingFighterModel(save.snapshot.fighterShipKey)],signal);}
+      try{return new LandingScene({renderer:this.renderer,environment:this.environment.texture,root:this.root,save,warship,fighter,legacyWarship:legacy,onDock:()=>void this.showBoarding(save)});}
       catch(error){disposeObject(warship.scene);disposeObject(fighter.scene);throw error;}
     });
     if(loaded)this.hud.hidden=true;

@@ -1400,6 +1400,16 @@
       "sha256": "207c4a023aff57e9d539f7cb0e10b151b7f1fb8772c091dd09392f9143d040c8",
       "notes": "Original Blender derivative of the selected fighter; canopy pivot, landing gear and pilot exit. LandingScene / BoardingScene consumer."
     },
+    "fighter_neon_starblade": {
+      "src": "/assets/models/fighter_neon_starblade.glb",
+      "type": "model",
+      "scenes": [
+        "landing"
+      ],
+      "bytes": 4145012,
+      "sha256": "ea59c0050491e648af5c90d80c02cbc9ed75134154fa6a16d56df7aae8b08127",
+      "notes": "Round 35: Meshy Neon Starblade scout, baked nose +Z at 8.80 m long with belly at -0.505 m (PARKED_HEIGHT). Meshopt + KHR_mesh_quantization + 3 embedded 2K WebP PBR maps; 357,518 triangles / 259,679 vertices after error-capped simplification (0.0001 of extent, max deviation ~0.9 mm; full 1,094,194-triangle master retained in scratch). Green X center ring and blue canopy. LandingScene consumer only — the legacy fighter_player keeps boarding/hub."
+    },
     "regulatory_warship_open": {
       "src": "/assets/models/regulatory_warship_open.glb",
       "type": "model",
@@ -1409,6 +1419,16 @@
       "bytes": 1254520,
       "sha256": "2a4e6e831e74319506405ac826aaf4d4fb337f39910b67ff52bc7938815e1cd4",
       "notes": "v03 LOD0 geometry with v04 generated albedo, authored micro normal and roughness/metal maps; six surfaces, all nine nodes. Private masters preserved."
+    },
+    "regulatory_behemoth": {
+      "src": "/assets/models/regulatory_behemoth.glb",
+      "type": "model",
+      "scenes": [
+        "landing"
+      ],
+      "bytes": 7102224,
+      "sha256": "26c5c3eccb98e2ef0c06b71a3bdbdb98d0a7789968effb0382372645860832a2",
+      "notes": "Round 35: Meshy Regulatory Behemoth flagship, true Meshy metres (189.3 x 48.7 x 191.0, bow -Z, ventral recovery bay). Runtime landing fit is scale 0.63 + z offset -34.3 (LandingPlan BEHEMOTH_SCALE / BEHEMOTH_OFFSET_Z) so the existing landing pose lands the scout in the bay. Meshopt + KHR_mesh_quantization + 3 embedded 2K WebP PBR maps; 830,530 triangles / 549,941 vertices after error-capped simplification (0.0001 of extent, max deviation ~19 mm; full 2,121,036-triangle master retained in scratch). Ventral bay: outer mouth ~47 x 59 m, inner shaft ~24 x 38 m, mouth centre z +9.5 m, interior deck y +6.7 m. Cutscene only — never in the 2D game. The regulatory_warship_open stand-in stays as fallback."
     },
     "boarding_deck": {
       "src": "/assets/models/boarding_deck.glb",

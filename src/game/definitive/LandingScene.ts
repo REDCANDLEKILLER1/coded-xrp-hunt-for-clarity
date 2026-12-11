@@ -3,11 +3,11 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { CampaignSave } from './CampaignSave';
 import type { ManagedScene } from './SceneController';
 import { disposeObject } from './ModelAssets';
-import { LANDING_DURATION, landingPose, PARKED_HEIGHT, dockFighter } from './LandingPlan';
+import { LANDING_DURATION, landingPose, PARKED_HEIGHT, dockFighter, BEHEMOTH_SCALE, BEHEMOTH_OFFSET_Z, BAY_DOOR, bayDoorOpen } from './LandingPlan';
 import deck from './boarding-deck.json';
 import {bindFocusPolicy} from './FocusPolicy';
 
-interface Host {renderer:WebGLRenderer;environment:Texture;root:HTMLElement;save:CampaignSave;warship:GLTF;fighter:GLTF;onDock:()=>void}
+interface Host {renderer:WebGLRenderer;environment:Texture;root:HTMLElement;save:CampaignSave;warship:GLTF;fighter:GLTF;legacyWarship?:boolean;onDock:()=>void}
 
 /** Guided recovery keeps the same fighter and real bay coordinates into boarding. */
 export class LandingScene implements ManagedScene {
@@ -18,6 +18,9 @@ export class LandingScene implements ManagedScene {
   private readonly button=document.createElement('button');
   private readonly lifetime=new AbortController();
   private readonly lift=new Group();
+  private readonly bayDoor=new Group();
+  private readonly doorLeaves:Mesh[]=[];
+  private readonly doorClosedX:number[]=[];
   private active=false;
   private paused=true;
   private elapsed=0;
@@ -25,7 +28,32 @@ export class LandingScene implements ManagedScene {
   constructor(private readonly host:Host){
     this.paused=host.save.testSlot;
     this.scene.background=new Color(0x02060c);this.scene.environment=host.environment;this.scene.environmentIntensity=.4;
+    // Round 35: the Meshy Behemoth is true Meshy metres; scale her to the
+    // measured landing pose and shift the ventral bay over the dock point.
+    // The legacy stand-in was built for the pose, so it flies as-is with no
+    // door (its bay is already open).
+    if(!host.legacyWarship){
+      host.warship.scene.scale.setScalar(BEHEMOTH_SCALE);
+      host.warship.scene.position.set(0,0,BEHEMOTH_OFFSET_Z);
+    }
     this.scene.add(host.warship.scene,host.fighter.scene,new AmbientLight(0x6c89a3,.7));
+    // Ventral bay door: two leaves over the measured mouth, shut during the
+    // fight, parting as the scout nears. Child of the warship scene, so the
+    // measurements are ship-local true metres (pre-scale).
+    if(!host.legacyWarship){
+      const hull=new MeshStandardMaterial({color:0x141a20,metalness:.7,roughness:.5});
+      const seam=new MeshBasicMaterial({color:0xff2a18,toneMapped:false});
+      for(const side of [-1,1]){
+        const leaf=new Mesh(new BoxGeometry(BAY_DOOR.width/2,1.5,BAY_DOOR.length),hull);
+        const strip=new Mesh(new BoxGeometry(.18,.25,BAY_DOOR.length),seam);
+        strip.position.set(-side*(BAY_DOOR.width/4-.1),-.8,0);
+        leaf.add(strip);
+        const closedX=side*BAY_DOOR.width/4;
+        leaf.position.set(closedX,BAY_DOOR.y,BAY_DOOR.centerZ);
+        this.doorLeaves.push(leaf);this.doorClosedX.push(closedX);this.bayDoor.add(leaf);
+      }
+      host.warship.scene.add(this.bayDoor);
+    }
     const earthLight=new DirectionalLight(0xb0d1ff,3.5);earthLight.position.set(-50,-90,50);this.scene.add(earthLight);
     const rim=new DirectionalLight(0xff5635,2);rim.position.set(60,30,-50);this.scene.add(rim);
     host.fighter.scene.traverse(o=>{if(o instanceof Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.name.startsWith('Liquidity'))m.toneMapped=false;});
@@ -49,12 +77,17 @@ export class LandingScene implements ManagedScene {
   private paint():void{
     this.button.textContent=this.paused?(this.elapsed===0?'BEGIN APPROACH':'RESUME'):'PAUSE';
     this.text.textContent=this.elapsed<10?'The capital ship is disabled. Your fighter approaches its ventral recovery bay.':this.elapsed<17?'Recovery lift engaged. Hold steady—the fighter stays with you.':'Docking clamps secured. XRPMan is ready to disembark.';
-    if(this.host.save.testSlot){this.ui.dataset.seconds=this.elapsed.toFixed(3);this.ui.dataset.stage=landingPose(this.elapsed).stage;this.ui.dataset.fighter=this.host.save.snapshot.fighterShipKey;this.ui.dataset.paused=String(this.paused);}
+    if(this.host.save.testSlot){this.ui.dataset.seconds=this.elapsed.toFixed(3);this.ui.dataset.stage=landingPose(this.elapsed).stage;this.ui.dataset.fighter=this.host.save.snapshot.fighterShipKey;this.ui.dataset.paused=String(this.paused);this.ui.dataset.door=(this.doorLeaves.length?bayDoorOpen(this.elapsed):1).toFixed(3);}
   }
   private applyPose():void{
     const pose=landingPose(this.elapsed,this.host.root.clientWidth/Math.max(1,this.host.root.clientHeight));this.host.fighter.scene.position.copy(pose.fighter);
     this.camera.position.copy(pose.camera);this.camera.lookAt(pose.target);
     this.lift.visible=this.elapsed>=10;this.lift.position.y=pose.fighter.y-PARKED_HEIGHT;
+    const open=bayDoorOpen(this.elapsed);
+    for(let i=0;i<this.doorLeaves.length;i++){
+      const side=this.doorClosedX[i]<0?-1:1;
+      this.doorLeaves[i].position.x=this.doorClosedX[i]+side*(BAY_DOOR.width/2)*open;
+    }
   }
   update(dt:number):void{
     if(!this.active||this.paused||this.finishing)return;

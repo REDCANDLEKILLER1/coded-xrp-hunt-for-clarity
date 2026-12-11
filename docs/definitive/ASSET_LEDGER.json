@@ -59,6 +59,19 @@
       "status": "Production derivative; actual Blender roundtrip verified; further art refinement remains"
     },
     {
+      "id": "models:fighter_neon_starblade",
+      "path": "public/assets/models/fighter_neon_starblade.glb",
+      "bytes": 4145012,
+      "sha256": "ea59c0050491e648af5c90d80c02cbc9ed75134154fa6a16d56df7aae8b08127",
+      "triangles": 357518,
+      "materialGroups": 1,
+      "nodes": 1,
+      "textures": "2048 albedo, 2048 normal, 2048 roughness; all embedded as WebP",
+      "consumer": "landing (Round 35 recovery-bay cutscene fighter for the default/player key; nose +Z, 5.92 x 1.31 x 8.80 m, belly min.y -0.505 = PARKED_HEIGHT)",
+      "source": "Meshy Neon Starblade scout (122 MB raw, 1,094,194 tris) - meshopt + WebP, weld/quantize, error-capped simplify (max deviation ~0.9 mm); dark armor, blue canopy, green X centre ring; wings mirror (median 0.005 m, p99 0.052 m)",
+      "status": "Production derivative, browser-reviewed (Round 35)"
+    },
+    {
       "id": "models:fighter_xrpl_striker",
       "path": "public/assets/models/fighter_xrpl_striker.glb",
       "bytes": 372640,
@@ -105,6 +118,19 @@
       "consumer": "landing",
       "source": "v03 LOD0 geometry with v04 generated albedo, authored micro normal and roughness/metal maps; six surfaces, all nine nodes. Private masters preserved.",
       "status": "Production derivative; actual Blender roundtrip verified; further art refinement remains"
+    },
+    {
+      "id": "models:regulatory_behemoth",
+      "path": "public/assets/models/regulatory_behemoth.glb",
+      "bytes": 7102224,
+      "sha256": "26c5c3eccb98e2ef0c06b71a3bdbdb98d0a7789968effb0382372645860832a2",
+      "triangles": 830530,
+      "materialGroups": 1,
+      "nodes": 1,
+      "textures": "2048 albedo, 2048 normal, 2048 roughness; all embedded as WebP",
+      "consumer": "landing (Round 35 recovery-bay cutscene flagship, scaled 0.63 and shifted z -34.3 so the ventral bay sits over the dock point)",
+      "source": "Meshy Regulatory Behemoth (216 MB raw, 2,121,036 tris) - meshopt + WebP, weld/quantize, error-capped simplify (max deviation ~19 mm); ventral bay measured: outer mouth ~47 x 59 m, inner shaft ~24 x 38 m, mouth centre z +10, deck floor y +6.7; blade wings mirror (median 0.064 m, p90 0.132 m), one one-sided 3.2 x 1.9 x 2.8 m ventral greeble (Meshy sculpt noise, not repaired)",
+      "status": "Production derivative, browser-reviewed (Round 35)"
     },
     {
       "id": "models:regulatory_warship",
