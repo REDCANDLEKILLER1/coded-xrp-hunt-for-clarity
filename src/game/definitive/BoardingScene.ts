@@ -48,6 +48,11 @@ export class BoardingScene implements ManagedScene {
   private walkthroughPinch: number | null = null;
   private walkthroughYaw = 0;
   private walkthroughZoom = 1;
+  /** First-person toggle (Michael, 2026-12-11): inside XRPMan's head
+   * ⇄ the follow camera. One switch, both the peaceful decks and the
+   * combat boarding; dialog and capture cameras still override. */
+  private firstPerson = false;
+  private viewButtons: HTMLButtonElement[] = [];
   private readonly dialog = new Dialogue();
   private readonly lifetime = new AbortController();
   private readonly hero: Group;
@@ -540,6 +545,11 @@ export class BoardingScene implements ManagedScene {
     this.exitField.material=friendly?this.green:this.red;
     this.barrierMaterial.color.set(friendly?0x00ff00:0xff351e);
   }
+  private toggleView():void {
+    this.firstPerson=!this.firstPerson;
+    this.hero.visible=!this.firstPerson;
+    for(const b of this.viewButtons)b.textContent=this.firstPerson?'3RD PERSON':'1ST PERSON';
+  }
   private buildUI():void {
     this.ui.className='boarding-ui';this.status.className='boarding-status';this.health.className='boarding-health';this.hint.className='boarding-hint';
     this.status.append(this.health,this.hint);this.map.width=130;this.map.height=170;this.map.className='boarding-map';this.map.setAttribute('role','button');this.map.setAttribute('tabindex','0');this.map.setAttribute('aria-label','Open full Regulatory Warship deck map');
@@ -551,7 +561,10 @@ export class BoardingScene implements ManagedScene {
       mapButton.addEventListener('click',()=>{if(!this.active)return;this.clearWalkthroughInput();this.deckMap.open();},{signal:this.lifetime.signal});
       const reset=document.createElement('button');reset.type='button';reset.textContent='RESET VIEW';
       reset.addEventListener('click',()=>{this.walkthroughYaw=0;this.walkthroughZoom=1;},{signal:this.lifetime.signal});
-      top.append(mapButton,reset);
+      const view=document.createElement('button');view.type='button';view.textContent='1ST PERSON';
+      view.addEventListener('click',()=>{if(this.active)this.toggleView();},{signal:this.lifetime.signal});
+      this.viewButtons.push(view);
+      top.append(mapButton,reset,view);
       if(!this.walkthrough){
         const use=document.createElement('button');use.type='button';use.textContent='INTERACT';
         use.addEventListener('click',()=>{this.clearWalkthroughInput();this.interact();},{signal:this.lifetime.signal});
@@ -591,6 +604,7 @@ export class BoardingScene implements ManagedScene {
     const pause=button('PAUSE',()=>{if(this.ui.querySelector('.boarding-shop'))return;this.paused=!this.paused;pause.textContent=this.paused?'RESUME':'PAUSE';this.clearInput();},top);
     this.pauseButton=pause;
     button('LOG',()=>{const seen=this.host.quest.save.snapshot.dialogueSeen;const lines=(Object.values(BOARDING_DIALOGUE) as readonly DialogueScene[]).filter(d=>seen.includes(d.id)).flatMap(d=>d.lines);if(lines.length)this.conversation({id:'review.dialogue_log',lines},undefined,false);else this.say('No completed conversations yet.');},top);
+    this.viewButtons.push(button('1ST PERSON',()=>this.toggleView(),top));
     const move=document.createElement('div');move.className='boarding-stick';move.textContent='DRAG TO MOVE';move.setAttribute('aria-hidden','true');
     this.dialoguePanel.className='boarding-dialogue';this.dialoguePanel.setAttribute('role','dialog');this.dialoguePanel.setAttribute('aria-label','Conversation');
     this.dialoguePanel.append(this.dialogueSpeaker,this.dialogueText,this.dialoguePage);
@@ -618,7 +632,7 @@ export class BoardingScene implements ManagedScene {
       if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.code))event.preventDefault();
       if(this.dialog.active){if(!event.repeat&&['Enter','Space'].includes(event.code))this.dialog.press();return;}
       this.keys.add(event.code);
-      if(!event.repeat){if(event.code==='KeyE')this.interact();if(event.code==='KeyF')this.punch();if(event.code==='KeyJ')this.jump();if(event.code==='ShiftLeft')this.dodge();if(event.code==='KeyQ'&&this.host.quest.save.snapshot.heroUpgrades.ledger_shield)this.shieldOn=!this.shieldOn;}
+      if(!event.repeat){if(event.code==='KeyE')this.interact();if(event.code==='KeyF')this.punch();if(event.code==='KeyJ')this.jump();if(event.code==='ShiftLeft')this.dodge();if(event.code==='KeyV')this.toggleView();if(event.code==='KeyQ'&&this.host.quest.save.snapshot.heroUpgrades.ledger_shield)this.shieldOn=!this.shieldOn;}
     },options);
     window.addEventListener('keyup',event=>this.keys.delete(event.code),options);
     bindFocusPolicy(this.lifetime.signal,()=>this.clearInput(),()=>{this.clearInput();if(this.active)this.paused=true;});
@@ -683,6 +697,7 @@ export class BoardingScene implements ManagedScene {
     window.addEventListener('keydown',e=>{
       if(!this.active||this.deckMap.isOpen)return;
       if(e.code==='KeyM'&&!e.repeat){this.clearWalkthroughInput();this.deckMap.open();e.preventDefault();return;}
+      if(e.code==='KeyV'&&!e.repeat){this.toggleView();e.preventDefault();return;}
       if(!this.walkthrough&&e.code==='KeyE'&&!e.repeat){this.clearWalkthroughInput();this.interact();e.preventDefault();return;}
       if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
       this.keys.add(e.code);
@@ -787,7 +802,14 @@ export class BoardingScene implements ManagedScene {
     }
     const x=Number(this.keys.has('KeyD')||this.keys.has('ArrowRight'))-Number(this.keys.has('KeyA')||this.keys.has('ArrowLeft'));
     const z=Number(this.keys.has('KeyW')||this.keys.has('ArrowUp'))-Number(this.keys.has('KeyS')||this.keys.has('ArrowDown'));
-    const keyboard=new Vector3(x,0,z).clampLength(0,1);
+    let keyboard=new Vector3(x,0,z).clampLength(0,1);
+    if(this.firstPerson&&!this.walkthroughTarget&&keyboard.lengthSq()>0){
+      // Inside his head, the keys walk where he looks: W into the
+      // screen, D to his right hand — same yaw the drag-look turns.
+      const f=new Vector3(-Math.sin(this.walkthroughYaw),0,Math.cos(this.walkthroughYaw));
+      const r=new Vector3(-f.z,0,f.x);
+      keyboard=f.multiplyScalar(z).addScaledVector(r,x).clampLength(0,1);
+    }
     const toward=this.walkthroughTarget?this.walkthroughTarget.clone().sub(this.hero.position).setY(0):keyboard;
     const walking=toward.lengthSq()>.04;
     const direction=walking?toward.normalize():new Vector3();
@@ -815,11 +837,17 @@ export class BoardingScene implements ManagedScene {
     if(this.walkthrough){this.crew.visible=false;this.crewMarker.visible=false;}
     else if(this.deckIndex===0)this.updatePeacefulCrew(dt);
     else{this.crew.visible=false;this.crewMarker.visible=false;this.crewMixer.update(dt);}
-    const focus=this.hero.position.clone().add(new Vector3(0,1.05,0));
-    const radius=8.3*this.walkthroughZoom;
-    const offset=new Vector3(Math.sin(this.walkthroughYaw)*radius,5.4*this.walkthroughZoom,-Math.cos(this.walkthroughYaw)*radius);
-    this.camera.position.lerp(focus.clone().add(offset),1-Math.exp(-dt*8));
-    this.camera.lookAt(focus);
+    if(this.firstPerson){
+      const eye=this.hero.position.clone().add(new Vector3(0,1.68,0));
+      this.camera.position.copy(eye);
+      this.camera.lookAt(eye.clone().add(new Vector3(-Math.sin(this.walkthroughYaw),0,Math.cos(this.walkthroughYaw))));
+    }else{
+      const focus=this.hero.position.clone().add(new Vector3(0,1.05,0));
+      const radius=8.3*this.walkthroughZoom;
+      const offset=new Vector3(Math.sin(this.walkthroughYaw)*radius,5.4*this.walkthroughZoom,-Math.cos(this.walkthroughYaw)*radius);
+      this.camera.position.lerp(focus.clone().add(offset),1-Math.exp(-dt*8));
+      this.camera.lookAt(focus);
+    }
     this.statsClock+=dt;if(this.statsClock>.08){this.paintWalkthroughHUD();this.statsClock=0;}
   }
   /** Round 32: the elevator. One shaft at (0,40) on every deck; step
@@ -1151,10 +1179,16 @@ export class BoardingScene implements ManagedScene {
     if(firing&&this.fireClock<=0){const weapon=boardingWeapon(this.host.quest.save.snapshot.heroUpgrades.boarding_weapon);this.fireClock=weapon.cooldown;const origin=this.hero.getObjectByName('Hand_R')!.getWorldPosition(new Vector3());const point=target?.mesh.position.clone()??origin.clone().add(new Vector3(Math.sin(this.hero.rotation.y),0,Math.cos(this.hero.rotation.y)).multiplyScalar(15));const direction=point.sub(origin);for(let shot=0;shot<weapon.shots;shot++){const offset=(shot-(weapon.shots-1)/2)*weapon.spread;this.fire(origin,direction.clone().applyAxisAngle(new Vector3(0,1,0),offset),'hero',weapon.damage);}}
     this.updateEnemies(dt);this.updateBolts(dt);
     if(this.room==='bridge'&&!this.host.quest.has('bridge_secured')&&this.hero.position.z<DECK_LAYOUT.core.exitFieldZ+1&&!this.shieldOn)this.say('Activate Ledger Shield to cross this low-power exit field.');
-    const focus=this.hero.position.clone().add(new Vector3(0,.7,0));
-    if(this.room==='core')focus.lerp(new Vector3(deckRoom('core').x,.7,deckRoom('core').z),.4);
-    const offset=new Vector3(9,14,-12).multiplyScalar(this.room==='core'&&this.camera.aspect<1?1.15:1);
-    const cameraTarget=focus.clone().add(offset);this.camera.position.lerp(cameraTarget,1-Math.exp(-dt*7));this.camera.lookAt(focus);
+    if(this.firstPerson){
+      const eye=this.hero.position.clone().add(new Vector3(0,1.68,0));
+      this.camera.position.copy(eye);
+      this.camera.lookAt(eye.clone().add(new Vector3(Math.sin(this.hero.rotation.y),0,Math.cos(this.hero.rotation.y))));
+    }else{
+      const focus=this.hero.position.clone().add(new Vector3(0,.7,0));
+      if(this.room==='core')focus.lerp(new Vector3(deckRoom('core').x,.7,deckRoom('core').z),.4);
+      const offset=new Vector3(9,14,-12).multiplyScalar(this.room==='core'&&this.camera.aspect<1?1.15:1);
+      const cameraTarget=focus.clone().add(offset);this.camera.position.lerp(cameraTarget,1-Math.exp(-dt*7));this.camera.lookAt(focus);
+    }
     this.statsClock+=dt;if(this.statsClock>.1){this.paintHUD();this.statsClock=0;}
   }
   private updateEnemies(dt:number):void {
