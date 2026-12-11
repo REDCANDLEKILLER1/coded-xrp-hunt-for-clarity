@@ -564,7 +564,7 @@ export class BoardingScene implements ManagedScene {
       const view=document.createElement('button');view.type='button';view.textContent='1ST PERSON';
       view.addEventListener('click',()=>{if(this.active)this.toggleView();},{signal:this.lifetime.signal});
       this.viewButtons.push(view);
-      top.append(mapButton,reset,view);
+      top.append(view,mapButton,reset);
       if(!this.walkthrough){
         const use=document.createElement('button');use.type='button';use.textContent='INTERACT';
         use.addEventListener('click',()=>{this.clearWalkthroughInput();this.interact();},{signal:this.lifetime.signal});
