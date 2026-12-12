@@ -53,6 +53,14 @@ export class BoardingScene implements ManagedScene {
    * combat boarding; dialog and capture cameras still override. */
   private firstPerson = false;
   private viewButtons: HTMLButtonElement[] = [];
+  /** Round 37 FP controls (Michael, 2026-12-11): finger down = move,
+   * push further = run; drag two fingers (or right-drag) to look,
+   * up/down included; pinch/scroll zooms the view in; double-tap
+   * interacts. Third person keeps the lead-him-by-the-finger scheme. */
+  private fpPitch = 0;
+  private fpZoom = 1;
+  private fpStick: {id:number;ox:number;oy:number;x:number;y:number;t0:number} | null = null;
+  private fpLastTap = {t:0,x:0,y:0};
   private readonly dialog = new Dialogue();
   private readonly lifetime = new AbortController();
   private readonly hero: Group;
@@ -548,6 +556,7 @@ export class BoardingScene implements ManagedScene {
   private toggleView():void {
     this.firstPerson=!this.firstPerson;
     this.hero.visible=!this.firstPerson;
+    this.fpPitch=0;this.fpZoom=1;this.fpStick=null;
     for(const b of this.viewButtons)b.textContent=this.firstPerson?'3RD PERSON':'1ST PERSON';
   }
   private buildUI():void {
@@ -660,6 +669,12 @@ export class BoardingScene implements ManagedScene {
       if(!this.active||this.deckMap.isOpen||this.dialog.active)return;
       if(e.button===2){this.walkthroughCameraPointer=e.pointerId;canvas.setPointerCapture(e.pointerId);e.preventDefault();return;}
       if(e.button!==0&&e.pointerType==='mouse')return;
+      if(this.firstPerson){
+        this.walkthroughTouches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
+        if(this.walkthroughTouches.size===1){this.fpStick={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,t0:performance.now()};this.walkthroughTarget=null;}
+        else{this.fpStick=null;this.walkthroughPinch=this.walkthroughFingerDistance();}
+        canvas.setPointerCapture(e.pointerId);e.preventDefault();return;
+      }
       this.walkthroughTouches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
       if(this.walkthroughTouches.size===1){this.walkthroughPointer=e.pointerId;pick(e);}
       else{this.walkthroughTarget=null;this.walkthroughPointer=null;this.walkthroughPinch=this.walkthroughFingerDistance();}
@@ -667,23 +682,36 @@ export class BoardingScene implements ManagedScene {
     },{signal});
     canvas.addEventListener('pointermove',e=>{
       if(!this.active||this.deckMap.isOpen)return;
-      if(this.walkthroughCameraPointer===e.pointerId){this.walkthroughYaw-=e.movementX*.008;e.preventDefault();return;}
+      if(this.walkthroughCameraPointer===e.pointerId){this.walkthroughYaw-=e.movementX*.008;if(this.firstPerson)this.fpPitch=Math.max(-1,Math.min(1,this.fpPitch-e.movementY*.008));e.preventDefault();return;}
       const previous=this.walkthroughTouches.get(e.pointerId);
       if(!previous)return;
       this.walkthroughTouches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
+      if(this.fpStick&&this.fpStick.id===e.pointerId&&this.walkthroughTouches.size===1){this.fpStick.x=e.clientX;this.fpStick.y=e.clientY;e.preventDefault();return;}
       const fingers=[...this.walkthroughTouches.values()];
       if(fingers.length===2){
         const distance=this.walkthroughFingerDistance();
         if(distance&&this.walkthroughPinch&&this.walkthroughPinch>6){
-          this.walkthroughZoom=Math.max(.55,Math.min(2.15,this.walkthroughZoom*this.walkthroughPinch/distance));
+          if(this.firstPerson)this.fpZoom=Math.max(1,Math.min(3,this.fpZoom*this.walkthroughPinch/distance));
+          else this.walkthroughZoom=Math.max(.55,Math.min(2.15,this.walkthroughZoom*this.walkthroughPinch/distance));
         }
         this.walkthroughPinch=distance;
         this.walkthroughYaw-=(e.clientX-previous.x)*.006;
+        if(this.firstPerson)this.fpPitch=Math.max(-1,Math.min(1,this.fpPitch-(e.clientY-previous.y)*.005));
       }else if(this.walkthroughPointer===e.pointerId)pick(e);
       e.preventDefault();
     },{signal});
     const stop=(e:PointerEvent)=>{
       if(this.walkthroughCameraPointer===e.pointerId)this.walkthroughCameraPointer=null;
+      if(this.fpStick&&this.fpStick.id===e.pointerId){
+        // A quick, near-still tap is half of a double-tap: the second
+        // one interacts — no attack in the walk, just use the thing.
+        const now=performance.now(),moved=Math.hypot(e.clientX-this.fpStick.ox,e.clientY-this.fpStick.oy);
+        if(now-this.fpStick.t0<300&&moved<12){
+          if(now-this.fpLastTap.t<380&&Math.hypot(e.clientX-this.fpLastTap.x,e.clientY-this.fpLastTap.y)<48){this.fpLastTap.t=0;if(!this.walkthrough)this.interact();}
+          else this.fpLastTap={t:now,x:e.clientX,y:e.clientY};
+        }
+        this.fpStick=null;
+      }
       this.walkthroughTouches.delete(e.pointerId);
       if(this.walkthroughPointer===e.pointerId)this.walkthroughPointer=null;
       if(this.walkthroughTouches.size<2)this.walkthroughPinch=null;
@@ -692,7 +720,9 @@ export class BoardingScene implements ManagedScene {
     };
     for(const type of ['pointerup','pointercancel','lostpointercapture'] as const)canvas.addEventListener(type,stop,{signal});
     canvas.addEventListener('wheel',e=>{if(!this.active||this.deckMap.isOpen)return;
-      this.walkthroughZoom=Math.max(.55,Math.min(2.15,this.walkthroughZoom*Math.exp(e.deltaY*.0015)));e.preventDefault();
+      if(this.firstPerson)this.fpZoom=Math.max(1,Math.min(3,this.fpZoom*Math.exp(-e.deltaY*.0015)));
+      else this.walkthroughZoom=Math.max(.55,Math.min(2.15,this.walkthroughZoom*Math.exp(e.deltaY*.0015)));
+      e.preventDefault();
     },{signal,passive:false});
     window.addEventListener('keydown',e=>{
       if(!this.active||this.deckMap.isOpen)return;
@@ -803,18 +833,29 @@ export class BoardingScene implements ManagedScene {
     const x=Number(this.keys.has('KeyD')||this.keys.has('ArrowRight'))-Number(this.keys.has('KeyA')||this.keys.has('ArrowLeft'));
     const z=Number(this.keys.has('KeyW')||this.keys.has('ArrowUp'))-Number(this.keys.has('KeyS')||this.keys.has('ArrowDown'));
     let keyboard=new Vector3(x,0,z).clampLength(0,1);
-    if(this.firstPerson&&!this.walkthroughTarget&&keyboard.lengthSq()>0){
-      // Inside his head, the keys walk where he looks: W into the
-      // screen, D to his right hand — same yaw the drag-look turns.
-      const f=new Vector3(-Math.sin(this.walkthroughYaw),0,Math.cos(this.walkthroughYaw));
-      const r=new Vector3(-f.z,0,f.x);
-      keyboard=f.multiplyScalar(z).addScaledVector(r,x).clampLength(0,1);
+    // Round 37: in first person the finger is a stick — hold to move,
+    // push further to run; left/right on the finger strafes. Keys keep
+    // working (Shift runs). Either way he walks where he looks.
+    let fpDrive=0,fpRun=false,fpFromStick=false;
+    if(this.firstPerson){
+      if(this.fpStick){
+        const sx=(this.fpStick.x-this.fpStick.ox)/55,sz=(this.fpStick.oy-this.fpStick.y)/55;
+        const mag=Math.hypot(sx,sz);
+        if(mag>.18){const c=Math.min(1,mag),n=Math.max(1,mag);keyboard.set(sx/n*c,0,sz/n*c);fpDrive=c;fpFromStick=true;}
+        else keyboard.set(0,0,0);
+      }else if(keyboard.lengthSq()>0){fpDrive=1;fpRun=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight');}
+      if(fpDrive>0&&keyboard.lengthSq()>0){
+        const f=new Vector3(-Math.sin(this.walkthroughYaw),0,Math.cos(this.walkthroughYaw));
+        const r=new Vector3(-f.z,0,f.x);
+        keyboard=f.multiplyScalar(keyboard.z).addScaledVector(r,keyboard.x).clampLength(0,1);
+      }
     }
+    const speed=this.firstPerson&&fpDrive>0?(fpFromStick?3.4+4.2*fpDrive:(fpRun?7.6:4.2)):4.2;
     const toward=this.walkthroughTarget?this.walkthroughTarget.clone().sub(this.hero.position).setY(0):keyboard;
     const walking=toward.lengthSq()>.04;
     const direction=walking?toward.normalize():new Vector3();
     if(walking){
-      const distance=Math.min(dt*4.2,this.walkthroughTarget?this.hero.position.distanceTo(this.walkthroughTarget):Infinity);
+      const distance=Math.min(dt*speed,this.walkthroughTarget?this.hero.position.distanceTo(this.walkthroughTarget):Infinity);
       const obstacles=this.deckIndex===0?this.obstacles:[];
       for(const axis of ['x','z'] as const){
         const next=this.hero.position.clone();next[axis]+=direction[axis]*distance;
@@ -839,8 +880,9 @@ export class BoardingScene implements ManagedScene {
     else{this.crew.visible=false;this.crewMarker.visible=false;this.crewMixer.update(dt);}
     if(this.firstPerson){
       const eye=this.hero.position.clone().add(new Vector3(0,1.68,0));
+      const cp=Math.cos(this.fpPitch);
       this.camera.position.copy(eye);
-      this.camera.lookAt(eye.clone().add(new Vector3(-Math.sin(this.walkthroughYaw),0,Math.cos(this.walkthroughYaw))));
+      this.camera.lookAt(eye.clone().add(new Vector3(-Math.sin(this.walkthroughYaw)*cp,Math.sin(this.fpPitch),Math.cos(this.walkthroughYaw)*cp)));
     }else{
       const focus=this.hero.position.clone().add(new Vector3(0,1.05,0));
       const radius=8.3*this.walkthroughZoom;
@@ -1279,7 +1321,7 @@ export class BoardingScene implements ManagedScene {
   private onScreen(position:Vector3):boolean{const p=position.clone().project(this.camera);return Math.abs(p.x)<.92&&Math.abs(p.y)<.8&&p.z>-1&&p.z<1;}
   render():void {
     this.keyLight.position.copy(this.hero.position).add(new Vector3(-8,18,-10));this.keyLight.target.position.copy(this.hero.position);
-    this.camera.aspect=this.host.root.clientWidth/Math.max(1,this.host.root.clientHeight);this.camera.fov=this.camera.aspect<1?49:43;this.camera.updateProjectionMatrix();this.host.renderer.render(this.scene,this.camera);
+    this.camera.aspect=this.host.root.clientWidth/Math.max(1,this.host.root.clientHeight);this.camera.fov=(this.camera.aspect<1?49:43)/(this.firstPerson?this.fpZoom:1);this.camera.updateProjectionMatrix();this.host.renderer.render(this.scene,this.camera);
   }
   dispose():void {
     this.active=false;this.clearInput();this.clearWalkthroughInput();this.deckMap.dispose();this.lifetime.abort();this.mixer.stopAllAction();this.mixer.uncacheRoot(this.hero);this.crewMixer.stopAllAction();this.crewMixer.uncacheRoot(this.crew);this.dialog.closeWithoutEffects();this.ui.remove();
