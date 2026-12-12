@@ -61,6 +61,7 @@ export class BoardingScene implements ManagedScene {
   private fpZoom = 1;
   private fpStick: {id:number;ox:number;oy:number;x:number;y:number;t0:number} | null = null;
   private fpLastTap = {t:0,x:0,y:0};
+  private fpDriveDebug='-'; private fpDirDebug='-'; private fpWalkDebug=false;
   private readonly dialog = new Dialogue();
   private readonly lifetime = new AbortController();
   private readonly hero: Group;
@@ -853,6 +854,7 @@ export class BoardingScene implements ManagedScene {
     const speed=this.firstPerson&&fpDrive>0?(fpFromStick?3.4+4.2*fpDrive:(fpRun?7.6:4.2)):4.2;
     const toward=this.walkthroughTarget?this.walkthroughTarget.clone().sub(this.hero.position).setY(0):keyboard;
     const walking=toward.lengthSq()>.04;
+    this.fpDriveDebug=fpDrive.toFixed(2);this.fpDirDebug=`${toward.x.toFixed(2)},${toward.z.toFixed(2)}`;this.fpWalkDebug=walking;
     const direction=walking?toward.normalize():new Vector3();
     if(walking){
       const distance=Math.min(dt*speed,this.walkthroughTarget?this.hero.position.distanceTo(this.walkthroughTarget):Infinity);
@@ -919,7 +921,7 @@ export class BoardingScene implements ManagedScene {
       ?reviewDeckRoom(this.room).title+'   ·   FREE ROAM / NO COMBAT'
       :`DECK ${this.deckIndex+1} · ${here?.title??''}   ·   FREE ROAM / NO COMBAT`;
     this.hint.textContent=this.messageClock>0?this.message:(this.firstPerson?'HOLD FINGER + PUSH: RUN  ·  TWO FINGERS: LOOK  ·  PINCH: ZOOM  ·  DOUBLE-TAP: USE':'HOLD + DRAG TO RUN  ·  TWO FINGERS TO ZOOM / ROTATE  ·  MAP TO INSPECT');
-    if(this.host.quest.save.testSlot){const u=this.ui.dataset;u.x=this.hero.position.x.toFixed(2);u.z=this.hero.position.z.toFixed(2);u.fp=String(this.firstPerson);u.pitch=this.fpPitch.toFixed(2);u.zoom=this.fpZoom.toFixed(2);u.stick=String(!!this.fpStick);}
+    if(this.host.quest.save.testSlot){const u=this.ui.dataset;u.x=this.hero.position.x.toFixed(2);u.z=this.hero.position.z.toFixed(2);u.fp=String(this.firstPerson);u.pitch=this.fpPitch.toFixed(2);u.zoom=this.fpZoom.toFixed(2);u.stick=String(!!this.fpStick);u.drive=`${this.fpDriveDebug}`;u.dir=`${this.fpDirDebug}`;u.walk=String(this.fpWalkDebug);}
     for(const [id,group] of this.roomGroups){
       const room=this.vesselRoomById.get(id);
       group.visible=(this.roomDeck.get(id)??0)===this.deckIndex&&!!room&&(id==='hangar'||Math.hypot(room.x-this.hero.position.x,room.z-this.hero.position.z)<35);
