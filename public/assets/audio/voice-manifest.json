@@ -194,6 +194,8 @@
   "boss|You're flying hurt. I'll lighten it \u2014 I want a fight, not an execution.": "voice/boss-f333324fe1.mp3",
   "boss|Easy, fleet. Let him breathe. The next one won't be so kind.": "voice/boss-3dcbff7e56.mp3",
   "boss|Pull back a step, fleet. A beaten pilot teaches me nothing.": "voice/boss-22825cb254.mp3",
-  "wingman|Guns are live \u2014 keep moving!": "voice/wingman-a8e532a934.mp3"
+  "wingman|Guns are live \u2014 keep moving!": "voice/wingman-a8e532a934.mp3",
+  "xrpman|Okay, I'm going in. I'm entering the ship.": "voice/xrpman-7c8d6cfb09.mp3",
+  "wingman|Okay, I'll guard the perimeter.": "voice/wingman-9742e376c3.mp3"
  }
 }
