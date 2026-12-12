@@ -744,6 +744,10 @@ export class BoardingScene implements ManagedScene {
   private clearWalkthroughInput():void{
     this.walkthroughTarget=null;this.walkthroughPointer=null;this.walkthroughCameraPointer=null;
     this.walkthroughTouches.clear();this.walkthroughPinch=null;this.keys.clear();
+    // Round 37: the FP stick clears with everything else — a focus
+    // loss mid-drag (a notification, a call) must not leave him
+    // running with no finger down when the game comes back.
+    this.fpStick=null;
   }
   /** Campaign only: on an empty vessel, arriving IS clearing the
    * room — no fight exists to gate the terminals. This is the one
