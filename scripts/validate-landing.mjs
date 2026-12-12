@@ -64,10 +64,15 @@ assert.equal(hull.length,1,'one real flagship mesh');
 // The 48 x 60 door centred on the frame covers the shaft with margin.
 assert.ok(BAY_DOOR.width/2>12+6&&BAY_DOOR.length/2>19+6,'door covers the measured shaft with margin');
 assert.ok(Math.abs(BAY_DOOR.centerZ-10)<1,'door centred on the measured frame');
-// Door beats: shut at approach start, fully open when the lift begins, and
-// the fighter crosses the mouth plane (~t 12) after it is open.
-assert.equal(bayDoorOpen(0),0);assert.equal(bayDoorOpen(6),0);assert.equal(bayDoorOpen(10),1);assert.equal(bayDoorOpen(LANDING_DURATION),1);
+// Door beats (Round 36): shut at approach start, fully open before the
+// fighter crosses the mouth plane (~t 12.7), still open at close start,
+// and sealed shut again before the scene ends — no platform, the doors
+// close the whole hole behind the scout.
+assert.equal(bayDoorOpen(0),0);assert.equal(bayDoorOpen(6),0);assert.equal(bayDoorOpen(10),1);assert.equal(bayDoorOpen(BAY_DOOR.closeStart),1);assert.equal(bayDoorOpen(BAY_DOOR.closeEnd),0);assert.equal(bayDoorOpen(LANDING_DURATION),0);
 const doorWorldY=BAY_DOOR.y*BEHEMOTH_SCALE;
+// The fighter is fully above the door plane before the doors start closing:
+// at closeStart her centre is metres past the plane (half height < 1.1).
+assert.ok(landingPose(BAY_DOOR.closeStart).fighter.y-1.1>doorWorldY,'fighter through the mouth before the doors close');
 frameCheck(hull,'behemoth');
 // Corridor-filtered hull: only triangles near the swept approach corridor can
 // intersect it, so the sweep raycasts a small filtered mesh instead of all

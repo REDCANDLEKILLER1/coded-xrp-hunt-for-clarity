@@ -3,8 +3,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { CampaignSave } from './CampaignSave';
 import type { ManagedScene } from './SceneController';
 import { disposeObject } from './ModelAssets';
-import { LANDING_DURATION, landingPose, PARKED_HEIGHT, dockFighter, BEHEMOTH_SCALE, BEHEMOTH_OFFSET_Z, BAY_DOOR, bayDoorOpen } from './LandingPlan';
-import deck from './boarding-deck.json';
+import { LANDING_DURATION, landingPose, dockFighter, BEHEMOTH_SCALE, BEHEMOTH_OFFSET_Z, BAY_DOOR, bayDoorOpen } from './LandingPlan';
 import {bindFocusPolicy} from './FocusPolicy';
 
 interface Host {renderer:WebGLRenderer;environment:Texture;root:HTMLElement;save:CampaignSave;warship:GLTF;fighter:GLTF;legacyWarship?:boolean;onDock:()=>void}
@@ -17,10 +16,12 @@ export class LandingScene implements ManagedScene {
   private readonly text=document.createElement('p');
   private readonly button=document.createElement('button');
   private readonly lifetime=new AbortController();
-  private readonly lift=new Group();
   private readonly bayDoor=new Group();
   private readonly doorLeaves:Mesh[]=[];
   private readonly doorClosedX:number[]=[];
+  private readonly heads=document.createElement('div');
+  private spokeXrpman=false;
+  private spokeRck=false;
   private active=false;
   private paused=true;
   private elapsed=0;
@@ -62,27 +63,37 @@ export class LandingScene implements ManagedScene {
     for(let i=0;i<600;i++){const z=random()*2-1,a=random()*Math.PI*2,r=600;stars.push(r*Math.sqrt(1-z*z)*Math.cos(a),r*z,r*Math.sqrt(1-z*z)*Math.sin(a));}
     const geometry=new BufferGeometry();geometry.setAttribute('position',new Float32BufferAttribute(stars,3));
     this.scene.add(new Points(geometry,new PointsMaterial({color:0xd4e4ff,size:1.1,sizeAttenuation:true})));
-    const platform=new Mesh(new BoxGeometry(8.55,.15,11.75),new MeshStandardMaterial({color:0x1b2832,metalness:.7,roughness:.5}));platform.position.y=-.075;this.lift.add(platform);
-    const light=new MeshBasicMaterial({color:0x00ff00,toneMapped:false});
-    for(const x of [-4.05,4.05]){const strip=new Mesh(new BoxGeometry(.06,.02,11.3),light);strip.position.set(x,.015,0);this.lift.add(strip);}
-    this.lift.position.z=deck.landing.center[1];this.lift.visible=false;this.scene.add(this.lift);
+    // Round 36 (Michael 2026-12-11): no recovery platform under the scout —
+    // she flies in on her own power and the bay doors seal the hole behind her.
     this.ui.className='landing-ui';const heading=document.createElement('strong');heading.textContent='REGULATORY WARSHIP · RECOVERY BAY';
     this.button.type='button';this.button.addEventListener('click',()=>{if(!this.active||this.finishing)return;this.paused=!this.paused;this.paint();},{signal:this.lifetime.signal});
+    // Round 36 (Michael 2026-12-11): once the approach begins, ALL the
+    // writing leaves the screen — the panel fades out and stays out. If a
+    // focus loss pauses the scene mid-flight, a tap anywhere resumes it;
+    // no words needed.
+    host.root.addEventListener('click',event=>{if(this.active&&this.paused&&this.elapsed>0&&!this.finishing&&!(event.target as HTMLElement).closest('button')){this.paused=false;this.paint();}},{signal:this.lifetime.signal});
     this.ui.append(heading,this.text,this.button);host.root.appendChild(this.ui);
+    // Round 36 dialogue staging (Michael 2026-12-11): the heads are their
+    // own layer, separate from the animation and the audio — two faces in
+    // the corner that pop up only AFTER the bay doors seal. No text.
+    this.heads.className='landing-heads';this.heads.hidden=true;
+    for(const src of ['/assets/avatars/xrpman.jpg','/assets/avatars/rck.png']){const img=document.createElement('img');img.src=src;img.alt='';this.heads.appendChild(img);}
+    host.root.appendChild(this.heads);
     bindFocusPolicy(this.lifetime.signal,()=>{},this.pause);
     this.applyPose();this.paint();
   }
   private readonly pause=():void=>{if(this.active){this.paused=true;this.paint();}};
   setActive(value:boolean):void{this.active=value;this.ui.hidden=!value;window.dispatchEvent(new CustomEvent('coded:music-cue',{detail:{cue:value?'warship_disabled':'silence'}}));}
   private paint():void{
+    this.ui.classList.toggle('is-begun',this.elapsed>0);
+    this.heads.hidden=this.elapsed<17.5;
     this.button.textContent=this.paused?(this.elapsed===0?'BEGIN APPROACH':'RESUME'):'PAUSE';
-    this.text.textContent=this.elapsed<10?'The capital ship is disabled. Your fighter approaches its ventral recovery bay.':this.elapsed<17?'Recovery lift engaged. Hold steady—the fighter stays with you.':'Docking clamps secured. XRPMan is ready to disembark.';
-    if(this.host.save.testSlot){this.ui.dataset.seconds=this.elapsed.toFixed(3);this.ui.dataset.stage=landingPose(this.elapsed).stage;this.ui.dataset.fighter=this.host.save.snapshot.fighterShipKey;this.ui.dataset.paused=String(this.paused);this.ui.dataset.door=(this.doorLeaves.length?bayDoorOpen(this.elapsed):1).toFixed(3);}
+    this.text.textContent=this.elapsed<10?'The capital ship is disabled. Your fighter approaches its ventral recovery bay.':this.elapsed<14?'The bay doors part. Your fighter rises into the ship.':'Bay doors sealed. XRPMan is aboard.';
+    if(this.host.save.testSlot){this.ui.dataset.seconds=this.elapsed.toFixed(3);this.ui.dataset.stage=landingPose(this.elapsed).stage;this.ui.dataset.fighter=this.host.save.snapshot.fighterShipKey;this.ui.dataset.paused=String(this.paused);this.ui.dataset.door=(this.doorLeaves.length?bayDoorOpen(this.elapsed):1).toFixed(3);this.ui.dataset.heads=String(!this.heads.hidden);this.ui.dataset.spoke=`${this.spokeXrpman?'x':''}${this.spokeRck?'r':''}`;}
   }
   private applyPose():void{
     const pose=landingPose(this.elapsed,this.host.root.clientWidth/Math.max(1,this.host.root.clientHeight));this.host.fighter.scene.position.copy(pose.fighter);
     this.camera.position.copy(pose.camera);this.camera.lookAt(pose.target);
-    this.lift.visible=this.elapsed>=10;this.lift.position.y=pose.fighter.y-PARKED_HEIGHT;
     const open=bayDoorOpen(this.elapsed);
     for(let i=0;i<this.doorLeaves.length;i++){
       const side=this.doorClosedX[i]<0?-1:1;
@@ -92,11 +103,17 @@ export class LandingScene implements ManagedScene {
   update(dt:number):void{
     if(!this.active||this.paused||this.finishing)return;
     this.elapsed=Math.min(LANDING_DURATION,this.elapsed+dt);this.applyPose();this.paint();
+    // The two lines are audio only — nothing pops up while she flies.
+    // XRPMan as she crosses the mouth; RCK answers as the doors begin
+    // to close. The VoiceDirector plays the pre-generated clips (Harry
+    // for XRPMan, Hades CB for RCK) and stays silent until they exist.
+    if(!this.spokeXrpman&&this.elapsed>=10.6){this.spokeXrpman=true;window.dispatchEvent(new CustomEvent('coded:voice-line',{detail:{speaker:'xrpman',text:"Okay, I'm going in. I'm entering the ship.",cut:false}}));}
+    if(!this.spokeRck&&this.elapsed>=13.4){this.spokeRck=true;window.dispatchEvent(new CustomEvent('coded:voice-line',{detail:{speaker:'wingman',text:"Okay, I'll guard the perimeter.",cut:false}}));}
     if(this.elapsed<LANDING_DURATION)return;
     const result=dockFighter(this.host.save);
     if(!result.ok){this.paused=true;this.paint();this.text.textContent='Docking is safe, but the checkpoint could not be saved. Resume to retry.';return;}
     this.finishing=true;this.host.onDock();
   }
   render():void{this.camera.aspect=this.host.root.clientWidth/Math.max(1,this.host.root.clientHeight);this.camera.fov=this.camera.aspect<1?67:48;this.camera.updateProjectionMatrix();this.applyPose();this.host.renderer.render(this.scene,this.camera);}
-  dispose():void{this.active=false;this.lifetime.abort();this.ui.remove();disposeObject(this.scene);}
+  dispose():void{this.active=false;this.lifetime.abort();this.ui.remove();this.heads.remove();disposeObject(this.scene);}
 }
