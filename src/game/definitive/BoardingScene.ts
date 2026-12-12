@@ -918,7 +918,8 @@ export class BoardingScene implements ManagedScene {
     this.health.textContent=this.deckIndex===0
       ?reviewDeckRoom(this.room).title+'   ·   FREE ROAM / NO COMBAT'
       :`DECK ${this.deckIndex+1} · ${here?.title??''}   ·   FREE ROAM / NO COMBAT`;
-    this.hint.textContent=this.messageClock>0?this.message:'HOLD + DRAG TO RUN  ·  TWO FINGERS TO ZOOM / ROTATE  ·  MAP TO INSPECT';
+    this.hint.textContent=this.messageClock>0?this.message:(this.firstPerson?'HOLD FINGER + PUSH: RUN  ·  TWO FINGERS: LOOK  ·  PINCH: ZOOM  ·  DOUBLE-TAP: USE':'HOLD + DRAG TO RUN  ·  TWO FINGERS TO ZOOM / ROTATE  ·  MAP TO INSPECT');
+    if(this.host.quest.save.testSlot){const u=this.ui.dataset;u.x=this.hero.position.x.toFixed(2);u.z=this.hero.position.z.toFixed(2);u.fp=String(this.firstPerson);u.pitch=this.fpPitch.toFixed(2);u.zoom=this.fpZoom.toFixed(2);u.stick=String(!!this.fpStick);}
     for(const [id,group] of this.roomGroups){
       const room=this.vesselRoomById.get(id);
       group.visible=(this.roomDeck.get(id)??0)===this.deckIndex&&!!room&&(id==='hangar'||Math.hypot(room.x-this.hero.position.x,room.z-this.hero.position.z)<35);
