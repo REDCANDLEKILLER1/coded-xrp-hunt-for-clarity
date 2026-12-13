@@ -59,10 +59,17 @@ export class BoardingScene implements ManagedScene {
    * interacts. Third person keeps the lead-him-by-the-finger scheme.
    * Round 38 (Michael, on the ship, 2026-12-12): the FP finger STEERS —
    * left/right on the stick turns him, it does NOT strafe. Up = forward
-   * (push far = run), down = back up. Keys match: A/D turn, W/S walk. */
+   * (push far = run), down = back up. Keys match: A/D turn, W/S walk.
+   * Round 39 (Michael's correction, same night): NOT a turn-rate wheel —
+   * that spun him in circles. The finger sets a HEADING, exactly like
+   * the 2D view: touch down and push a way, he runs that way — a little
+   * left of where he faces, he bears a little left; hard left, he
+   * swings hard left; finger steady, he runs straight. The heading is
+   * measured against the yaw at touch-down, and the camera eases around
+   * to face the run. Keys keep the round-38 turn (desktop only). */
   private fpPitch = 0;
   private fpZoom = 1;
-  private fpStick: {id:number;ox:number;oy:number;x:number;y:number;t0:number} | null = null;
+  private fpStick: {id:number;ox:number;oy:number;x:number;y:number;t0:number;baseYaw:number} | null = null;
   private fpLastTap = {t:0,x:0,y:0};
   private fpDriveDebug='-'; private fpDirDebug='-'; private fpWalkDebug=false;
   private readonly dialog = new Dialogue();
@@ -675,7 +682,7 @@ export class BoardingScene implements ManagedScene {
       if(e.button!==0&&e.pointerType==='mouse')return;
       if(this.firstPerson){
         this.walkthroughTouches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
-        if(this.walkthroughTouches.size===1){this.fpStick={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,t0:performance.now()};this.walkthroughTarget=null;}
+        if(this.walkthroughTouches.size===1){this.fpStick={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,t0:performance.now(),baseYaw:this.walkthroughYaw};this.walkthroughTarget=null;}
         else{this.fpStick=null;this.walkthroughPinch=this.walkthroughFingerDistance();}
         canvas.setPointerCapture(e.pointerId);e.preventDefault();return;
       }
@@ -841,38 +848,44 @@ export class BoardingScene implements ManagedScene {
     const x=Number(this.keys.has('KeyD')||this.keys.has('ArrowRight'))-Number(this.keys.has('KeyA')||this.keys.has('ArrowLeft'));
     const z=Number(this.keys.has('KeyW')||this.keys.has('ArrowUp'))-Number(this.keys.has('KeyS')||this.keys.has('ArrowDown'));
     let keyboard=new Vector3(x,0,z).clampLength(0,1);
-    // Round 38: in first person the finger STEERS (Michael: "if you go
-    // left he actually turns left, not strafes"). Stick left/right is a
-    // turning wheel, up is the throttle (push far = run), down backs
-    // up. Keys match: A/D turn, W/S walk, Shift runs. Two-finger drag
-    // is still the free look. No strafe anywhere in FP.
-    let fpDrive=0,fpRun=false,fpFromStick=false,fpTurn=0,fpThrottle=0;
+    // Round 39: in first person the finger sets a HEADING, like the 2D
+    // view (Michael's correction of the round-38 steering wheel, which
+    // spun him in circles). The stick's direction from its anchor is a
+    // compass offset from the yaw at touch-down: push up = straight
+    // ahead, a little left = bear a little left, hard left = swing
+    // hard left. The camera eases around to face the run, then he runs
+    // STRAIGHT while the finger holds still. Deflection = speed (push
+    // far = run). Keys keep the round-38 scheme (A/D turn, W/S walk,
+    // Shift runs) — desktop testing only. No strafe in FP.
+    let fpDrive=0,fpRun=false,fpFromStick=false;
     if(this.firstPerson){
       if(this.fpStick){
         const sx=(this.fpStick.x-this.fpStick.ox)/55,sz=(this.fpStick.oy-this.fpStick.y)/55;
-        if(Math.abs(sx)>.18)fpTurn=Math.max(-1,Math.min(1,sx));
-        if(Math.abs(sz)>.18){fpThrottle=Math.max(-1,Math.min(1,sz));fpDrive=Math.abs(fpThrottle);fpFromStick=true;}
+        const mag=Math.hypot(sx,sz);
+        if(mag>.18){
+          fpDrive=Math.min(1,mag);fpFromStick=true;
+          const targetYaw=this.fpStick.baseYaw+Math.atan2(sx,sz);
+          let dyaw=targetYaw-this.walkthroughYaw;
+          dyaw=Math.atan2(Math.sin(dyaw),Math.cos(dyaw));
+          this.walkthroughYaw+=dyaw*Math.min(1,dt*7);
+          keyboard.set(-Math.sin(this.walkthroughYaw),0,Math.cos(this.walkthroughYaw));
+        }else keyboard.set(0,0,0);
       }else if(keyboard.lengthSq()>0){
-        fpTurn=keyboard.x;fpThrottle=keyboard.z;
-        if(fpThrottle!==0){fpDrive=1;fpRun=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight');}
-      }
-      if(fpTurn!==0){
-        this.walkthroughYaw-=fpTurn*2.3*dt;
-        // The hidden hero turns with the camera, so toggling back to
-        // third person never snaps him around.
-        if(fpThrottle===0){
-          const target=-this.walkthroughYaw;
-          this.hero.rotation.y+=Math.atan2(Math.sin(target-this.hero.rotation.y),Math.cos(target-this.hero.rotation.y))*Math.min(1,dt*10);
+        if(keyboard.x!==0){
+          this.walkthroughYaw-=keyboard.x*2.3*dt;
+          if(keyboard.z===0){
+            const target=-this.walkthroughYaw;
+            this.hero.rotation.y+=Math.atan2(Math.sin(target-this.hero.rotation.y),Math.cos(target-this.hero.rotation.y))*Math.min(1,dt*10);
+          }
         }
-      }
-      keyboard.set(0,0,fpThrottle);
-      if(fpThrottle!==0){
-        const f=new Vector3(-Math.sin(this.walkthroughYaw),0,Math.cos(this.walkthroughYaw));
-        keyboard.copy(f.multiplyScalar(fpThrottle));
+        if(keyboard.z!==0){
+          fpDrive=1;fpRun=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight');
+          const f=new Vector3(-Math.sin(this.walkthroughYaw),0,Math.cos(this.walkthroughYaw));
+          keyboard.copy(f.multiplyScalar(keyboard.z));
+        }else keyboard.set(0,0,0);
       }
     }
-    let speed=this.firstPerson&&fpDrive>0?(fpFromStick?3.4+4.2*fpDrive:(fpRun?7.6:4.2)):4.2;
-    if(this.firstPerson&&fpThrottle<0)speed*=.55;
+    const speed=this.firstPerson&&fpDrive>0?(fpFromStick?3.4+4.2*fpDrive:(fpRun?7.6:4.2)):4.2;
     const toward=this.walkthroughTarget?this.walkthroughTarget.clone().sub(this.hero.position).setY(0):keyboard;
     const walking=toward.lengthSq()>.04;
     this.fpDriveDebug=fpDrive.toFixed(2);this.fpDirDebug=`${toward.x.toFixed(2)},${toward.z.toFixed(2)}`;this.fpWalkDebug=walking;
@@ -941,7 +954,7 @@ export class BoardingScene implements ManagedScene {
     this.health.textContent=this.deckIndex===0
       ?reviewDeckRoom(this.room).title+'   ·   FREE ROAM / NO COMBAT'
       :`DECK ${this.deckIndex+1} · ${here?.title??''}   ·   FREE ROAM / NO COMBAT`;
-    this.hint.textContent=this.messageClock>0?this.message:(this.firstPerson?'HOLD FINGER: PUSH UP = RUN  ·  LEFT / RIGHT = TURN  ·  TWO FINGERS: LOOK  ·  DOUBLE-TAP: USE':'HOLD + DRAG TO RUN  ·  TWO FINGERS TO ZOOM / ROTATE  ·  MAP TO INSPECT');
+    this.hint.textContent=this.messageClock>0?this.message:(this.firstPerson?'TOUCH + PUSH: RUN THAT WAY  ·  TWO FINGERS: LOOK  ·  PINCH: ZOOM  ·  DOUBLE-TAP: USE':'HOLD + DRAG TO RUN  ·  TWO FINGERS TO ZOOM / ROTATE  ·  MAP TO INSPECT');
     if(this.host.quest.save.testSlot){const u=this.ui.dataset;u.x=this.hero.position.x.toFixed(2);u.z=this.hero.position.z.toFixed(2);u.fp=String(this.firstPerson);u.pitch=this.fpPitch.toFixed(2);u.zoom=this.fpZoom.toFixed(2);u.stick=String(!!this.fpStick);u.yaw=this.walkthroughYaw.toFixed(2);u.drive=`${this.fpDriveDebug}`;u.dir=`${this.fpDirDebug}`;u.walk=String(this.fpWalkDebug);}
     for(const [id,group] of this.roomGroups){
       const room=this.vesselRoomById.get(id);
