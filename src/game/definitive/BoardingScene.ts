@@ -71,6 +71,7 @@ export class BoardingScene implements ManagedScene {
   private fpZoom = 1;
   private fpStick: {id:number;ox:number;oy:number;x:number;y:number;t0:number;baseYaw:number} | null = null;
   private fpLastTap = {t:0,x:0,y:0};
+  private fpDownAt = {t:0,x:0,y:0};
   private fpDriveDebug='-'; private fpDirDebug='-'; private fpWalkDebug=false;
   private readonly dialog = new Dialogue();
   private readonly lifetime = new AbortController();
@@ -674,6 +675,13 @@ export class BoardingScene implements ManagedScene {
       this.ground.constant=-this.deckIndex*DECK_LEVEL;
       const hit=this.ray.ray.intersectPlane(this.ground,new Vector3());
       if(hit)this.walkthroughTarget=hit.clone().setY(0);
+      else{
+        // Round 41: from inside his head a finger near the middle of
+        // the screen casts a ray over the horizon — no floor hit. Run
+        // that way instead: the ray flattened onto the deck, 20 m out.
+        const d=this.ray.ray.direction,flat=new Vector3(d.x,0,d.z);
+        if(flat.lengthSq()>.05)this.walkthroughTarget=this.hero.position.clone().addScaledVector(flat.normalize(),20).setY(0);
+      }
     };
     canvas.addEventListener('contextmenu',e=>e.preventDefault(),{signal});
     canvas.addEventListener('pointerdown',e=>{
@@ -681,9 +689,12 @@ export class BoardingScene implements ManagedScene {
       if(e.button===2){this.walkthroughCameraPointer=e.pointerId;canvas.setPointerCapture(e.pointerId);e.preventDefault();return;}
       if(e.button!==0&&e.pointerType==='mouse')return;
       if(this.firstPerson){
+        // Round 41: identical to third person — the finger picks the
+        // floor through the camera and he runs there. The only FP
+        // extra is the tap clock for double-tap interact.
         this.walkthroughTouches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
-        if(this.walkthroughTouches.size===1){this.fpStick={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,t0:performance.now(),baseYaw:this.walkthroughYaw};this.walkthroughTarget=null;}
-        else{this.fpStick=null;this.walkthroughPinch=this.walkthroughFingerDistance();}
+        if(this.walkthroughTouches.size===1){this.walkthroughPointer=e.pointerId;this.fpDownAt={t:performance.now(),x:e.clientX,y:e.clientY};pick(e);}
+        else{this.walkthroughTarget=null;this.walkthroughPointer=null;this.walkthroughPinch=this.walkthroughFingerDistance();}
         canvas.setPointerCapture(e.pointerId);e.preventDefault();return;
       }
       this.walkthroughTouches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
@@ -697,7 +708,6 @@ export class BoardingScene implements ManagedScene {
       const previous=this.walkthroughTouches.get(e.pointerId);
       if(!previous)return;
       this.walkthroughTouches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
-      if(this.fpStick&&this.fpStick.id===e.pointerId&&this.walkthroughTouches.size===1){this.fpStick.x=e.clientX;this.fpStick.y=e.clientY;e.preventDefault();return;}
       const fingers=[...this.walkthroughTouches.values()];
       if(fingers.length===2){
         const distance=this.walkthroughFingerDistance();
@@ -713,15 +723,14 @@ export class BoardingScene implements ManagedScene {
     },{signal});
     const stop=(e:PointerEvent)=>{
       if(this.walkthroughCameraPointer===e.pointerId)this.walkthroughCameraPointer=null;
-      if(this.fpStick&&this.fpStick.id===e.pointerId){
+      if(this.firstPerson&&this.walkthroughPointer===e.pointerId){
         // A quick, near-still tap is half of a double-tap: the second
         // one interacts — no attack in the walk, just use the thing.
-        const now=performance.now(),moved=Math.hypot(e.clientX-this.fpStick.ox,e.clientY-this.fpStick.oy);
-        if(now-this.fpStick.t0<300&&moved<12){
+        const now=performance.now(),moved=Math.hypot(e.clientX-this.fpDownAt.x,e.clientY-this.fpDownAt.y);
+        if(now-this.fpDownAt.t<300&&moved<12){
           if(now-this.fpLastTap.t<380&&Math.hypot(e.clientX-this.fpLastTap.x,e.clientY-this.fpLastTap.y)<48){this.fpLastTap.t=0;if(!this.walkthrough)this.interact();}
           else this.fpLastTap={t:now,x:e.clientX,y:e.clientY};
         }
-        this.fpStick=null;
       }
       this.walkthroughTouches.delete(e.pointerId);
       if(this.walkthroughPointer===e.pointerId)this.walkthroughPointer=null;
@@ -848,47 +857,33 @@ export class BoardingScene implements ManagedScene {
     const x=Number(this.keys.has('KeyD')||this.keys.has('ArrowRight'))-Number(this.keys.has('KeyA')||this.keys.has('ArrowLeft'));
     const z=Number(this.keys.has('KeyW')||this.keys.has('ArrowUp'))-Number(this.keys.has('KeyS')||this.keys.has('ArrowDown'));
     let keyboard=new Vector3(x,0,z).clampLength(0,1);
-    // Round 39: in first person the finger sets a HEADING, like the 2D
-    // view (Michael's correction of the round-38 steering wheel, which
-    // spun him in circles). The stick's direction from its anchor is a
-    // compass offset from the yaw at touch-down: push up = straight
-    // ahead, a little left = bear a little left, hard left = swing
-    // hard left. The camera eases around to face the run, then he runs
-    // STRAIGHT while the finger holds still. Deflection = speed (push
-    // far = run). Keys keep the round-38 scheme (A/D turn, W/S walk,
-    // Shift runs) — desktop testing only. No strafe in FP.
-    let fpDrive=0,fpRun=false,fpFromStick=false;
-    if(this.firstPerson){
-      if(this.fpStick){
-        const sx=(this.fpStick.x-this.fpStick.ox)/55,sz=(this.fpStick.oy-this.fpStick.y)/55;
-        const mag=Math.hypot(sx,sz);
-        if(mag>.18){
-          fpDrive=Math.min(1,mag);fpFromStick=true;
-          const targetYaw=this.fpStick.baseYaw+Math.atan2(sx,sz);
-          let dyaw=targetYaw-this.walkthroughYaw;
-          dyaw=Math.atan2(Math.sin(dyaw),Math.cos(dyaw));
-          this.walkthroughYaw+=dyaw*Math.min(1,dt*7);
-          keyboard.set(-Math.sin(this.walkthroughYaw),0,Math.cos(this.walkthroughYaw));
-        }else keyboard.set(0,0,0);
-      }else if(keyboard.lengthSq()>0){
-        if(keyboard.x!==0){
-          this.walkthroughYaw-=keyboard.x*2.3*dt;
-          if(keyboard.z===0){
-            const target=-this.walkthroughYaw;
-            this.hero.rotation.y+=Math.atan2(Math.sin(target-this.hero.rotation.y),Math.cos(target-this.hero.rotation.y))*Math.min(1,dt*10);
-          }
+    // Round 41 (Michael, 2026-12-13): FP uses the LITERAL 2D controls —
+    // "basically the same controls as the 2D except you're inside."
+    // The finger picks the floor through the eye camera (bindWalk-
+    // throughInput) and he runs to it on the shared target code below,
+    // exactly like third person; the camera eases to face the run
+    // (see the FP camera block). The rounds 38–40 stick schemes are
+    // gone. Keys below are a desktop-only extra (A/D turn, W/S walk,
+    // Shift runs) and yield whenever a finger target exists.
+    let fpRun=false;
+    if(this.firstPerson&&!this.walkthroughTarget&&keyboard.lengthSq()>0){
+      if(keyboard.x!==0){
+        this.walkthroughYaw-=keyboard.x*2.3*dt;
+        if(keyboard.z===0){
+          const target=-this.walkthroughYaw;
+          this.hero.rotation.y+=Math.atan2(Math.sin(target-this.hero.rotation.y),Math.cos(target-this.hero.rotation.y))*Math.min(1,dt*10);
         }
-        if(keyboard.z!==0){
-          fpDrive=1;fpRun=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight');
-          const f=new Vector3(-Math.sin(this.walkthroughYaw),0,Math.cos(this.walkthroughYaw));
-          keyboard.copy(f.multiplyScalar(keyboard.z));
-        }else keyboard.set(0,0,0);
       }
+      if(keyboard.z!==0){
+        fpRun=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight');
+        const f=new Vector3(-Math.sin(this.walkthroughYaw),0,Math.cos(this.walkthroughYaw));
+        keyboard.copy(f.multiplyScalar(keyboard.z));
+      }else keyboard.set(0,0,0);
     }
-    const speed=this.firstPerson&&fpDrive>0?(fpFromStick?3.4+4.2*fpDrive:(fpRun?7.6:4.2)):4.2;
+    const speed=this.firstPerson?(this.walkthroughTarget?5.5:(fpRun?7.6:4.2)):4.2;
     const toward=this.walkthroughTarget?this.walkthroughTarget.clone().sub(this.hero.position).setY(0):keyboard;
     const walking=toward.lengthSq()>.04;
-    this.fpDriveDebug=fpDrive.toFixed(2);this.fpDirDebug=`${toward.x.toFixed(2)},${toward.z.toFixed(2)}`;this.fpWalkDebug=walking;
+    this.fpDriveDebug=this.walkthroughTarget?'1.00':'0.00';this.fpDirDebug=`${toward.x.toFixed(2)},${toward.z.toFixed(2)}`;this.fpWalkDebug=walking;
     const direction=walking?toward.normalize():new Vector3();
     if(walking){
       const distance=Math.min(dt*speed,this.walkthroughTarget?this.hero.position.distanceTo(this.walkthroughTarget):Infinity);
@@ -915,6 +910,13 @@ export class BoardingScene implements ManagedScene {
     else if(this.deckIndex===0)this.updatePeacefulCrew(dt);
     else{this.crew.visible=false;this.crewMarker.visible=false;this.crewMixer.update(dt);}
     if(this.firstPerson){
+      // Round 41: running to a finger target, the view comes around to
+      // face the run — you're inside him, you look where he goes.
+      if(walking&&this.walkthroughTarget){
+        const ty=Math.atan2(-direction.x,direction.z);
+        let dy=ty-this.walkthroughYaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));
+        this.walkthroughYaw+=Math.max(-2.2*dt,Math.min(2.2*dt,dy*Math.min(1,dt*5)));
+      }
       const eye=this.hero.position.clone().add(new Vector3(0,1.68,0));
       const cp=Math.cos(this.fpPitch);
       this.camera.position.copy(eye);
@@ -954,7 +956,7 @@ export class BoardingScene implements ManagedScene {
     this.health.textContent=this.deckIndex===0
       ?reviewDeckRoom(this.room).title+'   ·   FREE ROAM / NO COMBAT'
       :`DECK ${this.deckIndex+1} · ${here?.title??''}   ·   FREE ROAM / NO COMBAT`;
-    this.hint.textContent=this.messageClock>0?this.message:(this.firstPerson?'TOUCH + PUSH: RUN THAT WAY  ·  TWO FINGERS: LOOK  ·  PINCH: ZOOM  ·  DOUBLE-TAP: USE':'HOLD + DRAG TO RUN  ·  TWO FINGERS TO ZOOM / ROTATE  ·  MAP TO INSPECT');
+    this.hint.textContent=this.messageClock>0?this.message:(this.firstPerson?'TOUCH THE FLOOR: RUN THERE  ·  TWO FINGERS: LOOK  ·  PINCH: ZOOM  ·  DOUBLE-TAP: USE':'HOLD + DRAG TO RUN  ·  TWO FINGERS TO ZOOM / ROTATE  ·  MAP TO INSPECT');
     if(this.host.quest.save.testSlot){const u=this.ui.dataset;u.x=this.hero.position.x.toFixed(2);u.z=this.hero.position.z.toFixed(2);u.fp=String(this.firstPerson);u.pitch=this.fpPitch.toFixed(2);u.zoom=this.fpZoom.toFixed(2);u.stick=String(!!this.fpStick);u.yaw=this.walkthroughYaw.toFixed(2);u.drive=`${this.fpDriveDebug}`;u.dir=`${this.fpDirDebug}`;u.walk=String(this.fpWalkDebug);}
     for(const [id,group] of this.roomGroups){
       const room=this.vesselRoomById.get(id);
