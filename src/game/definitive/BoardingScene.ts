@@ -56,7 +56,10 @@ export class BoardingScene implements ManagedScene {
   /** Round 37 FP controls (Michael, 2026-12-11): finger down = move,
    * push further = run; drag two fingers (or right-drag) to look,
    * up/down included; pinch/scroll zooms the view in; double-tap
-   * interacts. Third person keeps the lead-him-by-the-finger scheme. */
+   * interacts. Third person keeps the lead-him-by-the-finger scheme.
+   * Round 38 (Michael, on the ship, 2026-12-12): the FP finger STEERS —
+   * left/right on the stick turns him, it does NOT strafe. Up = forward
+   * (push far = run), down = back up. Keys match: A/D turn, W/S walk. */
   private fpPitch = 0;
   private fpZoom = 1;
   private fpStick: {id:number;ox:number;oy:number;x:number;y:number;t0:number} | null = null;
@@ -838,24 +841,38 @@ export class BoardingScene implements ManagedScene {
     const x=Number(this.keys.has('KeyD')||this.keys.has('ArrowRight'))-Number(this.keys.has('KeyA')||this.keys.has('ArrowLeft'));
     const z=Number(this.keys.has('KeyW')||this.keys.has('ArrowUp'))-Number(this.keys.has('KeyS')||this.keys.has('ArrowDown'));
     let keyboard=new Vector3(x,0,z).clampLength(0,1);
-    // Round 37: in first person the finger is a stick — hold to move,
-    // push further to run; left/right on the finger strafes. Keys keep
-    // working (Shift runs). Either way he walks where he looks.
-    let fpDrive=0,fpRun=false,fpFromStick=false;
+    // Round 38: in first person the finger STEERS (Michael: "if you go
+    // left he actually turns left, not strafes"). Stick left/right is a
+    // turning wheel, up is the throttle (push far = run), down backs
+    // up. Keys match: A/D turn, W/S walk, Shift runs. Two-finger drag
+    // is still the free look. No strafe anywhere in FP.
+    let fpDrive=0,fpRun=false,fpFromStick=false,fpTurn=0,fpThrottle=0;
     if(this.firstPerson){
       if(this.fpStick){
         const sx=(this.fpStick.x-this.fpStick.ox)/55,sz=(this.fpStick.oy-this.fpStick.y)/55;
-        const mag=Math.hypot(sx,sz);
-        if(mag>.18){const c=Math.min(1,mag),n=Math.max(1,mag);keyboard.set(sx/n*c,0,sz/n*c);fpDrive=c;fpFromStick=true;}
-        else keyboard.set(0,0,0);
-      }else if(keyboard.lengthSq()>0){fpDrive=1;fpRun=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight');}
-      if(fpDrive>0&&keyboard.lengthSq()>0){
+        if(Math.abs(sx)>.18)fpTurn=Math.max(-1,Math.min(1,sx));
+        if(Math.abs(sz)>.18){fpThrottle=Math.max(-1,Math.min(1,sz));fpDrive=Math.abs(fpThrottle);fpFromStick=true;}
+      }else if(keyboard.lengthSq()>0){
+        fpTurn=keyboard.x;fpThrottle=keyboard.z;
+        if(fpThrottle!==0){fpDrive=1;fpRun=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight');}
+      }
+      if(fpTurn!==0){
+        this.walkthroughYaw-=fpTurn*2.3*dt;
+        // The hidden hero turns with the camera, so toggling back to
+        // third person never snaps him around.
+        if(fpThrottle===0){
+          const target=-this.walkthroughYaw;
+          this.hero.rotation.y+=Math.atan2(Math.sin(target-this.hero.rotation.y),Math.cos(target-this.hero.rotation.y))*Math.min(1,dt*10);
+        }
+      }
+      keyboard.set(0,0,fpThrottle);
+      if(fpThrottle!==0){
         const f=new Vector3(-Math.sin(this.walkthroughYaw),0,Math.cos(this.walkthroughYaw));
-        const r=new Vector3(-f.z,0,f.x);
-        keyboard=f.multiplyScalar(keyboard.z).addScaledVector(r,keyboard.x).clampLength(0,1);
+        keyboard.copy(f.multiplyScalar(fpThrottle));
       }
     }
-    const speed=this.firstPerson&&fpDrive>0?(fpFromStick?3.4+4.2*fpDrive:(fpRun?7.6:4.2)):4.2;
+    let speed=this.firstPerson&&fpDrive>0?(fpFromStick?3.4+4.2*fpDrive:(fpRun?7.6:4.2)):4.2;
+    if(this.firstPerson&&fpThrottle<0)speed*=.55;
     const toward=this.walkthroughTarget?this.walkthroughTarget.clone().sub(this.hero.position).setY(0):keyboard;
     const walking=toward.lengthSq()>.04;
     this.fpDriveDebug=fpDrive.toFixed(2);this.fpDirDebug=`${toward.x.toFixed(2)},${toward.z.toFixed(2)}`;this.fpWalkDebug=walking;
@@ -924,8 +941,8 @@ export class BoardingScene implements ManagedScene {
     this.health.textContent=this.deckIndex===0
       ?reviewDeckRoom(this.room).title+'   ·   FREE ROAM / NO COMBAT'
       :`DECK ${this.deckIndex+1} · ${here?.title??''}   ·   FREE ROAM / NO COMBAT`;
-    this.hint.textContent=this.messageClock>0?this.message:(this.firstPerson?'HOLD FINGER + PUSH: RUN  ·  TWO FINGERS: LOOK  ·  PINCH: ZOOM  ·  DOUBLE-TAP: USE':'HOLD + DRAG TO RUN  ·  TWO FINGERS TO ZOOM / ROTATE  ·  MAP TO INSPECT');
-    if(this.host.quest.save.testSlot){const u=this.ui.dataset;u.x=this.hero.position.x.toFixed(2);u.z=this.hero.position.z.toFixed(2);u.fp=String(this.firstPerson);u.pitch=this.fpPitch.toFixed(2);u.zoom=this.fpZoom.toFixed(2);u.stick=String(!!this.fpStick);u.drive=`${this.fpDriveDebug}`;u.dir=`${this.fpDirDebug}`;u.walk=String(this.fpWalkDebug);}
+    this.hint.textContent=this.messageClock>0?this.message:(this.firstPerson?'HOLD FINGER: PUSH UP = RUN  ·  LEFT / RIGHT = TURN  ·  TWO FINGERS: LOOK  ·  DOUBLE-TAP: USE':'HOLD + DRAG TO RUN  ·  TWO FINGERS TO ZOOM / ROTATE  ·  MAP TO INSPECT');
+    if(this.host.quest.save.testSlot){const u=this.ui.dataset;u.x=this.hero.position.x.toFixed(2);u.z=this.hero.position.z.toFixed(2);u.fp=String(this.firstPerson);u.pitch=this.fpPitch.toFixed(2);u.zoom=this.fpZoom.toFixed(2);u.stick=String(!!this.fpStick);u.yaw=this.walkthroughYaw.toFixed(2);u.drive=`${this.fpDriveDebug}`;u.dir=`${this.fpDirDebug}`;u.walk=String(this.fpWalkDebug);}
     for(const [id,group] of this.roomGroups){
       const room=this.vesselRoomById.get(id);
       group.visible=(this.roomDeck.get(id)??0)===this.deckIndex&&!!room&&(id==='hangar'||Math.hypot(room.x-this.hero.position.x,room.z-this.hero.position.z)<35);
