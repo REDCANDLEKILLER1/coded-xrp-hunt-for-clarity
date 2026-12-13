@@ -1,6 +1,12 @@
 import { debugLog } from '../core/DebugLog';
 
 const VOICE_MANIFEST_URL = '/assets/audio/voice-manifest.json';
+/** Clip URL version (2026-12-12): the clip file names are stable keys,
+ * so a re-rendered cast would be served stale from phone caches. Bump
+ * this whenever the clips are re-rendered and every phone fetches the
+ * new voices fresh. v1 ElevenLabs · v2 the American recast · v3 the
+ * recast at Michael's faster pace. */
+const VOICE_CLIP_VERSION = 3;
 
 /** Voice bus gain (round 15 addendum 2, Michael: the voices are
  *  right, they just need to be a little louder). The clips are
@@ -135,7 +141,7 @@ export class VoiceDirector {
     }
     if (cut) this.queued = null;
     this.stop();
-    const element = new Audio(`/assets/audio/${src}`);
+    const element = new Audio(`/assets/audio/${src}?v=${VOICE_CLIP_VERSION}`);
     element.preload = 'auto';
     element.volume = 1;
     const bus = this.bus();
