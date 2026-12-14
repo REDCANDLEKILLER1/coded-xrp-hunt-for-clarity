@@ -341,28 +341,36 @@ export class BoardingScene implements ManagedScene {
     this.part(parent,[x,.36,z],[w,.72,d]);this.part(parent,[x,.74,z],[w*.9,.05,d*.86],this.blue);
     this.obstacles.push({x,z,w,d,cover:true});
   }
-  /** One repeating, seamless texture for all eight floors: no decals, text or glowing lane art. */
+  /** One repeating, seamless texture for all eight floors.
+   * Round 45 (Michael, 2026-12-13): the old plate grid read as a
+   * checkerboard — "make it solid." This is near-solid dark steel:
+   * low-frequency mottling (integer sine cycles, so the tile wraps
+   * seamlessly), fine grain, brushed streaks and soft scuffs. No
+   * plates, no bolts, no squares. The ceiling clones this material,
+   * so both surfaces go solid together. */
   private getWalkthroughFloorMaterial():MeshStandardMaterial{
     if(this.walkthroughFloorMaterial)return this.walkthroughFloorMaterial;
-    const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
+    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
     const ctx=canvas.getContext('2d');
     if(ctx){
-      ctx.fillStyle='#141d25';ctx.fillRect(0,0,256,256);
-      for(let row=0;row<2;row++)for(let column=0;column<2;column++){
-        const x=column*128,y=row*128;
-        ctx.fillStyle=(row+column)%2?'#27343e':'#2b3944';
-        ctx.fillRect(x+3,y+3,122,122);
-        ctx.fillStyle='#35454f';ctx.fillRect(x+8,y+8,112,2);
-        ctx.fillStyle='#1b252d';ctx.fillRect(x+8,y+118,112,2);
-        ctx.fillStyle='#202c35';ctx.fillRect(x+8,y+11,2,106);
-        ctx.fillStyle='#394a53';ctx.fillRect(x+118,y+11,2,106);
-        ctx.fillStyle='#53616a';
-        for(const dx of [13,113])for(const dy of [14,112]){
-          ctx.beginPath();ctx.arc(x+dx,y+dy,2.1,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#21272e';ctx.fillRect(0,0,512,512);
+      const img=ctx.getImageData(0,0,512,512),data=img.data;
+      for(let y=0;y<512;y++)for(let x=0;x<512;x++){
+        const i=(y*512+x)*4;
+        const m=Math.sin(x/512*Math.PI*4+y/512*Math.PI*2)*.5+Math.sin(x/512*Math.PI*6-y/512*Math.PI*4)*.3+Math.sin((x+y)/512*Math.PI*10)*.2;
+        const v=m*7+(Math.random()-.5)*9;
+        data[i]+=v;data[i+1]+=v;data[i+2]+=v;
+      }
+      ctx.putImageData(img,0,0);
+      ctx.strokeStyle='rgba(190,205,215,.05)';ctx.lineWidth=1;
+      for(let i=0;i<70;i++){const y=Math.random()*512;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(512,y+(Math.random()-.5)*3);ctx.stroke();}
+      for(let i=0;i<14;i++){
+        const sx=Math.random()*512,sy=Math.random()*512,r=40+Math.random()*90;
+        for(const ox of [-512,0,512])for(const oy of [-512,0,512]){
+          const g=ctx.createRadialGradient(sx+ox,sy+oy,0,sx+ox,sy+oy,r);
+          g.addColorStop(0,'rgba(0,0,0,.10)');g.addColorStop(1,'rgba(0,0,0,0)');
+          ctx.fillStyle=g;ctx.fillRect(sx+ox-r,sy+oy-r,r*2,r*2);
         }
-        // Subtle brushed steel grain, no painted symbols or logos.
-        ctx.strokeStyle='rgba(174,195,206,.055)';ctx.lineWidth=1;
-        for(let v=22;v<111;v+=13){ctx.beginPath();ctx.moveTo(x+16,y+v);ctx.lineTo(x+112,y+v);ctx.stroke();}
       }
     }
     const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;
@@ -399,7 +407,7 @@ export class BoardingScene implements ManagedScene {
     const floorGeometry=new PlaneGeometry(w,d);
     floorGeometry.rotateX(-Math.PI/2);
     const uv=floorGeometry.getAttribute('uv');
-    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/3,uv.getY(i)*d/3);
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/8,uv.getY(i)*d/8);
     const tileFloor=new Mesh(floorGeometry,this.getWalkthroughFloorMaterial());
     tileFloor.name='Walkthrough_Ceramic_Tile_Floor';
     tileFloor.position.set(x,.012,z);tileFloor.receiveShadow=true;
@@ -441,7 +449,7 @@ export class BoardingScene implements ManagedScene {
     const ceilingGeometry=new PlaneGeometry(w,d);
     ceilingGeometry.rotateX(Math.PI/2); // normal down: seen from inside, invisible from the top view
     const ceilingUv=ceilingGeometry.getAttribute('uv');
-    for(let i=0;i<ceilingUv.count;i++)ceilingUv.setXY(i,ceilingUv.getX(i)*w/3,ceilingUv.getY(i)*d/3);
+    for(let i=0;i<ceilingUv.count;i++)ceilingUv.setXY(i,ceilingUv.getX(i)*w/8,ceilingUv.getY(i)*d/8);
     const ceiling=new Mesh(ceilingGeometry,this.getWalkthroughCeilingMaterial());
     ceiling.name='Walkthrough_Ceiling';
     ceiling.position.set(x,height,z);ceiling.receiveShadow=true;
