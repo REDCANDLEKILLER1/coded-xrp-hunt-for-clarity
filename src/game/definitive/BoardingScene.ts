@@ -1030,7 +1030,28 @@ export class BoardingScene implements ManagedScene {
       ctx.fillStyle=current?'#00b828':visited?'#20594d':'#263849';
       ctx.fillRect(mx(room.x-room.width/2),my(room.z+room.depth/2),room.width*scale-1,room.depth*scale-1);
     }
-    ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(mx(this.hero.position.x),my(this.hero.position.z),3,0,Math.PI*2);ctx.fill();
+    const dotX=mx(this.hero.position.x),dotY=my(this.hero.position.z);
+    ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(dotX,dotY,3,0,Math.PI*2);ctx.fill();
+    // Round 44 (Michael, 2026-12-13): a facing arrow on the corner
+    // map — which way he's running / facing. First person reads the
+    // camera yaw; third person reads the hero's own facing. Map
+    // space: right = +x, up = +z (the my() flip above).
+    const fx=this.firstPerson?-Math.sin(this.walkthroughYaw):Math.sin(this.hero.rotation.y);
+    const fz=this.firstPerson?Math.cos(this.walkthroughYaw):Math.cos(this.hero.rotation.y);
+    this.drawFacingArrow(ctx,dotX,dotY,fx,-fz);
+  }
+  /** A small green wedge around the map dot, pointing along the
+   * given CANVAS-space direction (axis scales already applied). */
+  private drawFacingArrow(ctx:CanvasRenderingContext2D,cx:number,cy:number,dx:number,dy:number):void{
+    const len=Math.hypot(dx,dy);if(len<.01)return;
+    const ux=dx/len,uy=dy/len,px=-uy,py=ux;
+    ctx.fillStyle='#00ff41';ctx.strokeStyle='#02140a';ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(cx+ux*10,cy+uy*10);
+    ctx.lineTo(cx-ux*5+px*4.6,cy-uy*5+py*4.6);
+    ctx.lineTo(cx-ux*5-px*4.6,cy-uy*5-py*4.6);
+    ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(cx,cy,2.2,0,Math.PI*2);ctx.fill();
   }
   private mouseAim(event:PointerEvent):void {
     const bounds=this.host.renderer.domElement.getBoundingClientRect();
@@ -1398,6 +1419,8 @@ export class BoardingScene implements ManagedScene {
     const ctx=this.map.getContext('2d');if(!ctx)return;ctx.clearRect(0,0,130,170);ctx.fillStyle='#07101bd9';ctx.fillRect(0,0,130,170);
     for(const room of DECK){ctx.fillStyle=room.id===this.room?'#00a822':q.lockReason(room.id)?'#70241f':'#243a4c';ctx.fillRect(65+(room.x-room.width/2)*2.2,159-(room.z+room.depth/2+37)*1.8,room.width*2.2-1,room.depth*1.8-1);}
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(65+this.hero.position.x*2.2,159-(this.hero.position.z+37)*1.8,2.4,0,Math.PI*2);ctx.fill();
+    // Round 44: same facing arrow on the combat map (axis scales differ here: 2.2 x, 1.8 z).
+    this.drawFacingArrow(ctx,65+this.hero.position.x*2.2,159-(this.hero.position.z+37)*1.8,Math.sin(this.hero.rotation.y)*2.2,-Math.cos(this.hero.rotation.y)*1.8);
   }
   private coreExposed():boolean{return coreExposure(this.enemies.some(e=>e.room==='core'&&e.kind==='relay'&&e.hp>0),this.clock);}
   private onScreen(position:Vector3):boolean{const p=position.clone().project(this.camera);return Math.abs(p.x)<.92&&Math.abs(p.y)<.8&&p.z>-1&&p.z<1;}
