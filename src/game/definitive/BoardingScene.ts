@@ -371,6 +371,23 @@ export class BoardingScene implements ManagedScene {
     this.walkthroughFloorMaterial=new MeshStandardMaterial({map:texture,color:0xaab8c4,roughness:.77,metalness:.35});
     return this.walkthroughFloorMaterial;
   }
+  /** Ceiling panels (round 42): the floor's steel plate texture,
+   * darker — a ship's overhead, not a second floor. */
+  private walkthroughCeilingMaterial:MeshStandardMaterial|null=null;
+  private getWalkthroughCeilingMaterial():MeshStandardMaterial{
+    if(this.walkthroughCeilingMaterial)return this.walkthroughCeilingMaterial;
+    const material=this.getWalkthroughFloorMaterial().clone();
+    material.color=new Color(0x59636b);
+    // The room lights sit below the ceiling line, so a plain standard
+    // material reads as a black void from inside (proven on the round
+    // 42 test shots). A faint self-glow through the same panel texture
+    // makes the overhead read as ceiling panels, not darkness.
+    material.emissive=new Color(0xbfccd4);
+    material.emissiveMap=material.map;
+    material.emissiveIntensity=1.35;
+    this.walkthroughCeilingMaterial=material;
+    return material;
+  }
   /** Empty preview shell: preserve the room footprint and all seven door apertures,
    * but omit both runtime furnishings and Blender-baked decorative modules. */
   private buildEmptyWalkthroughRoom(room:VesselRoom,doors:readonly VesselDoor[]=DECK_DOORS,y=0,art=true):void {
@@ -387,7 +404,14 @@ export class BoardingScene implements ManagedScene {
     tileFloor.name='Walkthrough_Ceramic_Tile_Floor';
     tileFloor.position.set(x,.012,z);tileFloor.receiveShadow=true;
     group.add(tileFloor);
-    const height=room.id==='hangar'?2.8:1.25,thickness=.24;
+    // Round 42 (Michael, 2026-12-13): "the walls are just a little bit
+    // short and we need ceilings." The old walls stood 1.25 m — below
+    // eye level in first person (1.68 m), so he saw clean over them.
+    // Walls now run the full deck height (5.4 of the 6 m deck pitch),
+    // door cuts get lintels at 2.6 m instead of full-height slots, and
+    // every room gets a ceiling. The ceiling plane faces DOWN only
+    // (FrontSide), so the top-down view never sees it.
+    const height=5.4,thickness=.24,doorHead=2.6;
     const wall=(axis:'x'|'z',fixed:number,lo:number,hi:number):void=>{
       const cut=doors.filter(door=>door.axis===axis&&
         Math.abs((axis==='x'?door.x:door.z)-fixed)<.22&&
@@ -403,11 +427,25 @@ export class BoardingScene implements ManagedScene {
         if(axis==='x')this.part(group,[fixed,height/2,mid],[thickness,height,length],this.metal);
         else this.part(group,[mid,height/2,fixed],[length,height,thickness],this.metal);
       };
-      for(const [a,b] of cut){segment(cursor,a);cursor=Math.max(cursor,b);}
+      for(const [a,b] of cut){
+        segment(cursor,a);cursor=Math.max(cursor,b);
+        // Lintel: the wall continues over the doorway.
+        const mid=(a+b)/2,length=b-a;
+        if(axis==='x')this.part(group,[fixed,(doorHead+height)/2,mid],[thickness,height-doorHead,length],this.metal);
+        else this.part(group,[mid,(doorHead+height)/2,fixed],[length,height-doorHead,thickness],this.metal);
+      }
       segment(cursor,hi);
     };
     wall('x',x-w/2,z-d/2,z+d/2);wall('x',x+w/2,z-d/2,z+d/2);
     wall('z',z-d/2,x-w/2,x+w/2);wall('z',z+d/2,x-w/2,x+w/2);
+    const ceilingGeometry=new PlaneGeometry(w,d);
+    ceilingGeometry.rotateX(Math.PI/2); // normal down: seen from inside, invisible from the top view
+    const ceilingUv=ceilingGeometry.getAttribute('uv');
+    for(let i=0;i<ceilingUv.count;i++)ceilingUv.setXY(i,ceilingUv.getX(i)*w/3,ceilingUv.getY(i)*d/3);
+    const ceiling=new Mesh(ceilingGeometry,this.getWalkthroughCeilingMaterial());
+    ceiling.name='Walkthrough_Ceiling';
+    ceiling.position.set(x,height,z);ceiling.receiveShadow=true;
+    group.add(ceiling);
     // Long, low-cost perimeter gantries convey the scale of a capital carrier.
     // No duplicate ships, console furniture, or bright painted floor decals.
     if(room.id==='hangar'){
