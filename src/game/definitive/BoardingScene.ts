@@ -742,7 +742,7 @@ export class BoardingScene implements ManagedScene {
     },{signal});
     canvas.addEventListener('pointermove',e=>{
       if(!this.active||this.deckMap.isOpen)return;
-      if(this.walkthroughCameraPointer===e.pointerId){this.walkthroughYaw-=e.movementX*.008;if(this.firstPerson)this.fpPitch=Math.max(-1,Math.min(1,this.fpPitch-e.movementY*.008));e.preventDefault();return;}
+      if(this.walkthroughCameraPointer===e.pointerId){this.walkthroughYaw+=(this.firstPerson?1:-1)*e.movementX*.008;if(this.firstPerson)this.fpPitch=Math.max(-1,Math.min(1,this.fpPitch-e.movementY*.008));e.preventDefault();return;}
       const previous=this.walkthroughTouches.get(e.pointerId);
       if(!previous)return;
       this.walkthroughTouches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
@@ -754,7 +754,12 @@ export class BoardingScene implements ManagedScene {
           else this.walkthroughZoom=Math.max(.55,Math.min(2.15,this.walkthroughZoom*this.walkthroughPinch/distance));
         }
         this.walkthroughPinch=distance;
-        this.walkthroughYaw-=(e.clientX-previous.x)*.006;
+        // Round 43 (Michael, 2026-12-13): the two-finger look was
+        // inverted in first person — drag right, view went left. In
+        // FP the drag turns the head WITH the fingers (drag right =
+        // look right); third person's orbit keeps its old direction,
+        // which he never flagged.
+        this.walkthroughYaw+=(this.firstPerson?1:-1)*(e.clientX-previous.x)*.006;
         if(this.firstPerson)this.fpPitch=Math.max(-1,Math.min(1,this.fpPitch-(e.clientY-previous.y)*.005));
       }else if(this.walkthroughPointer===e.pointerId)pick(e);
       e.preventDefault();
