@@ -20,6 +20,7 @@ import {spaceModels,startTransit,fogVoyageCheckpoint,beginFogVoyage,bullionVoyag
 import {BullionReachScene} from './BullionReachScene';
 import {beginBullionLanding} from './BullionLanding';
 import {FogMoonScene} from './FogMoonScene';
+import {HangarScene} from './HangarScene';
 import {beginFogLanding} from './FogMoon';
 import {initialSpaceCheckpoint} from './SpaceCheckpoint';
 import {beginRevisit,revisitCheckpoint} from './RevisitTravel';
@@ -288,6 +289,16 @@ export class MeshRuntime {
       this.status.textContent = `Boarding could not load: Your checkpoint is retained. Try again.`;
       const retry=document.createElement('button');retry.textContent='Retry boarding';retry.addEventListener('click',()=>void this.showBoarding(save,walkthrough));this.controls.replaceChildren(retry);
     }
+  }
+
+  async showHangar(save:CampaignSave):Promise<void>{
+    this.root.dataset.review='hangar';this.root.hidden=false;this.hud.hidden=false;this.status.textContent='Entering the ventral hangar…';this.controls.replaceChildren();this.resize();this.startLoop();
+    const loaded=await this.controller.change(async signal=>{
+      const [room,fighter,hero]=await loadModels(['hangar_room','fighter_neon_starblade','xrpman_sentinel_nov08'],signal);let scene:HangarScene|undefined;
+      try{scene=new HangarScene({renderer:this.renderer,environment:this.environment.texture,root:this.root,save,room,fighter,hero});if(signal.aborted)throw new DOMException('Scene load cancelled','AbortError');return scene;}
+      catch(error){if(scene)scene.dispose();else{disposeObject(room.scene);disposeObject(fighter.scene);disposeObject(hero.scene);}throw error;}
+    });
+    if(loaded)this.hud.hidden=true;else if(this.controller.lastError){this.hud.dataset.recovery="true";this.status.textContent=`The hangar could not load: Your checkpoint is retained. Try again.`;const retry=document.createElement('button');retry.textContent='Retry hangar';retry.addEventListener('click',()=>void this.showHangar(save));this.controls.replaceChildren(retry);}
   }
 
   async showDistrictConnector(save:CampaignSave,destination:'civic'|'boarding'):Promise<void>{
