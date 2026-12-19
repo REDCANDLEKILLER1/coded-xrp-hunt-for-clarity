@@ -10,13 +10,44 @@ interface Host{renderer:WebGLRenderer;environment:Texture;root:HTMLElement;save:
 /** Deck bounds in three.js space (Blender +Y -> -Z): the room is 180 x 360 m. */
 const BOUNDS={x:86,z:172};
 const EYE=1.68;
+/**
+ * Shared anchor contract (GPT's HG_* empties from the Blender master,
+ * converted Blender (x, y, z) -> three.js (x, z, -y)). Gameplay and the
+ * landing cinematic read positions from HERE, never from local constants,
+ * so the two can never drift apart.
+ */
+export const HANGAR_ANCHORS={
+  arrivalEntry:{x:0,y:-18,z:144},
+  arrivalClear:{x:0,y:3,z:144},
+  approach:{x:0,y:12,z:110},
+  heroPad:{x:0,y:.5,z:72},
+  parkedFighter:{x:0,y:3.4,z:72},
+  playerSpawn:{x:0,y:0,z:144},
+  playerCamera:{x:0,y:1.7,z:152},
+  exitRoute:{x:16,y:.5,z:72},
+  booth:{x:-72,y:17,z:72},
+} as const;
 /** Spawn beside the parked fighter on the hero pad (pad centre z +72),
  * a few metres clear of her starboard wingtip, facing her and the room. */
 const SPAWN={x:25,z:72,yaw:Math.PI/2};
+/** Deck obstacles (three.js x/z AABBs, hero radius applied at resolve):
+ * the parked ship's plan footprint, the four pad machines, the booth's
+ * legs (the deck under the raised booth stays walkable to the stairs),
+ * and the lift corner towers. Walls are the room bounds above. */
+const OBSTACLES:{minX:number;maxX:number;minZ:number;maxZ:number}[]=[
+  {minX:-18,maxX:18,minZ:45,maxZ:99},
+  ...[-31,31].flatMap(x=>[-104,-40].map(y=>({minX:x-3.4,maxX:x+3.4,minZ:-y-3,maxZ:-y+3}))),
+  ...[-82.5,-61.5].flatMap(x=>[65.8,78.2].map(z=>({minX:x-1.1,maxX:x+1.1,minZ:z-1.1,maxZ:z+1.1}))),
+  ...[-28,28].flatMap(x=>[118,170].map(z=>({minX:x-3.1,maxX:x+3.1,minZ:z-3.1,maxZ:z+3.1}))),
+];
+const HERO_RADIUS=.5;
+function hitsObstacle(x:number,z:number):boolean{
+  return OBSTACLES.some(o=>x>o.minX-HERO_RADIUS&&x<o.maxX+HERO_RADIUS&&z>o.minZ-HERO_RADIUS&&z<o.maxZ+HERO_RADIUS);
+}
 /** The hero model faces local +Z; -PI/2 turns him to face -X, at the ship.
  * (Camera yaw PI/2 faces -X too -- the two conventions differ by sign.) */
 const SPAWN_HEADING=-Math.PI/2;
-const ALLEGIANCE_EMISSIVE={red:new Color(1,.05,.01),green:new Color(.05,1,.12)};
+const ALLEGIANCE_EMISSIVE={red:new Color(1,.05,.01),green:new Color(0,1,0)};
 const PAD_GLOW={red:0xffb0a6,green:0xa8ffc0};
 /**
  * The ventral hangar set as the game's opening scene (Michael, 2026-12-19):
@@ -49,12 +80,13 @@ export class HangarScene implements ManagedScene{
     this.scene.background=new Color(0x04060a);this.scene.fog=new Fog(0x04060a,260,950);
     this.scene.environment=host.environment;this.scene.environmentIntensity=.7;
     // Walkthrough lighting recipe (v0.2 values). No shadow-casting lights and
-    // no castShadow flags on the room: the set is ~1,300 meshes and shadows
-    // are the difference between playable and a slideshow on a phone.
+    // no castShadow flags on the room: the merged v06 export is 28 meshes,
+    // and shadow maps remain the difference between playable and a slideshow
+    // on a phone.
     this.scene.add(new HemisphereLight(0xdfeaff,0x2a332a,1.7),new AmbientLight(0x404850,.8));
     const key=new DirectionalLight(0xffffff,1.6);key.position.set(60,90,120);
     const fill=new DirectionalLight(0xbfd0ff,.55);fill.position.set(-50,40,-80);
-    this.padGlow.position.set(0,3,72);
+    this.padGlow.position.set(HANGAR_ANCHORS.heroPad.x,3,HANGAR_ANCHORS.heroPad.z);
     this.scene.add(key,fill,this.padGlow);
     const room=host.room.scene;this.scene.add(room);
     room.traverse(o=>{if(o instanceof Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof MeshStandardMaterial&&(m.name==='ALLEGIANCE'||m.name==='AllegGlowLow')&&!this.allegianceMats.includes(m))this.allegianceMats.push(m);});
@@ -65,7 +97,7 @@ export class HangarScene implements ManagedScene{
     const raw=new Box3().setFromObject(this.ship).getSize(new Vector3());
     this.ship.scale.setScalar(55/Math.max(raw.x,raw.y,raw.z));this.ship.rotation.y=Math.PI;this.ship.updateMatrixWorld(true);
     const parked=new Box3().setFromObject(this.ship);const centre=parked.getCenter(new Vector3());
-    this.ship.position.x+=-centre.x;this.ship.position.z+=72-centre.z;this.ship.position.y+=3.4-parked.min.y;
+    this.ship.position.x+=HANGAR_ANCHORS.parkedFighter.x-centre.x;this.ship.position.z+=HANGAR_ANCHORS.parkedFighter.z-centre.z;this.ship.position.y+=HANGAR_ANCHORS.parkedFighter.y-parked.min.y;
     this.shipBaseY=this.ship.position.y;this.scene.add(this.ship);
     this.hero.position.set(SPAWN.x,0,SPAWN.z);this.hero.rotation.y=SPAWN_HEADING;this.hero.visible=true;this.scene.add(this.hero);
     this.ui.className='surface-ui hangar-ui';this.buildUI();
@@ -127,14 +159,19 @@ export class HangarScene implements ManagedScene{
   }
   update(dt:number):void{
     if(!this.active)return;
-    this.age+=dt;this.ship.position.y=this.shipBaseY+Math.sin(this.age*.7)*.35;
+    // Paused means frozen: hover, mixer and movement all hold (GPT P2).
     if(this.paused){this.paint();return;}
+    this.age+=dt;this.ship.position.y=this.shipBaseY+Math.sin(this.age*.7)*.35;
     const move=this.input.move,moving=Math.hypot(move.x,move.y)>.1,heading=this.firstPerson?this.yaw:this.camYaw;
     if(moving){
       const sin=Math.sin(heading),cos=Math.cos(heading);
       const mx=-sin*-move.y+cos*move.x,mz=-cos*-move.y-sin*move.x,speed=5.5;
-      this.hero.position.x=Math.max(-BOUNDS.x,Math.min(BOUNDS.x,this.hero.position.x+mx*speed*dt));
-      this.hero.position.z=Math.max(-BOUNDS.z,Math.min(BOUNDS.z,this.hero.position.z+mz*speed*dt));
+      // Axis-separated slide: try x, then z, so the hero glances off
+      // obstacles instead of sticking to them.
+      const nx=Math.max(-BOUNDS.x,Math.min(BOUNDS.x,this.hero.position.x+mx*speed*dt));
+      if(!hitsObstacle(nx,this.hero.position.z))this.hero.position.x=nx;
+      const nz=Math.max(-BOUNDS.z,Math.min(BOUNDS.z,this.hero.position.z+mz*speed*dt));
+      if(!hitsObstacle(this.hero.position.x,nz))this.hero.position.z=nz;
       const target=Math.atan2(mx,mz);let delta=(target-this.hero.rotation.y)%(Math.PI*2);
       if(delta>Math.PI)delta-=Math.PI*2;if(delta<-Math.PI)delta+=Math.PI*2;
       this.hero.rotation.y+=delta*Math.min(1,dt*11);
