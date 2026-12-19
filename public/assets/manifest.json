@@ -1442,6 +1442,16 @@
       "sha256": "f34cc6abfa191f73fe267f7656c2c9ce32483227c86dd14cab78210fad29b781",
       "notes": "Blender-authored eight-sector cutaway architecture from shared metre layout. Security Atrium, Engineering and Command Access use a restyled and batched CC0 Kenney Space Station structural subset; see docs/definitive/BOARDING_ASSET_CREDITS.md. Embedded materials and BoardingScene consumer."
     },
+    "hangar_room": {
+      "src": "/assets/models/hangar_room.glb",
+      "type": "model",
+      "scenes": [
+        "hangar"
+      ],
+      "bytes": 9247632,
+      "sha256": "43f1ec99842d5f6617fb4127d3f0eab9391b3c86f13ef724e460493d0a3e01a2",
+      "notes": "Blender-authored ventral hangar set (dressed v05): 360 x 180 x 68 m room, hero pad, control booth pod, ventral lift, HG_* cinematic anchors, ALLEGIANCE/AllegGlowLow emissive materials wired to the allegiance flip. Walk-weight export (512px textures) of the private hangar master; HangarScene consumer. Known carried defects: pad clamps read tipped-over, deck logo reversed from the entry view."
+    },
     "space_regulator_drone": {
       "src": "/assets/models/space_regulator_drone.glb",
       "type": "model",
