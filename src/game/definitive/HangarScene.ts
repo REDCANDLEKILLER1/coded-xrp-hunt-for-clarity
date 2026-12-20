@@ -1,44 +1,57 @@
-import {AmbientLight,AnimationMixer,Box3,Color,DirectionalLight,Fog,Group,HemisphereLight,Mesh,MeshStandardMaterial,PerspectiveCamera,PointLight,Scene,Vector3,type Texture,type WebGLRenderer} from 'three';
+import {AmbientLight,AnimationMixer,Box3,Color,DirectionalLight,Fog,Group,HemisphereLight,Mesh,MeshStandardMaterial,PerspectiveCamera,Plane,PointLight,Raycaster,Scene,Vector2,Vector3,type Texture,type WebGLRenderer} from 'three';
 import type {GLTF} from 'three/addons/loaders/GLTFLoader.js';
 import type {CampaignSave} from './CampaignSave';
 import type {ManagedScene} from './SceneController';
 import {disposeObject} from './ModelAssets';
-import {SurfaceInput,bindSurfaceButton} from './SurfaceInput';
+import {bindSurfaceButton} from './SurfaceInput';
 import {bindFocusPolicy} from './FocusPolicy';
+import {makeNeutralXRPManIdle} from './CharacterNeutralIdle';
+import {floorHeightAt,HANGAR_SCALE,HANGAR_ROOM_Z} from './HangarFloor';
 import './surface.css';
 interface Host{renderer:WebGLRenderer;environment:Texture;root:HTMLElement;save:CampaignSave;room:GLTF;fighter:GLTF;hero:GLTF}
-/** Deck bounds in three.js space (Blender +Y -> -Z): the room is 180 x 360 m. */
-const BOUNDS={x:86,z:172};
 const EYE=1.68;
 /**
- * Shared anchor contract (GPT's HG_* empties from the Blender master,
- * converted Blender (x, y, z) -> three.js (x, z, -y)). Gameplay and the
- * landing cinematic read positions from HERE, never from local constants,
- * so the two can never drift apart.
+ * The set is Michael's Meshy image-to-3D hangar (2026-12-19): an open-top
+ * diorama 1.81 x 1.90 x 0.66 model units, placed at x20 -- a ~36 x 38 m
+ * deck, ~12.4 m walls, no roof. Model->world: x -> x*20, Blender +Y
+ * (blast-door end) -> -Z, floor heights from the probed heightfield in
+ * HangarFloor.ts. The room origin sits at z = HANGAR_ROOM_Z so the
+ * walkable deck centres on the world origin.
+ */
+/** The hero pad, measured off the probed floor: centre, top, radius. */
+const PAD={x:.8,z:5.8,top:.6,r:5.6};
+/** Walkable deck ellipse (the room's oval shell, hero kept inside). */
+const WALK={cx:0,cz:0,rx:14.6,rz:12.4};
+/**
+ * Shared anchor contract. Gameplay and the landing cinematic read
+ * positions from HERE, never from local constants, so the two can
+ * never drift apart.
  */
 export const HANGAR_ANCHORS={
-  arrivalEntry:{x:0,y:-18,z:144},
-  arrivalClear:{x:0,y:3,z:144},
-  approach:{x:0,y:12,z:110},
-  heroPad:{x:0,y:.5,z:72},
-  parkedFighter:{x:0,y:3.4,z:72},
-  playerSpawn:{x:0,y:0,z:144},
-  playerCamera:{x:0,y:1.7,z:152},
-  exitRoute:{x:16,y:.5,z:72},
-  booth:{x:-72,y:17,z:72},
+  arrivalEntry:{x:0,y:0,z:12.5},
+  arrivalClear:{x:0,y:2.5,z:10},
+  approach:{x:0,y:9,z:0},
+  heroPad:{x:PAD.x,y:PAD.top,z:PAD.z},
+  parkedFighter:{x:PAD.x,y:PAD.top,z:PAD.z},
+  playerSpawn:{x:5.4,y:PAD.top,z:6.3},
+  playerCamera:{x:13.5,y:2.6,z:6.3},
+  exitRoute:{x:0,y:.6,z:-6},
+  booth:{x:-14,y:5,z:-1},
 } as const;
-/** Spawn beside the parked fighter on the hero pad (pad centre z +72),
- * a few metres clear of her starboard wingtip, facing her and the room. */
-const SPAWN={x:25,z:72,yaw:Math.PI/2};
+/** Spawn on the pad beside the landed fighter, a few metres clear of
+ * her starboard side, facing her and the room. */
+const SPAWN={x:5.4,z:6.3,yaw:Math.PI/2};
 /** Deck obstacles (three.js x/z AABBs, hero radius applied at resolve):
- * the parked ship's plan footprint, the four pad machines, the booth's
- * legs (the deck under the raised booth stays walkable to the stairs),
- * and the lift corner towers. Walls are the room bounds above. */
+ * the landed fighter's plan footprint on the pad, the pad's four rim
+ * clamps, and the control-booth mass on the west wall. The oval shell
+ * itself is the WALK ellipse above. */
 const OBSTACLES:{minX:number;maxX:number;minZ:number;maxZ:number}[]=[
-  {minX:-18,maxX:18,minZ:45,maxZ:99},
-  ...[-31,31].flatMap(x=>[-104,-40].map(y=>({minX:x-3.4,maxX:x+3.4,minZ:-y-3,maxZ:-y+3}))),
-  ...[-82.5,-61.5].flatMap(x=>[65.8,78.2].map(z=>({minX:x-1.1,maxX:x+1.1,minZ:z-1.1,maxZ:z+1.1}))),
-  ...[-28,28].flatMap(x=>[118,170].map(z=>({minX:x-3.1,maxX:x+3.1,minZ:z-3.1,maxZ:z+3.1}))),
+  {minX:PAD.x-3.4,maxX:PAD.x+3.4,minZ:PAD.z-5.5,maxZ:PAD.z+5.5},
+  ...[45,135,225,315].map(deg=>{
+    const a=deg*Math.PI/180,cx=PAD.x+Math.cos(a)*5.2,cz=PAD.z+Math.sin(a)*5.2;
+    return {minX:cx-.9,maxX:cx+.9,minZ:cz-.9,maxZ:cz+.9};
+  }),
+  {minX:-19,maxX:-13,minZ:-6.5,maxZ:5},
 ];
 const HERO_RADIUS=.5;
 function hitsObstacle(x:number,z:number):boolean{
@@ -49,61 +62,90 @@ function hitsObstacle(x:number,z:number):boolean{
 const SPAWN_HEADING=-Math.PI/2;
 const ALLEGIANCE_EMISSIVE={red:new Color(1,.05,.01),green:new Color(0,1,0)};
 const PAD_GLOW={red:0xffb0a6,green:0xa8ffc0};
+/** Third-person orbit defaults: BoardingScene's walkthrough camera sits
+ * 8.3 m out and 5.4 m up at zoom 1; the spherical form below reproduces
+ * that framing and adds the independent vertical orbit GPT required
+ * (HGR-CTRL-01) so the camera can rise to near-overhead. */
+const TP_PITCH_DEFAULT=Math.atan2(5.4,8.3),TP_PITCH_MIN=.1,TP_PITCH_MAX=1.35,TP_RADIUS=Math.hypot(8.3,5.4);
 /**
  * The ventral hangar set as the game's opening scene (Michael, 2026-12-19):
- * the dressed Blender room, the Neon Starblade parked on the hero pad, and
- * the player on foot beside her. Foundation only -- no quests, combat or
- * campaign writes; GPT's landing cinematic (CINE-01..06) builds on this.
+ * his Meshy image-to-3D hangar -- one model that IS the whole playing
+ * field -- the Neon Starblade landed on the hero pad, and the player on
+ * foot beside her. Foundation only -- no quests, combat or campaign
+ * writes; GPT's landing cinematic (CINE-01..06) builds on this. (This
+ * set replaced the Blender-built room the same day, on Michael's order:
+ * "rip it all out, a whole new hangar, a whole new way.")
  *
- * Lighting, ship fit and the allegiance flip are ported from the Hangar
- * Walkthrough Space, the reference implementation for this room. Movement
- * uses the shared SurfaceInput; BoardingScene's FP/TP controller is embedded
- * in its quest/combat state and cannot be reused unmodified, so the FP/TP
- * camera lives here with BoardingScene's semantics (hero hidden in FP,
- * 1.68 m eye, trailing TP camera, drag look).
+ * Controls are BoardingScene's peaceful walkthrough system, ported
+ * direct (HGR-CTRL-01, the joint audit of Michael's phone test): floor-
+ * target touch movement with the Round 41 horizon fallback, WASD/arrows,
+ * pinch/wheel zoom, two-finger orbit -- plus GPT's two corrections:
+ * independent TP vertical orbit (near-overhead) and intuitive FP pinch
+ * direction. One XRPMan, one consistent control system. The earlier
+ * homemade SurfaceInput stick + drag-look fought itself on touch and is
+ * gone. BoardingScene itself is untouched; a shared WalkthroughController
+ * extraction follows in its own PR after Michael accepts this feel.
  */
 export class HangarScene implements ManagedScene{
   private readonly scene=new Scene();private readonly camera=new PerspectiveCamera(46,1,.1,1200);
   private readonly ui=document.createElement('section');private readonly status=document.createElement('p');private readonly hint=document.createElement('p');
   private readonly allegianceButton=document.createElement('button');private readonly viewButton=document.createElement('button');private readonly resetButton=document.createElement('button');
-  private readonly lifetime=new AbortController();private readonly input:SurfaceInput;private readonly hero:Group;private readonly mixer:AnimationMixer;
-  private readonly allegianceMats:MeshStandardMaterial[]=[];private readonly padGlow=new PointLight(0xbfd9ff,5000,110,1.8);
-  private readonly ship:Group;private readonly shipBaseY:number;
+  private readonly lifetime=new AbortController();private readonly hero:Group;private readonly mixer:AnimationMixer;
+  private readonly allegianceMats:MeshStandardMaterial[]=[];private readonly padGlow=new PointLight(0xbfd9ff,700,42,1.8);
+  private readonly ship:Group;
+  private readonly ray=new Raycaster();private readonly ground=new Plane(new Vector3(0,1,0),0);
   private active=false;private paused=false;private allegiance:'red'|'green'='red';private firstPerson=false;
-  private yaw=SPAWN.yaw;private pitch=-.03;private camYaw=SPAWN.yaw;private camPitch=.06;private age=0;private hudClock=0;private clip='';
-  private lookPointer:number|null=null;private lookLast={x:0,y:0};private readonly pointers=new Set<number>();
+  private yaw=SPAWN.yaw;private fpPitch=0;private tpPitch=TP_PITCH_DEFAULT;private tpZoom=1;private fpZoom=1;private age=0;private hudClock=0;private clip='';
+  private readonly keys=new Set<string>();private target:Vector3|null=null;
+  private readonly touches=new Map<number,Vector2>();private movePointer:number|null=null;private cameraPointer:number|null=null;private pinch:number|null=null;
   constructor(private readonly host:Host){
     this.hero=host.hero.scene;this.mixer=new AnimationMixer(this.hero);
     // Same hero, same scale BoardingScene uses: native Meshy 1.70 m
     // brought to the Sentinel's canonical 1.9304 m.
     this.hero.scale.setScalar(1.9304/1.70);
-    this.scene.background=new Color(0x04060a);this.scene.fog=new Fog(0x04060a,260,950);
-    this.scene.environment=host.environment;this.scene.environmentIntensity=.7;
-    // Walkthrough lighting recipe (v0.2 values). No shadow-casting lights and
-    // no castShadow flags on the room: the merged v06 export is 28 meshes,
-    // and shadow maps remain the difference between playable and a slideshow
+    // Round 31 neutral-idle repair, ported (audit F1): the Nov-08 stock
+    // "Idle" was sampled from a walking stride and holds an asymmetric
+    // shoulder swing -- the warped shoulder Michael caught on his phone.
+    // Swap in the rig's own neutral bind pose as Idle, in memory only;
+    // the GLB is untouched. BoardingScene has done exactly this since
+    // Round 31; the hangar's first build missed the port.
+    const neutral=makeNeutralXRPManIdle(this.hero);
+    host.hero.animations=[...host.hero.animations.filter(clip=>clip.name!=='Idle'),neutral];
+    this.scene.background=new Color(0x04060a);this.scene.fog=new Fog(0x04060a,70,230);
+    this.scene.environment=host.environment;this.scene.environmentIntensity=.35;
+    // Movie-set lighting for the Meshy set: her texture is baked dark
+    // (89% near-black, measured) with the reds in the albedo, so the
+    // scene lights stay LOW and warm and let the set read the way she
+    // does in Meshy's viewer -- the bright walkthrough recipe for the
+    // old room washed her to chalk (Michael, 2026-12-19). No shadow
+    // maps: they remain the difference between playable and a slideshow
     // on a phone.
-    this.scene.add(new HemisphereLight(0xdfeaff,0x2a332a,1.7),new AmbientLight(0x404850,.8));
-    const key=new DirectionalLight(0xffffff,1.6);key.position.set(60,90,120);
-    const fill=new DirectionalLight(0xbfd0ff,.55);fill.position.set(-50,40,-80);
-    this.padGlow.position.set(HANGAR_ANCHORS.heroPad.x,3,HANGAR_ANCHORS.heroPad.z);
+    this.scene.add(new HemisphereLight(0xdfeaff,0x2a332a,.55),new AmbientLight(0x404850,.22));
+    const key=new DirectionalLight(0xfff2e0,1.15);key.position.set(24,36,44);
+    const fill=new DirectionalLight(0xbfd0ff,.3);fill.position.set(-20,16,-30);
+    this.padGlow.position.set(PAD.x,3.2,PAD.z);
     this.scene.add(key,fill,this.padGlow);
-    const room=host.room.scene;this.scene.add(room);
+    // The set herself: x20, deck mode at y=0, walkable centre on the
+    // origin. One merged mesh, one material -- the old room's named
+    // ALLEGIANCE materials do not exist here, so the allegiance flip
+    // drives the pad glow and the HUD only (the traverse stays a no-op
+    // guard in case a future export names materials again).
+    const room=host.room.scene;room.scale.setScalar(HANGAR_SCALE);room.position.set(0,5.8,HANGAR_ROOM_Z);this.scene.add(room);
     room.traverse(o=>{if(o instanceof Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof MeshStandardMaterial&&(m.name==='ALLEGIANCE'||m.name==='AllegGlowLow')&&!this.allegianceMats.includes(m))this.allegianceMats.push(m);});
-    // Park the Starblade exactly as the walkthrough does: measure her,
-    // scale the longest axis to 55 m, bow to -Z (the blast doors), belly
-    // 3.4 m over the deck at the HG_PARKED_FIGHTER anchor (0, 3.4, 72).
+    // Land the Starblade on the hero pad (Michael's order): measure her,
+    // scale the longest axis to 11 m so she sits inside the pad's rim,
+    // bow to -Z (the blast door), belly resting on the pad top. Landed
+    // means landed -- no hover bob.
     this.ship=new Group();this.ship.add(host.fighter.scene);
     const raw=new Box3().setFromObject(this.ship).getSize(new Vector3());
-    this.ship.scale.setScalar(55/Math.max(raw.x,raw.y,raw.z));this.ship.rotation.y=Math.PI;this.ship.updateMatrixWorld(true);
+    this.ship.scale.setScalar(11/Math.max(raw.x,raw.y,raw.z));this.ship.rotation.y=Math.PI;this.ship.updateMatrixWorld(true);
     const parked=new Box3().setFromObject(this.ship);const centre=parked.getCenter(new Vector3());
     this.ship.position.x+=HANGAR_ANCHORS.parkedFighter.x-centre.x;this.ship.position.z+=HANGAR_ANCHORS.parkedFighter.z-centre.z;this.ship.position.y+=HANGAR_ANCHORS.parkedFighter.y-parked.min.y;
-    this.shipBaseY=this.ship.position.y;this.scene.add(this.ship);
-    this.hero.position.set(SPAWN.x,0,SPAWN.z);this.hero.rotation.y=SPAWN_HEADING;this.hero.visible=true;this.scene.add(this.hero);
+    this.scene.add(this.ship);
+    this.hero.position.set(SPAWN.x,floorHeightAt(SPAWN.x,SPAWN.z),SPAWN.z);this.hero.rotation.y=SPAWN_HEADING;this.hero.visible=true;this.scene.add(this.hero);
     this.ui.className='surface-ui hangar-ui';this.buildUI();
-    this.input=new SurfaceInput(host.renderer.domElement,this.allegianceButton,()=>this.canAct(),{interact:()=>this.flipAllegiance(),pause:()=>this.togglePause(),repair:()=>this.resetToSpawn(),shield:()=>this.toggleView()});
-    bindFocusPolicy(this.lifetime.signal,()=>this.input.clear(),this.pause);
-    this.bindLook();this.applyAllegiance();this.updateCamera(true);this.paint();
+    bindFocusPolicy(this.lifetime.signal,()=>this.clearInput(),this.pause);
+    this.bindInput();this.applyAllegiance();this.updateCamera(0,true);this.paint();
   }
   private buildUI():void{
     this.status.className='surface-status';this.hint.className='surface-hint';
@@ -113,27 +155,101 @@ export class HangarScene implements ManagedScene{
     action(this.resetButton,'PAD',()=>this.resetToSpawn());action(this.viewButton,'1ST PERSON',()=>this.toggleView());action(this.allegianceButton,'ALLEGIANCE: RED',()=>this.flipAllegiance());
     this.ui.append(this.status,this.hint,top,bottom);this.ui.hidden=true;this.host.root.appendChild(this.ui);
   }
-  private bindLook():void{
-    const canvas=this.host.renderer.domElement,options={signal:this.lifetime.signal};
-    canvas.addEventListener('pointerdown',event=>{
-      this.pointers.add(event.pointerId);
-      // The first touch pointer belongs to SurfaceInput's movement stick;
-      // the mouse and any later simultaneous pointer steer the look.
-      if(event.pointerType==='mouse'||this.pointers.size>1){this.lookPointer=event.pointerId;this.lookLast={x:event.clientX,y:event.clientY};}
-    },options);
-    canvas.addEventListener('pointermove',event=>{
-      if(event.pointerId!==this.lookPointer||!this.canAct())return;
-      const dx=event.clientX-this.lookLast.x,dy=event.clientY-this.lookLast.y;this.lookLast={x:event.clientX,y:event.clientY};
-      if(this.firstPerson){this.yaw-=dx*.0026;this.pitch=Math.max(-1.35,Math.min(1.35,this.pitch-dy*.0026));}
-      else{this.camYaw-=dx*.0042;this.camPitch=Math.max(-.3,Math.min(1.05,this.camPitch+dy*.0035));}
-    },options);
-    const release=(event:PointerEvent)=>{this.pointers.delete(event.pointerId);if(event.pointerId===this.lookPointer)this.lookPointer=null;};
-    for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,release as EventListener,options);
+  /** BoardingScene's peaceful walkthrough input, ported: touch the floor
+   * and lead XRPMan with a finger; two fingers pinch/orbit; the mouse's
+   * right button drags the camera; the wheel zooms. No virtual stick. */
+  private bindInput():void{
+    const canvas=this.host.renderer.domElement,signal=this.lifetime.signal;
+    const pick=(e:PointerEvent)=>{
+      const bounds=canvas.getBoundingClientRect();
+      if(bounds.width<1||bounds.height<1)return;
+      const screen=new Vector2((e.clientX-bounds.left)/bounds.width*2-1,-(e.clientY-bounds.top)/bounds.height*2+1);
+      this.ray.setFromCamera(screen,this.camera);
+      const hit=this.ray.ray.intersectPlane(this.ground,new Vector3());
+      if(hit)this.target=hit.clone().setY(0);
+      else{
+        // Round 41: a finger near the middle of the screen casts a ray
+        // over the horizon -- no floor hit. Run that way instead: the
+        // ray flattened onto the deck, 20 m out.
+        const d=this.ray.ray.direction,flat=new Vector3(d.x,0,d.z);
+        if(flat.lengthSq()>.05)this.target=this.hero.position.clone().addScaledVector(flat.normalize(),20).setY(0);
+      }
+    };
+    canvas.addEventListener('contextmenu',e=>e.preventDefault(),{signal});
+    canvas.addEventListener('pointerdown',e=>{
+      if(!this.canAct())return;
+      if(e.button===2){this.cameraPointer=e.pointerId;canvas.setPointerCapture(e.pointerId);e.preventDefault();return;}
+      if(e.button!==0&&e.pointerType==='mouse')return;
+      this.touches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
+      if(this.touches.size===1){this.movePointer=e.pointerId;pick(e);}
+      else{this.target=null;this.movePointer=null;this.pinch=this.fingerDistance();}
+      canvas.setPointerCapture(e.pointerId);e.preventDefault();
+    },{signal});
+    canvas.addEventListener('pointermove',e=>{
+      if(!this.canAct())return;
+      if(this.cameraPointer===e.pointerId){
+        this.yaw+=(this.firstPerson?1:-1)*e.movementX*.008;
+        if(this.firstPerson)this.fpPitch=Math.max(-1,Math.min(1,this.fpPitch-e.movementY*.008));
+        else this.tpPitch=Math.max(TP_PITCH_MIN,Math.min(TP_PITCH_MAX,this.tpPitch-e.movementY*.008));
+        e.preventDefault();return;
+      }
+      const previous=this.touches.get(e.pointerId);
+      if(!previous)return;
+      this.touches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
+      if(this.touches.size===2){
+        const distance=this.fingerDistance();
+        if(distance&&this.pinch&&this.pinch>6){
+          // TP: BoardingScene's pinch verbatim (spread = closer).
+          // FP: GPT's correction -- spread must zoom IN; BoardingScene's
+          // FP pinch runs the other way because its FOV divides by
+          // fpZoom, so the factor is inverted here on purpose.
+          if(this.firstPerson)this.fpZoom=Math.max(1,Math.min(3,this.fpZoom*distance/this.pinch));
+          else this.tpZoom=Math.max(.55,Math.min(2.15,this.tpZoom*this.pinch/distance));
+        }
+        this.pinch=distance;
+        // Two-finger look: drag turns the view; dragging up raises the
+        // TP camera toward overhead (GPT's vertical-orbit correction).
+        this.yaw+=(this.firstPerson?1:-1)*(e.clientX-previous.x)*.006;
+        if(this.firstPerson)this.fpPitch=Math.max(-1,Math.min(1,this.fpPitch-(e.clientY-previous.y)*.005));
+        else this.tpPitch=Math.max(TP_PITCH_MIN,Math.min(TP_PITCH_MAX,this.tpPitch-(e.clientY-previous.y)*.005));
+      }else if(this.movePointer===e.pointerId)pick(e);
+      e.preventDefault();
+    },{signal});
+    const stop=(e:PointerEvent)=>{
+      if(this.cameraPointer===e.pointerId)this.cameraPointer=null;
+      this.touches.delete(e.pointerId);
+      if(this.movePointer===e.pointerId)this.movePointer=null;
+      if(this.touches.size<2)this.pinch=null;
+      // A pinch must end before the next movement gesture can start;
+      // a lifted finger stops the run (acceptance gate).
+      if(this.touches.size!==1||this.movePointer===null)this.target=null;
+    };
+    for(const type of ['pointerup','pointercancel','lostpointercapture'] as const)canvas.addEventListener(type,stop,{signal});
+    canvas.addEventListener('wheel',e=>{if(!this.canAct())return;
+      if(this.firstPerson)this.fpZoom=Math.max(1,Math.min(3,this.fpZoom*Math.exp(-e.deltaY*.0015)));
+      else this.tpZoom=Math.max(.55,Math.min(2.15,this.tpZoom*Math.exp(e.deltaY*.0015)));
+      e.preventDefault();
+    },{signal,passive:false});
+    window.addEventListener('keydown',e=>{
+      if(!this.canAct())return;
+      if(e.code==='KeyV'&&!e.repeat){this.toggleView();e.preventDefault();return;}
+      if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+      this.keys.add(e.code);
+    },{signal});
+    window.addEventListener('keyup',e=>this.keys.delete(e.code),{signal});
+  }
+  private fingerDistance():number|null{
+    const pair=[...this.touches.values()];
+    return pair.length===2?pair[0].distanceTo(pair[1]):null;
+  }
+  private clearInput():void{
+    this.target=null;this.movePointer=null;this.cameraPointer=null;
+    this.touches.clear();this.pinch=null;this.keys.clear();
   }
   private canAct():boolean{return this.active&&!this.paused;}
-  setActive(value:boolean):void{this.active=value;this.ui.hidden=!value;this.input.setActive(value);window.dispatchEvent(new CustomEvent('coded:music-cue',{detail:{cue:value?'warship_home':'silence'}}));}
-  private readonly pause=():void=>{if(this.active){this.paused=true;this.input.clear();this.paint();}};
-  private togglePause():void{if(!this.active)return;this.paused=!this.paused;this.input.clear();this.paint();}
+  setActive(value:boolean):void{this.active=value;this.ui.hidden=!value;window.dispatchEvent(new CustomEvent('coded:music-cue',{detail:{cue:value?'warship_home':'silence'}}));}
+  private readonly pause=():void=>{if(this.active){this.paused=true;this.clearInput();this.paint();}};
+  private togglePause():void{if(!this.active)return;this.paused=!this.paused;this.clearInput();this.paint();}
   private flipAllegiance():void{if(!this.canAct())return;this.allegiance=this.allegiance==='red'?'green':'red';this.applyAllegiance();this.paint();}
   private applyAllegiance():void{
     const emissive=ALLEGIANCE_EMISSIVE[this.allegiance];
@@ -143,11 +259,10 @@ export class HangarScene implements ManagedScene{
   }
   private toggleView():void{
     if(!this.canAct())return;this.firstPerson=!this.firstPerson;
-    if(this.firstPerson){this.yaw=this.camYaw;this.pitch=-.03;}
-    else{this.camYaw=this.yaw;this.camPitch=.06;}
-    this.hero.visible=!this.firstPerson;this.viewButton.textContent=this.firstPerson?'3RD PERSON':'1ST PERSON';this.updateCamera(true);this.paint();
+    this.clearInput();
+    this.hero.visible=!this.firstPerson;this.viewButton.textContent=this.firstPerson?'3RD PERSON':'1ST PERSON';this.updateCamera(0,true);this.paint();
   }
-  private resetToSpawn():void{if(!this.canAct())return;this.hero.position.set(SPAWN.x,0,SPAWN.z);this.yaw=SPAWN.yaw;this.camYaw=SPAWN.yaw;this.pitch=-.03;this.camPitch=.06;this.hero.rotation.y=SPAWN_HEADING;this.updateCamera(true);this.paint();}
+  private resetToSpawn():void{if(!this.canAct())return;this.clearInput();this.hero.position.set(SPAWN.x,floorHeightAt(SPAWN.x,SPAWN.z),SPAWN.z);this.yaw=SPAWN.yaw;this.fpPitch=0;this.tpPitch=TP_PITCH_DEFAULT;this.tpZoom=1;this.fpZoom=1;this.hero.rotation.y=SPAWN_HEADING;this.updateCamera(0,true);this.paint();}
   private play(name:string):void{
     if(name===this.clip)return;
     const clips=this.host.hero.animations;
@@ -161,42 +276,93 @@ export class HangarScene implements ManagedScene{
     if(!this.active)return;
     // Paused means frozen: hover, mixer and movement all hold (GPT P2).
     if(this.paused){this.paint();return;}
-    this.age+=dt;this.ship.position.y=this.shipBaseY+Math.sin(this.age*.7)*.35;
-    const move=this.input.move,moving=Math.hypot(move.x,move.y)>.1,heading=this.firstPerson?this.yaw:this.camYaw;
-    if(moving){
-      const sin=Math.sin(heading),cos=Math.cos(heading);
-      const mx=-sin*-move.y+cos*move.x,mz=-cos*-move.y-sin*move.x,speed=5.5;
-      // Axis-separated slide: try x, then z, so the hero glances off
-      // obstacles instead of sticking to them.
-      const nx=Math.max(-BOUNDS.x,Math.min(BOUNDS.x,this.hero.position.x+mx*speed*dt));
-      if(!hitsObstacle(nx,this.hero.position.z))this.hero.position.x=nx;
-      const nz=Math.max(-BOUNDS.z,Math.min(BOUNDS.z,this.hero.position.z+mz*speed*dt));
-      if(!hitsObstacle(this.hero.position.x,nz))this.hero.position.z=nz;
-      const target=Math.atan2(mx,mz);let delta=(target-this.hero.rotation.y)%(Math.PI*2);
-      if(delta>Math.PI)delta-=Math.PI*2;if(delta<-Math.PI)delta+=Math.PI*2;
-      this.hero.rotation.y+=delta*Math.min(1,dt*11);
+    this.age+=dt;
+    // Movement, ported from BoardingScene's walkthrough update: a floor
+    // target outranks the keys; FP keys are Round 41's literal 2D scheme
+    // (A/D turn, W/S walk the facing, Shift runs) and yield to a target.
+    const kx=Number(this.keys.has('KeyD')||this.keys.has('ArrowRight'))-Number(this.keys.has('KeyA')||this.keys.has('ArrowLeft'));
+    const kz=Number(this.keys.has('KeyW')||this.keys.has('ArrowUp'))-Number(this.keys.has('KeyS')||this.keys.has('ArrowDown'));
+    let keyboard=new Vector3(kx,0,kz).clampLength(0,1);
+    let fpRun=false;
+    if(this.firstPerson&&!this.target&&keyboard.lengthSq()>0){
+      if(keyboard.x!==0){
+        this.yaw-=keyboard.x*2.3*dt;
+        if(keyboard.z===0){
+          const facing=-this.yaw;
+          this.hero.rotation.y+=Math.atan2(Math.sin(facing-this.hero.rotation.y),Math.cos(facing-this.hero.rotation.y))*Math.min(1,dt*10);
+        }
+      }
+      if(keyboard.z!==0){
+        fpRun=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight');
+        keyboard.copy(new Vector3(-Math.sin(this.yaw),0,Math.cos(this.yaw)).multiplyScalar(keyboard.z));
+      }else keyboard.set(0,0,0);
     }
-    this.play(moving?'Running':'Idle');this.mixer.update(dt);this.updateCamera();
+    const speed=this.firstPerson?(this.target?5.5:(fpRun?7.6:4.2)):4.2;
+    const toward=this.target?this.target.clone().sub(this.hero.position).setY(0):keyboard;
+    const walking=toward.lengthSq()>.04;
+    if(walking){
+      const direction=toward.clone().normalize();
+      const distance=Math.min(dt*speed,this.target?this.hero.position.distanceTo(this.target):Infinity);
+      // Axis-separated slide over the hangar's AABB set: try x, then z,
+      // so the hero glances off machinery instead of sticking to it.
+      const nx=Math.max(-30,Math.min(30,this.hero.position.x+direction.x*distance));
+      if(!hitsObstacle(nx,this.hero.position.z))this.hero.position.x=nx;
+      const nz=Math.max(-30,Math.min(30,this.hero.position.z+direction.z*distance));
+      if(!hitsObstacle(this.hero.position.x,nz))this.hero.position.z=nz;
+      // The oval shell: project back inside the walkable ellipse, then
+      // stand on the probed floor (pad step, deck rolls and all).
+      const ex=(this.hero.position.x-WALK.cx)/WALK.rx,ez=(this.hero.position.z-WALK.cz)/WALK.rz,e=ex*ex+ez*ez;
+      if(e>1){const s=1/Math.sqrt(e);this.hero.position.x=WALK.cx+(this.hero.position.x-WALK.cx)*s;this.hero.position.z=WALK.cz+(this.hero.position.z-WALK.cz)*s;}
+      this.hero.position.y=floorHeightAt(this.hero.position.x,this.hero.position.z);
+      const angle=Math.atan2(direction.x,direction.z);
+      this.hero.rotation.y+=Math.atan2(Math.sin(angle-this.hero.rotation.y),Math.cos(angle-this.hero.rotation.y))*Math.min(1,dt*10);
+      if(this.target&&this.hero.position.distanceTo(this.target)<.05)this.target=null;
+    }
+    // The Nov-08 Meshy Sentinel's real Running clip while moving; the
+    // neutral idle (Round 31 swap above) the moment movement stops.
+    this.play(walking?'Running':'Idle');this.mixer.update(dt);this.updateCamera(dt);
     if((this.hudClock+=dt)>.1){this.hudClock=0;this.paint();}
   }
-  private updateCamera(snap=false):void{
+  private updateCamera(dt:number,snap=false):void{
     const width=this.host.root.clientWidth,height=this.host.root.clientHeight;this.camera.aspect=width/Math.max(1,height);
+    this.camera.fov=this.firstPerson?46/this.fpZoom:46;
     if(this.firstPerson){
-      this.camera.position.set(this.hero.position.x,EYE,this.hero.position.z);
-      this.camera.rotation.order='YXZ';this.camera.rotation.set(this.pitch,this.yaw,0);
+      // Round 41: running to a finger target, the view comes around to
+      // face the run -- you're inside him, you look where he goes.
+      if(this.target){
+        const d=this.target.clone().sub(this.hero.position).setY(0);
+        if(d.lengthSq()>.04){
+          const ty=Math.atan2(-d.x,d.z);
+          const dy=Math.atan2(Math.sin(ty-this.yaw),Math.cos(ty-this.yaw));
+          this.yaw+=Math.max(-2.2*dt,Math.min(2.2*dt,dy*Math.min(1,dt*5)));
+        }
+      }
+      const eye=new Vector3(this.hero.position.x,this.hero.position.y+EYE,this.hero.position.z);
+      const cp=Math.cos(this.fpPitch);
+      this.camera.position.copy(eye);
+      this.camera.lookAt(eye.clone().add(new Vector3(-Math.sin(this.yaw)*cp,Math.sin(this.fpPitch),Math.cos(this.yaw)*cp)));
     }else{
-      const hd=6*Math.cos(this.camPitch*.65);
-      const goal=new Vector3(this.hero.position.x+Math.sin(this.camYaw)*hd,Math.max(.7,2.5+5.2*Math.sin(this.camPitch)),this.hero.position.z+Math.cos(this.camYaw)*hd);
-      if(snap)this.camera.position.copy(goal);else this.camera.position.lerp(goal,.35);
-      this.camera.lookAt(this.hero.position.x,1.45,this.hero.position.z);
+      const focus=new Vector3(this.hero.position.x,this.hero.position.y+1.05,this.hero.position.z);
+      const radius=TP_RADIUS*this.tpZoom,horizontal=radius*Math.cos(this.tpPitch);
+      const goal=focus.clone().add(new Vector3(Math.sin(this.yaw)*horizontal,radius*Math.sin(this.tpPitch),-Math.cos(this.yaw)*horizontal));
+      // Camera protection (GPT gate): never rest inside the room's
+      // solid footprints or outside the shell -- shorten toward the
+      // hero until the resting point is clear, then clamp.
+      for(let i=0;i<6&&hitsObstacle(goal.x,goal.z);i++)goal.lerp(focus,.3);
+      // The set is open-topped and open-fronted (a diorama), so the
+      // camera may leave the shell on those sides freely -- the clamp
+      // is only a sanity box now, not a room wall.
+      goal.x=Math.max(-34,Math.min(34,goal.x));goal.z=Math.max(-34,Math.min(34,goal.z));goal.y=Math.max(.5,goal.y);
+      if(snap)this.camera.position.copy(goal);else this.camera.position.lerp(goal,1-Math.exp(-dt*8));
+      this.camera.lookAt(focus);
     }
     this.camera.updateProjectionMatrix();
   }
   private paint():void{
     this.status.textContent=`VENTRAL HANGAR · HERO PAD\nALLEGIANCE ${this.allegiance.toUpperCase()} · ${this.firstPerson?'1ST PERSON':'3RD PERSON'}${this.paused?' · PAUSED':''}`;
-    this.hint.textContent=this.firstPerson?'Drag to look. WASD or the touch stick walks.':'Drag to orbit. WASD or the touch stick walks.';
-    if(this.host.save.testSlot)Object.assign(this.ui.dataset,{position:JSON.stringify(this.hero.position.toArray()),allegiance:this.allegiance,view:this.firstPerson?'fp':'tp',paused:String(this.paused)});
+    this.hint.textContent=this.firstPerson?'TOUCH THE FLOOR: RUN THERE · TWO FINGERS: LOOK · PINCH: ZOOM':'HOLD + DRAG TO RUN · TWO FINGERS TO ORBIT / ZOOM';
+    if(this.host.save.testSlot)Object.assign(this.ui.dataset,{position:JSON.stringify(this.hero.position.toArray()),allegiance:this.allegiance,view:this.firstPerson?'fp':'tp',paused:String(this.paused),yaw:this.yaw.toFixed(2),pitch:(this.firstPerson?this.fpPitch:this.tpPitch).toFixed(2),zoom:(this.firstPerson?this.fpZoom:this.tpZoom).toFixed(2)});
   }
   render():void{this.camera.aspect=this.host.root.clientWidth/Math.max(1,this.host.root.clientHeight);this.camera.updateProjectionMatrix();this.host.renderer.render(this.scene,this.camera);if(this.host.save.testSlot)Object.assign(this.ui.dataset,{triangles:String(this.host.renderer.info.render.triangles),calls:String(this.host.renderer.info.render.calls)});}
-  dispose():void{this.active=false;this.input.dispose();this.lifetime.abort();this.mixer.stopAllAction();this.mixer.uncacheRoot(this.hero);disposeObject(this.scene);this.ui.remove();}
+  dispose():void{this.active=false;this.clearInput();this.lifetime.abort();this.mixer.stopAllAction();this.mixer.uncacheRoot(this.hero);disposeObject(this.scene);this.ui.remove();}
 }

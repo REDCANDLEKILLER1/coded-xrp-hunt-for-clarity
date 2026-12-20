@@ -1448,9 +1448,9 @@
       "scenes": [
         "hangar"
       ],
-      "bytes": 11295068,
-      "sha256": "c00b6d1d7db4a9542de58a34554f5738fe86e9491f4201f3e98139a32780b2f3",
-      "notes": "Blender-authored ventral hangar set (dressed v05, merged v06 export): 360 x 180 x 68 m room, hero pad, control booth pod, ventral lift, blast doors. 28 meshes joined by material (~107k tris) for low draw calls; ALLEGIANCE + AllegGlowLow materials preserved for the allegiance flip. 512px walk textures."
+      "bytes": 26024032,
+      "sha256": "80b27510fa6976c8cb6882375af8571c7fb78c580ff6e03f7e5c90948f9011fc",
+      "notes": "Michael's Meshy image-to-3D hangar set (2026-12-19, from his concept plate): one merged mesh, ~350k tris after the runtime decimation of the 4.83M-tri master, 2048px maps. Open-top diorama room 1.81 x 1.90 x 0.66 model units, scaled x20 in HangarScene (deck ~36 x 38 m); hero pad front-centre, four parking bays, gantry crane, control booth, blast door aft. Floor following uses the probed heightfield in src/game/definitive/HangarFloor.ts. Master kept outside the repo under coded-assets/hangar-v2."
     },
     "space_regulator_drone": {
       "src": "/assets/models/space_regulator_drone.glb",
