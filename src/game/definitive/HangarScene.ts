@@ -6,7 +6,7 @@ import {disposeObject} from './ModelAssets';
 import {bindSurfaceButton} from './SurfaceInput';
 import {bindFocusPolicy} from './FocusPolicy';
 import {makeNeutralXRPManIdle} from './CharacterNeutralIdle';
-import {floorHeightAt,HANGAR_SCALE,HANGAR_ROOM_Z} from './HangarFloor';
+import {floorCellAt,floorHeightAt,HANGAR_SCALE,HANGAR_ROOM_Z} from './HangarFloor';
 import './surface.css';
 interface Host{renderer:WebGLRenderer;environment:Texture;root:HTMLElement;save:CampaignSave;room:GLTF;fighter:GLTF;hero:GLTF}
 const EYE=1.68;
@@ -20,8 +20,10 @@ const EYE=1.68;
  */
 /** The hero pad, measured off the probed floor: centre, top, radius. */
 const PAD={x:.8,z:5.8,top:.6,r:5.6};
-/** Walkable deck ellipse (the room's oval shell, hero kept inside). */
-const WALK={cx:0,cz:0,rx:14.6,rz:12.4};
+/** Loose safety ellipse only -- the real wall is the probed floor
+ * mask (HangarFloor.floorCellAt): where the set has floor, he can
+ * walk, right up to every wall. The ellipse just catches mask leaks. */
+const WALK={cx:0,cz:0,rx:17,rz:15};
 /**
  * Shared anchor contract. Gameplay and the landing cinematic read
  * positions from HERE, never from local constants, so the two can
@@ -41,21 +43,16 @@ export const HANGAR_ANCHORS={
 /** Spawn on the pad beside the landed fighter, a few metres clear of
  * her starboard side, facing her and the room. */
 const SPAWN={x:5.4,z:6.3,yaw:Math.PI/2};
-/** Deck obstacles (three.js x/z AABBs, hero radius applied at resolve):
- * the landed fighter's plan footprint on the pad, the pad's four rim
- * clamps, and the control-booth mass on the west wall. The oval shell
- * itself is the WALK ellipse above. */
-const OBSTACLES:{minX:number;maxX:number;minZ:number;maxZ:number}[]=[
-  {minX:PAD.x-3.4,maxX:PAD.x+3.4,minZ:PAD.z-5.5,maxZ:PAD.z+5.5},
-  ...[45,135,225,315].map(deg=>{
-    const a=deg*Math.PI/180,cx=PAD.x+Math.cos(a)*5.2,cz=PAD.z+Math.sin(a)*5.2;
-    return {minX:cx-.9,maxX:cx+.9,minZ:cz-.9,maxZ:cz+.9};
-  }),
-  {minX:-19,maxX:-13,minZ:-6.5,maxZ:5},
-];
 const HERO_RADIUS=.5;
-function hitsObstacle(x:number,z:number):boolean{
-  return OBSTACLES.some(o=>x>o.minX-HERO_RADIUS&&x<o.maxX+HERO_RADIUS&&z>o.minZ-HERO_RADIUS&&z<o.maxZ+HERO_RADIUS);
+/** Can he stand at (x, z)? The probed floor decides: a cross of
+ * samples at boot radius must all sit on real floor cells. This is
+ * what lets him walk the whole deck -- down off the pad, across the
+ * bays, right up to the walls and the blast door -- while the wall
+ * mass, the booth and the rim void stay solid. (First build used a
+ * hand-drawn ellipse + guessed boxes and fenced half the room off;
+ * Michael's phone test caught it, 2026-12-19.) */
+function walkable(x:number,z:number):boolean{
+  return floorCellAt(x,z)!==null&&floorCellAt(x+.3,z)!==null&&floorCellAt(x-.3,z)!==null&&floorCellAt(x,z+.3)!==null&&floorCellAt(x,z-.3)!==null;
 }
 /** The hero model faces local +Z; -PI/2 turns him to face -X, at the ship.
  * (Camera yaw PI/2 faces -X too -- the two conventions differ by sign.) */
@@ -93,6 +90,11 @@ export class HangarScene implements ManagedScene{
   private readonly lifetime=new AbortController();private readonly hero:Group;private readonly mixer:AnimationMixer;
   private readonly allegianceMats:MeshStandardMaterial[]=[];private readonly padGlow=new PointLight(0xbfd9ff,700,42,1.8);
   private readonly ship:Group;
+  /** The landed fighter's measured plan footprint (the only solid on
+   * the open deck -- everything else is the floor mask's business). */
+  private shipBox:{minX:number;maxX:number;minZ:number;maxZ:number}|null=null;
+  /** Corner route around the fighter, when the straight walk crosses her. */
+  private route:Vector3[]=[];
   private readonly ray=new Raycaster();private readonly ground=new Plane(new Vector3(0,1,0),0);
   private active=false;private paused=false;private allegiance:'red'|'green'='red';private firstPerson=false;
   private yaw=SPAWN.yaw;private fpPitch=0;private tpPitch=TP_PITCH_DEFAULT;private tpZoom=1;private fpZoom=1;private age=0;private hudClock=0;private clip='';
@@ -142,6 +144,11 @@ export class HangarScene implements ManagedScene{
     const parked=new Box3().setFromObject(this.ship);const centre=parked.getCenter(new Vector3());
     this.ship.position.x+=HANGAR_ANCHORS.parkedFighter.x-centre.x;this.ship.position.z+=HANGAR_ANCHORS.parkedFighter.z-centre.z;this.ship.position.y+=HANGAR_ANCHORS.parkedFighter.y-parked.min.y;
     this.scene.add(this.ship);
+    // Her collision is her MEASURED footprint, shrunk a touch so he can
+    // hug her flank -- never a hand-guessed box.
+    const fit=new Box3().setFromObject(this.ship),fc=fit.getCenter(new Vector3());
+    const hx=(fit.max.x-fit.min.x)/2*.94,hz=(fit.max.z-fit.min.z)/2*.94;
+    this.shipBox={minX:fc.x-hx,maxX:fc.x+hx,minZ:fc.z-hz,maxZ:fc.z+hz};
     this.hero.position.set(SPAWN.x,floorHeightAt(SPAWN.x,SPAWN.z),SPAWN.z);this.hero.rotation.y=SPAWN_HEADING;this.hero.visible=true;this.scene.add(this.hero);
     this.ui.className='surface-ui hangar-ui';this.buildUI();
     bindFocusPolicy(this.lifetime.signal,()=>this.clearInput(),this.pause);
@@ -174,6 +181,8 @@ export class HangarScene implements ManagedScene{
         const d=this.ray.ray.direction,flat=new Vector3(d.x,0,d.z);
         if(flat.lengthSq()>.05)this.target=this.hero.position.clone().addScaledVector(flat.normalize(),20).setY(0);
       }
+      if(this.host.save.testSlot)this.ui.dataset.pick=hit?`hit ${hit.x.toFixed(1)},${hit.z.toFixed(1)}`:(this.target?'fallback':'none');
+      if(this.target){this.clampTarget(this.target);this.planRoute(this.target.x,this.target.z);}
     };
     canvas.addEventListener('contextmenu',e=>e.preventDefault(),{signal});
     canvas.addEventListener('pointerdown',e=>{
@@ -217,12 +226,18 @@ export class HangarScene implements ManagedScene{
     },{signal});
     const stop=(e:PointerEvent)=>{
       if(this.cameraPointer===e.pointerId)this.cameraPointer=null;
+      // Capture can drop mid-hold WITHOUT the finger lifting (browser
+      // chrome gestures, notification shade, headless rigs): the first
+      // build treated that as a lift and wiped the target before the
+      // first frame -- taps that "did nothing" on the test rig. A real
+      // lift still ends the run through pointerup/pointercancel.
+      if(e.type==='lostpointercapture')return;
       this.touches.delete(e.pointerId);
       if(this.movePointer===e.pointerId)this.movePointer=null;
       if(this.touches.size<2)this.pinch=null;
       // A pinch must end before the next movement gesture can start;
       // a lifted finger stops the run (acceptance gate).
-      if(this.touches.size!==1||this.movePointer===null)this.target=null;
+      if(this.touches.size!==1||this.movePointer===null){this.target=null;this.route=[];}
     };
     for(const type of ['pointerup','pointercancel','lostpointercapture'] as const)canvas.addEventListener(type,stop,{signal});
     canvas.addEventListener('wheel',e=>{if(!this.canAct())return;
@@ -242,8 +257,67 @@ export class HangarScene implements ManagedScene{
     const pair=[...this.touches.values()];
     return pair.length===2?pair[0].distanceTo(pair[1]):null;
   }
+  /** Inside the fighter's footprint (hero radius applied)? */
+  private hitsShip(x:number,z:number):boolean{
+    const b=this.shipBox;if(!b)return false;
+    return x>b.minX-HERO_RADIUS&&x<b.maxX+HERO_RADIUS&&z>b.minZ-HERO_RADIUS&&z<b.maxZ+HERO_RADIUS;
+  }
+  /** Does the straight walk from hero to (tx, tz) cross the fighter?
+   * If so, route around her -- one corner when a single turn clears
+   * her, or along her nose/tail side with two corners when it takes
+   * both. The first build's straight-line slide (and a one-corner
+   * router whose legs rarely both cleared) is what made third person
+   * feel fenced in on the pad. */
+  private planRoute(tx:number,tz:number):void{
+    this.route=[];
+    const b=this.shipBox;if(!b)return;
+    const hx=this.hero.position.x,hz=this.hero.position.z,m=HERO_RADIUS+.35;
+    const segHits=(ax:number,az:number,bx:number,bz:number)=>{
+      // Sample the segment; the box is big and the deck is open.
+      for(let i=1;i<14;i++){const t=i/14;if(this.hitsShip(ax+(bx-ax)*t,az+(bz-az)*t))return true;}
+      return false;
+    };
+    if(!segHits(hx,hz,tx,tz))return;
+    const C={
+      ne:{x:b.maxX+m,z:b.minZ-m},nw:{x:b.minX-m,z:b.minZ-m},
+      se:{x:b.maxX+m,z:b.maxZ+m},sw:{x:b.minX-m,z:b.maxZ+m},
+    };
+    const ok=(c:{x:number,z:number})=>walkable(c.x,c.z)&&!this.hitsShip(c.x,c.z);
+    const corners=[C.ne,C.nw,C.se,C.sw].filter(ok);
+    corners.sort((a,c)=>(Math.hypot(a.x-hx,a.z-hz)+Math.hypot(a.x-tx,a.z-tz))-(Math.hypot(c.x-hx,c.z-hz)+Math.hypot(c.x-tx,c.z-tz)));
+    for(const c of corners)if(!segHits(hx,hz,c.x,c.z)&&!segHits(c.x,c.z,tx,tz)){this.route=[new Vector3(c.x,0,c.z)];return;}
+    // Two corners along one end of her: past the tail (south pair) or
+    // past the nose (north pair), whichever total walk is shorter.
+    const sides=[[C.se,C.sw],[C.ne,C.nw]].filter(([a,c])=>ok(a)&&ok(c)&&!segHits(hx,hz,a.x,a.z)&&!segHits(a.x,a.z,c.x,c.z)&&!segHits(c.x,c.z,tx,tz));
+    sides.sort(([a,c],[d,e])=>(Math.hypot(a.x-hx,a.z-hz)+Math.hypot(a.x-c.x,a.z-c.z)+Math.hypot(c.x-tx,c.z-tz))-(Math.hypot(d.x-hx,d.z-hz)+Math.hypot(d.x-e.x,d.z-e.z)+Math.hypot(e.x-tx,e.z-tz)));
+    if(sides.length){const [a,c]=sides[0];this.route=[new Vector3(a.x,0,a.z),new Vector3(c.x,0,c.z)];return;}
+    if(corners.length)this.route=[new Vector3(corners[0].x,0,corners[0].z)];
+  }
+  /** Pull a tapped target back to ground he can actually stand on:
+   * walk the line from the hero and keep the last walkable point, so
+   * a tap on a wall walks him UP TO it instead of leaving him pressed
+   * against it forever. The FLOOR MASK only -- the fighter is not a
+   * wall to clamp against; planRoute takes him around her. A tap that
+   * lands on the fighter herself is pushed out to her nearest flank,
+   * so he walks up to her and stops. */
+  private clampTarget(t:Vector3):void{
+    const hx=this.hero.position.x,hz=this.hero.position.z;
+    let lx=hx,lz=hz;
+    for(let i=1;i<=24;i++){
+      const f=i/24,x=hx+(t.x-hx)*f,z=hz+(t.z-hz)*f;
+      if(walkable(x,z)){lx=x;lz=z;}else break;
+    }
+    t.set(lx,0,lz);
+    const b=this.shipBox;
+    if(b&&this.hitsShip(t.x,t.z)){
+      const dxl=t.x-(b.minX-HERO_RADIUS),dxr=(b.maxX+HERO_RADIUS)-t.x,dzl=t.z-(b.minZ-HERO_RADIUS),dzr=(b.maxZ+HERO_RADIUS)-t.z;
+      const m=Math.min(dxl,dxr,dzl,dzr);
+      if(m===dxl)t.x=b.minX-HERO_RADIUS;else if(m===dxr)t.x=b.maxX+HERO_RADIUS;
+      else if(m===dzl)t.z=b.minZ-HERO_RADIUS;else t.z=b.maxZ+HERO_RADIUS;
+    }
+  }
   private clearInput():void{
-    this.target=null;this.movePointer=null;this.cameraPointer=null;
+    this.target=null;this.route=[];this.movePointer=null;this.cameraPointer=null;
     this.touches.clear();this.pinch=null;this.keys.clear();
   }
   private canAct():boolean{return this.active&&!this.paused;}
@@ -298,25 +372,35 @@ export class HangarScene implements ManagedScene{
       }else keyboard.set(0,0,0);
     }
     const speed=this.firstPerson?(this.target?5.5:(fpRun?7.6:4.2)):4.2;
-    const toward=this.target?this.target.clone().sub(this.hero.position).setY(0):keyboard;
-    const walking=toward.lengthSq()>.04;
+    // Arrivals are settled BEFORE the movement deadband: the first
+    // build stopped him dead up to 0.2 m short of a tap with the
+    // target still set -- one of the "stops in a bunch of places"
+    // Michael felt on his phone.
+    if(this.route.length&&this.hero.position.distanceTo(this.route[0])<.45)this.route.shift();
+    if(this.target&&!this.route.length&&this.hero.position.distanceTo(this.target)<.35)this.target=null;
+    // A routed corner (around the fighter) outranks the raw target.
+    const goal=this.route[0]??this.target;
+    const toward=goal?goal.clone().sub(this.hero.position).setY(0):keyboard;
+    const walking=toward.lengthSq()>.0001;
     if(walking){
       const direction=toward.clone().normalize();
-      const distance=Math.min(dt*speed,this.target?this.hero.position.distanceTo(this.target):Infinity);
-      // Axis-separated slide over the hangar's AABB set: try x, then z,
-      // so the hero glances off machinery instead of sticking to it.
-      const nx=Math.max(-30,Math.min(30,this.hero.position.x+direction.x*distance));
-      if(!hitsObstacle(nx,this.hero.position.z))this.hero.position.x=nx;
-      const nz=Math.max(-30,Math.min(30,this.hero.position.z+direction.z*distance));
-      if(!hitsObstacle(this.hero.position.x,nz))this.hero.position.z=nz;
-      // The oval shell: project back inside the walkable ellipse, then
-      // stand on the probed floor (pad step, deck rolls and all).
+      const distance=Math.min(dt*speed,goal?this.hero.position.distanceTo(goal):Infinity);
+      // Axis-separated resolve against the floor mask and the fighter:
+      // try x, then z, so he glances off her flank and the walls
+      // instead of sticking -- and anywhere the set has floor, he can
+      // go: off the pad, across the bays, up to every wall.
+      const px=this.hero.position.x,pz=this.hero.position.z;
+      const nx=px+direction.x*distance;
+      if(walkable(nx,pz)&&!this.hitsShip(nx,pz))this.hero.position.x=nx;
+      const nz=pz+direction.z*distance;
+      if(walkable(this.hero.position.x,nz)&&!this.hitsShip(this.hero.position.x,nz))this.hero.position.z=nz;
+      // Loose ellipse as a leak-catcher, then stand on the probed
+      // floor (pad step, deck rolls and all).
       const ex=(this.hero.position.x-WALK.cx)/WALK.rx,ez=(this.hero.position.z-WALK.cz)/WALK.rz,e=ex*ex+ez*ez;
       if(e>1){const s=1/Math.sqrt(e);this.hero.position.x=WALK.cx+(this.hero.position.x-WALK.cx)*s;this.hero.position.z=WALK.cz+(this.hero.position.z-WALK.cz)*s;}
       this.hero.position.y=floorHeightAt(this.hero.position.x,this.hero.position.z);
       const angle=Math.atan2(direction.x,direction.z);
       this.hero.rotation.y+=Math.atan2(Math.sin(angle-this.hero.rotation.y),Math.cos(angle-this.hero.rotation.y))*Math.min(1,dt*10);
-      if(this.target&&this.hero.position.distanceTo(this.target)<.05)this.target=null;
     }
     // The Nov-08 Meshy Sentinel's real Running clip while moving; the
     // neutral idle (Round 31 swap above) the moment movement stops.
@@ -348,7 +432,7 @@ export class HangarScene implements ManagedScene{
       // Camera protection (GPT gate): never rest inside the room's
       // solid footprints or outside the shell -- shorten toward the
       // hero until the resting point is clear, then clamp.
-      for(let i=0;i<6&&hitsObstacle(goal.x,goal.z);i++)goal.lerp(focus,.3);
+      for(let i=0;i<6&&this.hitsShip(goal.x,goal.z);i++)goal.lerp(focus,.3);
       // The set is open-topped and open-fronted (a diorama), so the
       // camera may leave the shell on those sides freely -- the clamp
       // is only a sanity box now, not a room wall.
@@ -361,7 +445,7 @@ export class HangarScene implements ManagedScene{
   private paint():void{
     this.status.textContent=`VENTRAL HANGAR · HERO PAD\nALLEGIANCE ${this.allegiance.toUpperCase()} · ${this.firstPerson?'1ST PERSON':'3RD PERSON'}${this.paused?' · PAUSED':''}`;
     this.hint.textContent=this.firstPerson?'TOUCH THE FLOOR: RUN THERE · TWO FINGERS: LOOK · PINCH: ZOOM':'HOLD + DRAG TO RUN · TWO FINGERS TO ORBIT / ZOOM';
-    if(this.host.save.testSlot)Object.assign(this.ui.dataset,{position:JSON.stringify(this.hero.position.toArray()),allegiance:this.allegiance,view:this.firstPerson?'fp':'tp',paused:String(this.paused),yaw:this.yaw.toFixed(2),pitch:(this.firstPerson?this.fpPitch:this.tpPitch).toFixed(2),zoom:(this.firstPerson?this.fpZoom:this.tpZoom).toFixed(2)});
+    if(this.host.save.testSlot)Object.assign(this.ui.dataset,{position:JSON.stringify(this.hero.position.toArray()),allegiance:this.allegiance,view:this.firstPerson?'fp':'tp',paused:String(this.paused),yaw:this.yaw.toFixed(2),pitch:(this.firstPerson?this.fpPitch:this.tpPitch).toFixed(2),zoom:(this.firstPerson?this.fpZoom:this.tpZoom).toFixed(2),target:this.target?JSON.stringify(this.target.toArray()):'null',waypoint:this.route[0]?JSON.stringify(this.route[0].toArray()):'null'});
   }
   render():void{this.camera.aspect=this.host.root.clientWidth/Math.max(1,this.host.root.clientHeight);this.camera.updateProjectionMatrix();this.host.renderer.render(this.scene,this.camera);if(this.host.save.testSlot)Object.assign(this.ui.dataset,{triangles:String(this.host.renderer.info.render.triangles),calls:String(this.host.renderer.info.render.calls)});}
   dispose():void{this.active=false;this.clearInput();this.lifetime.abort();this.mixer.stopAllAction();this.mixer.uncacheRoot(this.hero);disposeObject(this.scene);this.ui.remove();}

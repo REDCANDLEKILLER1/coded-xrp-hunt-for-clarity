@@ -45,6 +45,19 @@ export const HANGAR_FLOOR = {
 };
 export const HANGAR_SCALE = 20;
 export const HANGAR_ROOM_Z = -6;
+/** Raw probed floor height (world metres) of the cell under (x, z),
+ * or null where the probe found no floor -- wall mass, booth roof, the
+ * void past the rim. This is the walkability mask: if there is no
+ * floor cell under his boots, he cannot stand there. */
+export function floorCellAt(x: number, z: number): number | null {
+  const mx = x / HANGAR_SCALE;
+  const my = -(z - HANGAR_ROOM_Z) / HANGAR_SCALE;
+  const i = Math.round((mx - HANGAR_FLOOR.x0) / HANGAR_FLOOR.step);
+  const j = Math.round((my - HANGAR_FLOOR.y0) / HANGAR_FLOOR.step);
+  if (i < 0 || j < 0 || i >= HANGAR_FLOOR.nx || j >= HANGAR_FLOOR.ny) return null;
+  const v = HANGAR_FLOOR.rows[j][i];
+  return v === null ? null : (v - HANGAR_FLOOR.deck) * HANGAR_SCALE;
+}
 /** World-space floor height at (x, z): bilinear over the probed grid;
  * 0 (deck level) outside the grid or over a void cell. */
 export function floorHeightAt(x: number, z: number): number {
