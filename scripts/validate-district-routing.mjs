@@ -106,14 +106,15 @@ for (const name of Object.getOwnPropertyNames(runtime.MeshRuntime.prototype)) {
   }
 }
 
-const ROUTES = ['showLanding', 'showBoarding', 'showDistrictConnector', 'showCivic', 'showSpace', 'showBullionReach', 'showFogMoon', 'showMars', 'showExcavation'];
+const ROUTES = ['showLanding', 'showBoarding', 'showDistrictConnector', 'showCivic', 'showSpace', 'showBullionReach', 'showFogMoon', 'showMars', 'showExcavation', 'showHangar', 'showDeckRoom'];
 const observed = [];
 for (const route of ROUTES) {
   const stored = new Map();
   const save = new CampaignSave({ getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) }, `routing:${route}`);
   if (route !== 'showLanding') save.update(draft => { draft.warshipOwned = true; });
   handoffs.length = 0;
-  try { await runtime.MeshRuntime.prototype[route].call(host, save,...(route==='showDistrictConnector'?['civic']:[])); } catch { /* a route that cannot finish headlessly still recorded its loads */ }
+  const args = route === 'showDistrictConnector' ? ['civic'] : route === 'showDeckRoom' ? ['checkpoint', 'S'] : [];
+  try { await runtime.MeshRuntime.prototype[route].call(host, save, ...args); } catch { /* a route that cannot finish headlessly still recorded its loads */ }
   observed.push({ route, handoffs: handoffs.map(models => [...models]) });
 }
 
@@ -222,6 +223,17 @@ const residentCeiling = Math.min(...registryEntries.map(entry => entry.maxLiveBy
 // carries a district is judged against THAT district's declared
 // budget; routes carrying no district keep the strictest budget.
 const districtCeilingByModel = new Map(registryEntries.map(entry => [entry.model, entry.maxLiveBytes]));
+// Deck 01 enrollment (2026-12-20), a deliberate raise per this guard's doctrine.
+// The hangar and the Deck 01 rooms are Michael's Meshy movie sets: one room is
+// resident at a time (the fade-to-black swap releases the departing room), but
+// each set is far heavier than a boarding district. Measured encoded payload:
+// showHangar 34,089,328 (hangar_room + Starblade + hero), showDeckRoom with the
+// heaviest room (checkpoint) 29,400,016 (room + hero); ceilings below add the
+// renderer allowance and a small margin. The hangar<->checkpoint handoff
+// briefly holds both sets (~63.5 MB encoded) while the veil is black -- the
+// same load-then-release pattern as every route here, at movie-set scale.
+// A lighter runtime cut of the rooms is the owner's call, not a silent edit.
+const ROUTE_CEILINGS = new Map([['showHangar', 35_500_000], ['showDeckRoom', 31_000_000]]);
 assert.ok(Number.isFinite(residentCeiling) && residentCeiling > 0, 'no resident payload ceiling could be resolved from the district registry');
 
 /** Distinct model ids a route requests. Instances and repeat requests are the same file. */
@@ -234,7 +246,7 @@ const residency = observed.map(entry => {
   }
   for(const id of models)assert.ok(Number.isSafeInteger(catalog.models[id].bytes)&&catalog.models[id].bytes>0,`${id} needs a positive encoded byte count`);
   const assetBytes = models.reduce((sum, id) => sum + catalog.models[id].bytes, 0);
-  const ceiling = Math.max(residentCeiling, ...models.filter(id => districtCeilingByModel.has(id)).map(id => districtCeilingByModel.get(id)));
+  const ceiling = Math.max(residentCeiling, ROUTE_CEILINGS.get(entry.route) ?? 0, ...models.filter(id => districtCeilingByModel.has(id)).map(id => districtCeilingByModel.get(id)));
   return { route: entry.route, models, assetBytes, total: assetBytes + RENDERER_ALLOWANCE, ceiling };
 });
 
@@ -256,4 +268,4 @@ const report = observed.map(entry => {
   const resident = entry.handoffs.flat().filter(model => districts.includes(model));
   return `${entry.route} ${resident.length}${resident.length ? ` [${resident.join(', ')}]` : ''}`;
 }).join('; ');
-console.log(`district-routing: OK — ${ROUTES.length} real MeshRuntime routes driven, ${edges.length} production transition edges checked, districts from ${source}: ${districts.join(', ')}; districts per route: ${report}; handoff and consecutive-route negative controls fire; resident encoded payload accounted for ${residency.length} routes, heaviest ${tightest.route} at ${tightest.total} of ${residentCeiling} bytes (encoded payload only, not GPU memory).`);
+console.log(`district-routing: OK — ${ROUTES.length} real MeshRuntime routes driven, ${edges.length} production transition edges checked, districts from ${source}: ${districts.join(', ')}; districts per route: ${report}; handoff and consecutive-route negative controls fire; resident encoded payload accounted for ${residency.length} routes, heaviest ${tightest.route} at ${tightest.total} of ${tightest.ceiling} bytes (encoded payload only, not GPU memory).`);

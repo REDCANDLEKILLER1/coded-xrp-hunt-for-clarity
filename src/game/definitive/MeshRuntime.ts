@@ -21,6 +21,8 @@ import {BullionReachScene} from './BullionReachScene';
 import {beginBullionLanding} from './BullionLanding';
 import {FogMoonScene} from './FogMoonScene';
 import {HangarScene} from './HangarScene';
+import {DeckRoomScene} from './DeckRoomScene';
+import {DECK_ROOMS,type DeckFloorData} from './DeckRooms';
 import {beginFogLanding} from './FogMoon';
 import {initialSpaceCheckpoint} from './SpaceCheckpoint';
 import {beginRevisit,revisitCheckpoint} from './RevisitTravel';
@@ -291,14 +293,65 @@ export class MeshRuntime {
     }
   }
 
-  async showHangar(save:CampaignSave):Promise<void>{
+  async showHangar(save:CampaignSave,entry:'pad'|'blastdoor'='pad'):Promise<void>{
     this.root.dataset.review='hangar';this.root.hidden=false;this.hud.hidden=false;this.status.textContent='Entering the ventral hangar…';this.controls.replaceChildren();this.resize();this.startLoop();
     const loaded=await this.controller.change(async signal=>{
       const [room,fighter,hero]=await loadModels(['hangar_room','fighter_neon_starblade','xrpman_sentinel_nov08'],signal);let scene:HangarScene|undefined;
-      try{scene=new HangarScene({renderer:this.renderer,environment:this.environment.texture,root:this.root,save,room,fighter,hero});if(signal.aborted)throw new DOMException('Scene load cancelled','AbortError');return scene;}
+      try{scene=new HangarScene({renderer:this.renderer,environment:this.environment.texture,root:this.root,save,room,fighter,hero,entry,onBlastDoor:()=>void this.showDeckRoom(save,'checkpoint','S')});if(signal.aborted)throw new DOMException('Scene load cancelled','AbortError');return scene;}
       catch(error){if(scene)scene.dispose();else{disposeObject(room.scene);disposeObject(fighter.scene);disposeObject(hero.scene);}throw error;}
     });
     if(loaded)this.hud.hidden=true;else if(this.controller.lastError){this.hud.dataset.recovery="true";this.status.textContent=`The hangar could not load: Your checkpoint is retained. Try again.`;const retry=document.createElement('button');retry.textContent='Retry hangar';retry.addEventListener('click',()=>void this.showHangar(save));this.controls.replaceChildren(retry);}
+  }
+
+  /** The fade veil for Deck 01 room swaps (Michael's design,
+   * 2026-12-20): the swap happens under full black, so no seam,
+   * exterior or cutaway face is ever visible between rooms. */
+  private fadeVeil:HTMLDivElement|null=null;
+  private veil(show:boolean):Promise<void>{
+    if(!this.fadeVeil){
+      this.fadeVeil=document.createElement('div');
+      this.fadeVeil.style.cssText='position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .3s ease;z-index:80;';
+      this.root.appendChild(this.fadeVeil);
+    }
+    this.fadeVeil.style.opacity=show?'1':'0';
+    return new Promise(resolve=>setTimeout(resolve,show?320:60));
+  }
+
+  /** One Deck 01 room, entered through one of its doors. Rooms are
+   * Michael's Meshy models as-is; only one is ever loaded. */
+  async showDeckRoom(save:CampaignSave,roomId:string,entryDoorId:string):Promise<void>{
+    const def=DECK_ROOMS[roomId];
+    if(!def||!def.model||!def.floorUrl)return;
+    this.root.dataset.review='deck01';this.root.hidden=false;this.hud.hidden=false;this.status.textContent=`Entering ${def.label.toLowerCase()}…`;this.controls.replaceChildren();this.resize();this.startLoop();
+    await this.veil(true);
+    let loaded=false;
+    try{
+      loaded=await this.controller.change(async signal=>{
+        const [room,hero]=await loadModels([def.model!.id,'xrpman_sentinel_nov08'],signal);
+        let floor:DeckFloorData;
+        try{
+          const res=await fetch(def.floorUrl!,{signal});
+          if(!res.ok)throw new Error(`Floor data unavailable (${res.status})`);
+          floor=await res.json() as DeckFloorData;
+        }catch(error){disposeObject(room.scene);disposeObject(hero.scene);throw error;}
+        let scene:DeckRoomScene|undefined;
+        try{
+          scene=new DeckRoomScene({renderer:this.renderer,environment:this.environment.texture,root:this.root,save,room,hero,def,floor,entryDoorId,onDoor:(doorId)=>{
+            const door=def.doors.find(d=>d.id===doorId);
+            if(!door||!door.to)return false;
+            if(door.to==='hangar'){void this.showHangar(save,'blastdoor');return true;}
+            const target=DECK_ROOMS[door.to[0]];
+            if(!target||!target.model)return false;
+            void this.showDeckRoom(save,door.to[0],door.to[1]);
+            return true;
+          }});
+          if(signal.aborted)throw new DOMException('Scene load cancelled','AbortError');
+          return scene;
+        }
+        catch(error){if(scene)scene.dispose();else{disposeObject(room.scene);disposeObject(hero.scene);}throw error;}
+      });
+    }finally{await this.veil(false);}
+    if(loaded)this.hud.hidden=true;else if(this.controller.lastError){this.hud.dataset.recovery="true";this.status.textContent=`${def.label} could not load: Your checkpoint is retained. Try again.`;const retry=document.createElement('button');retry.textContent='Retry';retry.addEventListener('click',()=>void this.showDeckRoom(save,roomId,entryDoorId));this.controls.replaceChildren(retry);}
   }
 
   async showDistrictConnector(save:CampaignSave,destination:'civic'|'boarding'):Promise<void>{

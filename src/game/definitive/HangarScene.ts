@@ -8,7 +8,7 @@ import {bindFocusPolicy} from './FocusPolicy';
 import {makeNeutralXRPManIdle} from './CharacterNeutralIdle';
 import {floorCellAt,floorHeightAt,HANGAR_SCALE,HANGAR_ROOM_Z} from './HangarFloor';
 import './surface.css';
-interface Host{renderer:WebGLRenderer;environment:Texture;root:HTMLElement;save:CampaignSave;room:GLTF;fighter:GLTF;hero:GLTF}
+interface Host{renderer:WebGLRenderer;environment:Texture;root:HTMLElement;save:CampaignSave;room:GLTF;fighter:GLTF;hero:GLTF;onBlastDoor?:()=>void;entry?:'pad'|'blastdoor'}
 const EYE=1.68;
 /**
  * The set is Michael's Meshy image-to-3D hangar (2026-12-19): an open-top
@@ -98,9 +98,15 @@ export class HangarScene implements ManagedScene{
   private readonly ray=new Raycaster();private readonly ground=new Plane(new Vector3(0,1,0),0);
   private active=false;private paused=false;private allegiance:'red'|'green'='red';private firstPerson=false;
   private yaw=SPAWN.yaw;private fpPitch=0;private tpPitch=TP_PITCH_DEFAULT;private tpZoom=1;private fpZoom=1;private age=0;private hudClock=0;private clip='';
+  /** Entry point + blast-door latch for the Deck 01 handoff (2026-12-20):
+   * arriving from the deck spawns at the blast door, facing the pad. */
+  private readonly spawnAt:{x:number;z:number;yaw:number;heading:number};
+  private exitFired=false;
   private readonly keys=new Set<string>();private target:Vector3|null=null;
   private readonly touches=new Map<number,Vector2>();private movePointer:number|null=null;private cameraPointer:number|null=null;private pinch:number|null=null;
   constructor(private readonly host:Host){
+    this.spawnAt=host.entry==='blastdoor'?{x:0,z:-10.6,yaw:Math.PI,heading:0}:{x:SPAWN.x,z:SPAWN.z,yaw:SPAWN.yaw,heading:SPAWN_HEADING};
+    this.yaw=this.spawnAt.yaw;
     this.hero=host.hero.scene;this.mixer=new AnimationMixer(this.hero);
     // Same hero, same scale BoardingScene uses: native Meshy 1.70 m
     // brought to the Sentinel's canonical 1.9304 m.
@@ -149,7 +155,7 @@ export class HangarScene implements ManagedScene{
     const fit=new Box3().setFromObject(this.ship),fc=fit.getCenter(new Vector3());
     const hx=(fit.max.x-fit.min.x)/2*.94,hz=(fit.max.z-fit.min.z)/2*.94;
     this.shipBox={minX:fc.x-hx,maxX:fc.x+hx,minZ:fc.z-hz,maxZ:fc.z+hz};
-    this.hero.position.set(SPAWN.x,floorHeightAt(SPAWN.x,SPAWN.z),SPAWN.z);this.hero.rotation.y=SPAWN_HEADING;this.hero.visible=true;this.scene.add(this.hero);
+    this.hero.position.set(this.spawnAt.x,floorHeightAt(this.spawnAt.x,this.spawnAt.z),this.spawnAt.z);this.hero.rotation.y=this.spawnAt.heading;this.hero.visible=true;this.scene.add(this.hero);
     this.ui.className='surface-ui hangar-ui';this.buildUI();
     bindFocusPolicy(this.lifetime.signal,()=>this.clearInput(),this.pause);
     this.bindInput();this.applyAllegiance();this.updateCamera(0,true);this.paint();
@@ -336,7 +342,7 @@ export class HangarScene implements ManagedScene{
     this.clearInput();
     this.hero.visible=!this.firstPerson;this.viewButton.textContent=this.firstPerson?'3RD PERSON':'1ST PERSON';this.updateCamera(0,true);this.paint();
   }
-  private resetToSpawn():void{if(!this.canAct())return;this.clearInput();this.hero.position.set(SPAWN.x,floorHeightAt(SPAWN.x,SPAWN.z),SPAWN.z);this.yaw=SPAWN.yaw;this.fpPitch=0;this.tpPitch=TP_PITCH_DEFAULT;this.tpZoom=1;this.fpZoom=1;this.hero.rotation.y=SPAWN_HEADING;this.updateCamera(0,true);this.paint();}
+  private resetToSpawn():void{if(!this.canAct())return;this.clearInput();this.hero.position.set(this.spawnAt.x,floorHeightAt(this.spawnAt.x,this.spawnAt.z),this.spawnAt.z);this.yaw=this.spawnAt.yaw;this.fpPitch=0;this.tpPitch=TP_PITCH_DEFAULT;this.tpZoom=1;this.fpZoom=1;this.hero.rotation.y=this.spawnAt.heading;this.updateCamera(0,true);this.paint();}
   private play(name:string):void{
     if(name===this.clip)return;
     const clips=this.host.hero.animations;
@@ -402,6 +408,14 @@ export class HangarScene implements ManagedScene{
       const angle=Math.atan2(direction.x,direction.z);
       this.hero.rotation.y+=Math.atan2(Math.sin(angle-this.hero.rotation.y),Math.cos(angle-this.hero.rotation.y))*Math.min(1,dt*10);
     }
+    // The blast door is Deck 01's front step: crossing its threshold
+    // hands off to the Checkpoint (the runtime fades and swaps rooms).
+    // The line sits at -11.05, NOT at the door face: the probed floor's
+    // walkable cross gives out at z ~-11.6 and the target clamp +
+    // arrival deadband stop him ~0.35 m short of that (measured stall
+    // -11.22 in the 2026-12-20 walk proof) -- a trigger at the face
+    // would be unreachable. -11.05 is standing at the door.
+    if(this.host.onBlastDoor&&!this.exitFired&&Math.abs(this.hero.position.x)<3&&this.hero.position.z<-11.05){this.exitFired=true;this.host.onBlastDoor();}
     // The Nov-08 Meshy Sentinel's real Running clip while moving; the
     // neutral idle (Round 31 swap above) the moment movement stops.
     this.play(walking?'Running':'Idle');this.mixer.update(dt);this.updateCamera(dt);
@@ -445,7 +459,7 @@ export class HangarScene implements ManagedScene{
   private paint():void{
     this.status.textContent=`VENTRAL HANGAR · HERO PAD\nALLEGIANCE ${this.allegiance.toUpperCase()} · ${this.firstPerson?'1ST PERSON':'3RD PERSON'}${this.paused?' · PAUSED':''}`;
     this.hint.textContent=this.firstPerson?'TOUCH THE FLOOR: RUN THERE · TWO FINGERS: LOOK · PINCH: ZOOM':'HOLD + DRAG TO RUN · TWO FINGERS TO ORBIT / ZOOM';
-    if(this.host.save.testSlot)Object.assign(this.ui.dataset,{position:JSON.stringify(this.hero.position.toArray()),allegiance:this.allegiance,view:this.firstPerson?'fp':'tp',paused:String(this.paused),yaw:this.yaw.toFixed(2),pitch:(this.firstPerson?this.fpPitch:this.tpPitch).toFixed(2),zoom:(this.firstPerson?this.fpZoom:this.tpZoom).toFixed(2),target:this.target?JSON.stringify(this.target.toArray()):'null',waypoint:this.route[0]?JSON.stringify(this.route[0].toArray()):'null'});
+    if(this.host.save.testSlot)Object.assign(this.ui.dataset,{position:JSON.stringify(this.hero.position.toArray()),allegiance:this.allegiance,view:this.firstPerson?'fp':'tp',paused:String(this.paused),yaw:this.yaw.toFixed(2),pitch:(this.firstPerson?this.fpPitch:this.tpPitch).toFixed(2),zoom:(this.firstPerson?this.fpZoom:this.tpZoom).toFixed(2),target:this.target?JSON.stringify(this.target.toArray()):'null',waypoint:this.route[0]?JSON.stringify(this.route[0].toArray()):'null',shipbox:this.shipBox?JSON.stringify(this.shipBox):'null'});
   }
   render():void{this.camera.aspect=this.host.root.clientWidth/Math.max(1,this.host.root.clientHeight);this.camera.updateProjectionMatrix();this.host.renderer.render(this.scene,this.camera);if(this.host.save.testSlot)Object.assign(this.ui.dataset,{triangles:String(this.host.renderer.info.render.triangles),calls:String(this.host.renderer.info.render.calls)});}
   dispose():void{this.active=false;this.clearInput();this.lifetime.abort();this.mixer.stopAllAction();this.mixer.uncacheRoot(this.hero);disposeObject(this.scene);this.ui.remove();}

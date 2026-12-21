@@ -312,7 +312,7 @@ watchForUpdates(import.meta.url);
 void game.start().then(() => {
   const params = new URLSearchParams(location.search);
 
-  if (['model', 'character', 'crew', 'boarding', 'walkthrough', 'civic', 'landing', 'space', 'mars', 'excavation', 'fog', 'bullion', 'hangar'].includes(params.get('review') ?? '') || params.has('model')) {
+  if (['model', 'character', 'crew', 'boarding', 'walkthrough', 'civic', 'landing', 'space', 'mars', 'excavation', 'fog', 'bullion', 'hangar', 'deck01'].includes(params.get('review') ?? '') || params.has('model')) {
     map.hide(); game.suspend(); boarding.setEnabled(false); onFoot.hide(); space.hide();
     gameShell.hidden = false; canvas.style.visibility = 'hidden';
     void import('./game/definitive/MeshRuntime').then(async ({ MeshRuntime }) => {
@@ -329,6 +329,13 @@ void game.start().then(() => {
       else if (params.get('review') === 'mars') {const {prepareMarsReliefReview}=await import('./game/definitive/MarsRelief');const ready=prepareMarsReliefReview(definitiveSave);if(!ready.ok)throw new Error('The isolated Mars section save is unavailable');if(definitiveSave.snapshot.location.mode==='space')await meshRuntime.showSpace(definitiveSave);else if(savedChapterScene(definitiveSave)==='fog')await meshRuntime.showFogMoon(definitiveSave);else await meshRuntime.showMars(definitiveSave);}
       else if (params.get('review') === 'excavation') {const {prepareExcavationReview}=await import('./game/definitive/MarsExcavation');const ready=prepareExcavationReview(definitiveSave);if(!ready.ok)throw new Error('The isolated extraction section save is unavailable');if(definitiveSave.snapshot.location.mode==='space')await meshRuntime.showSpace(definitiveSave);else if(savedChapterScene(definitiveSave)==='fog')await meshRuntime.showFogMoon(definitiveSave);else await meshRuntime.showMars(definitiveSave);}
       else if (params.get('review') === 'hangar') { await meshRuntime.showHangar(definitiveSave); }
+      else if (params.get('review') === 'deck01') {
+        // Isolated Deck 01 room review: ?review=deck01&room=checkpoint&door=N
+        // drops straight into one room at one door (walk tests, phone checks).
+        const room=params.get('room')??'checkpoint';
+        const door=params.get('door')??'S';
+        await meshRuntime.showDeckRoom(definitiveSave, room, door);
+      }
       else if (params.get('review') === 'walkthrough') {
         // Isolated planning space (PR #146, ported round 29): no
         // enemy spawn, damage, quests, or campaign writes.

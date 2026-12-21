@@ -1704,6 +1704,96 @@
       "bytes": 261156,
       "sha256": "e41ddf94d0bd76effc841e4c05f92cae5df105808264df8879fb46082984f02e",
       "notes": "Approved Meshy open blast-doorframe with embedded 512px PBR maps, reused by all seven Warship doors of the peaceful vessel. Textured master retained separately."
+    },
+    "deck01_checkpoint": {
+      "src": "/assets/models/deck01_checkpoint.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 25479732,
+      "sha256": "2d9f125ba9751ed6cb4b0e23d5774a1f8ea90f9795c64f987ebf344661056890",
+      "notes": "Deck 01 Security Checkpoint (Michael's Meshy generate from D01-01 v04, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed; two centre doors CUT by Remy (Michael's tap 2026-12-20) -- no built geometry. Probed floor: public/assets/deck01/checkpoint.floor.json."
+    },
+    "deck01_atrium": {
+      "src": "/assets/models/deck01_atrium.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 24062736,
+      "sha256": "ca926f04a26e9871d69f6854f7659442c1831ebb9aee0d08de9faa998ce57d6c",
+      "notes": "Deck 01 Security Atrium (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/atrium.floor.json."
+    },
+    "deck01_junction": {
+      "src": "/assets/models/deck01_junction.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 24489980,
+      "sha256": "2411d9da82f19d1ff1372a591bcac3e957d61dee38ddbdd6e6006dd553ac3ff5",
+      "notes": "Deck 01 Engineering Junction (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/junction.floor.json."
+    },
+    "deck01_reactor": {
+      "src": "/assets/models/deck01_reactor.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 24248808,
+      "sha256": "2e890aef7a87022e2fe7ad264873440db5bbfc29725877c4e62476e9f744c90e",
+      "notes": "Deck 01 Reactor Corridor (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris (staged decimation), floor levelled/zeroed. Probed floor: public/assets/deck01/reactor.floor.json."
+    },
+    "deck01_lobby": {
+      "src": "/assets/models/deck01_lobby.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 23690388,
+      "sha256": "ae03f6679e5dcf69b5bef8a057de383f586b553482638cc20ff541c4aaa6989f",
+      "notes": "Deck 01 Elevator Lobby (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/lobby.floor.json."
+    },
+    "deck01_repair": {
+      "src": "/assets/models/deck01_repair.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 22660288,
+      "sha256": "b7b322a89b116103206315df5c173e090720cc7d801a907168dd1b0a2ec3ebeb",
+      "notes": "Deck 01 Repair Bay (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/repair.floor.json."
+    },
+    "deck01_cargo": {
+      "src": "/assets/models/deck01_cargo.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 22117468,
+      "sha256": "e4fec29954177f2946165a493ef4d12b840a21cc215e75438d7b110b21ea25a7",
+      "notes": "Deck 01 Cargo Hold (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/cargo.floor.json."
+    },
+    "deck01_crew": {
+      "src": "/assets/models/deck01_crew.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 21458856,
+      "sha256": "2d5442c7b6cfcc054415be26c2cb2283e651c0fd7d0ad7b8ed2f956012fe65a4",
+      "notes": "Deck 01 Crew Access (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/crew.floor.json."
+    },
+    "deck01_shield": {
+      "src": "/assets/models/deck01_shield.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 23164532,
+      "sha256": "2c0ed378eeea8800000ae9df0212c13db139800189f940ca21291d252eb0bbdb",
+      "notes": "Deck 01 Shield Cache (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/shield.floor.json."
     }
   },
   "audio": {
