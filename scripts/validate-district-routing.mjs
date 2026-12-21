@@ -252,7 +252,15 @@ const districtCeilingByModel = new Map(registryEntries.map(entry => [entry.model
 // several times that, which is the owner's accepted trade on his
 // device, with a low-memory opt-out in the loader. Ceiling below is
 // the measured room total plus the renderer allowance and margin.
-const ROUTE_CEILINGS = new Map([['showHangar', 35_500_000], ['showDeckRoom', 31_000_000], ['preloadDeck01', 213_000_000]]);
+// Connected hangar+Checkpoint (2026-12-21, Michael's order: "open the
+// big bay doors... connect at least those two rooms"): showHangar now
+// also holds the Checkpoint annex (25,479,732) beside the hangar set
+// with its cut bay-door panels (hangar_connected 26,154,900 replaces
+// hangar_room). Full resident set 60,599,928 encoded; the Checkpoint
+// is shared with preloadDeck01, so whichever route loads first is
+// where its request is counted -- ceilings cover full residency both
+// ways.
+const ROUTE_CEILINGS = new Map([['showHangar', 61_500_000], ['showDeckRoom', 31_000_000], ['preloadDeck01', 213_000_000]]);
 assert.ok(Number.isFinite(residentCeiling) && residentCeiling > 0, 'no resident payload ceiling could be resolved from the district registry');
 
 /** Distinct model ids a route requests. Instances and repeat requests are the same file. */

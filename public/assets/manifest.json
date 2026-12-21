@@ -1442,16 +1442,6 @@
       "sha256": "f34cc6abfa191f73fe267f7656c2c9ce32483227c86dd14cab78210fad29b781",
       "notes": "Blender-authored eight-sector cutaway architecture from shared metre layout. Security Atrium, Engineering and Command Access use a restyled and batched CC0 Kenney Space Station structural subset; see docs/definitive/BOARDING_ASSET_CREDITS.md. Embedded materials and BoardingScene consumer."
     },
-    "hangar_room": {
-      "src": "/assets/models/hangar_room.glb",
-      "type": "model",
-      "scenes": [
-        "hangar"
-      ],
-      "bytes": 26024032,
-      "sha256": "80b27510fa6976c8cb6882375af8571c7fb78c580ff6e03f7e5c90948f9011fc",
-      "notes": "Michael's Meshy image-to-3D hangar set (2026-12-19, from his concept plate): one merged mesh, ~350k tris after the runtime decimation of the 4.83M-tri master, 2048px maps. Open-top diorama room 1.81 x 1.90 x 0.66 model units, scaled x20 in HangarScene (deck ~36 x 38 m); hero pad front-centre, four parking bays, gantry crane, control booth, blast door aft. Floor following uses the probed heightfield in src/game/definitive/HangarFloor.ts. Master kept outside the repo under coded-assets/hangar-v2."
-    },
     "space_regulator_drone": {
       "src": "/assets/models/space_regulator_drone.glb",
       "type": "model",
@@ -1794,6 +1784,16 @@
       "bytes": 23164532,
       "sha256": "2c0ed378eeea8800000ae9df0212c13db139800189f940ca21291d252eb0bbdb",
       "notes": "Deck 01 Shield Cache (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/shield.floor.json."
+    },
+    "hangar_connected": {
+      "src": "/assets/models/hangar_connected.glb",
+      "type": "model",
+      "scenes": [
+        "hangar"
+      ],
+      "bytes": 26154900,
+      "sha256": "fb6752baf2f690d4b294afa8f95e69223ce81c6f6ff55e0b0c7d1178a6b9f134",
+      "notes": "Hangar + animated bay doors (2026-12-21, Michael's order: connect hangar and Checkpoint, doors animated): hangar_room mesh bisected at the door planes and face-separated into hangar_open + bay_door_left/right -- no built geometry, UVs intact (boolean solvers mangled this mesh; bisect+separation is the method). Panels slide apart on approach; Checkpoint annexed beyond the doors in HangarScene. Cut script: coded-assets/hangar-connected/cut_bay_doors.py. Original hangar_room master kept outside the repo under coded-assets/hangar-v2."
     }
   },
   "audio": {

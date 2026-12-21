@@ -1,12 +1,15 @@
 /**
- * Probed floor heightfield for Michael's Meshy hangar set (2026-12-19):
+ * Probed floor heightfield for Michael's Meshy hangar set (2026-12-19;
+ * north rows j>=32 probed 2026-12-21 when the bay doors connected --
+ * the original grid stopped halfway down the hangar, which is why he
+ * could not walk to the doors; j=46 is the painted door tunnel):
  * Blender raycast grid over hangar_runtime.glb, heights in model units
  * (Blender Z), null where no floor (wall mass / void). Model->world in
  * HangarScene: worldX = modelX * 20, worldZ = -modelY * 20 - 6,
  * worldY = (modelZ - DECK) * 20.
  */
 export const HANGAR_FLOOR = {
-  x0: -0.85, y0: -0.92, step: 0.04, nx: 43, ny: 33, deck: -0.29,
+  x0: -0.85, y0: -0.92, step: 0.04, nx: 43, ny: 49, deck: -0.29,
   rows: [
 [null,null,null,null,null,null,null,null,null,null,null,null,-0.253,-0.272,-0.271,-0.268,-0.269,-0.269,-0.269,-0.269,-0.269,-0.254,-0.247,-0.247,-0.247,-0.264,-0.271,-0.271,-0.271,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
 [null,null,null,null,null,null,null,null,null,-0.241,-0.219,-0.219,-0.246,-0.271,-0.271,-0.27,-0.268,-0.285,-0.286,-0.282,-0.27,-0.255,-0.247,-0.247,-0.247,-0.265,-0.27,-0.27,-0.271,-0.271,-0.27,-0.272,-0.272,null,null,null,null,null,null,null,null,null,null],
@@ -39,8 +42,24 @@ export const HANGAR_FLOOR = {
 [null,null,null,null,null,null,null,null,null,null,null,-0.286,-0.283,-0.283,-0.283,-0.282,-0.283,-0.283,-0.286,-0.282,-0.287,-0.286,-0.286,-0.287,-0.287,-0.287,-0.287,-0.286,-0.286,-0.29,-0.282,-0.282,-0.286,-0.283,-0.283,-0.283,-0.283,-0.283,-0.283,-0.282,-0.287,null,null],
 [null,null,null,null,null,-0.11,null,null,null,null,null,-0.285,-0.283,-0.283,-0.283,-0.283,-0.283,-0.283,-0.286,-0.282,-0.287,-0.282,-0.286,-0.287,-0.287,-0.287,-0.287,-0.286,-0.287,-0.29,-0.282,-0.284,-0.286,-0.285,-0.282,-0.282,-0.282,-0.283,-0.283,-0.282,null,null,null],
 [null,null,null,null,null,null,null,null,null,null,null,null,-0.283,-0.283,-0.283,-0.283,-0.283,-0.283,-0.286,-0.282,-0.288,-0.282,-0.286,-0.287,-0.287,-0.287,-0.287,-0.287,-0.287,-0.29,-0.282,-0.288,-0.286,-0.285,-0.283,-0.282,-0.283,-0.283,-0.283,-0.284,null,null,null],
-[null,null,null,null,null,null,-0.111,null,null,null,null,null,null,null,null,null,null,null,-0.286,-0.286,-0.286,-0.286,-0.286,-0.286,-0.286,-0.286,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
-[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
+[null,null,null,null,null,null,-0.111,-0.33,null,-0.286,-0.287,-0.287,-0.283,-0.283,-0.283,-0.283,-0.283,-0.283,-0.285,-0.283,-0.288,-0.282,-0.286,-0.287,-0.287,-0.286,-0.287,-0.287,-0.287,-0.29,-0.282,-0.288,-0.286,-0.285,-0.283,-0.282,-0.282,-0.282,-0.283,-0.284,-0.287,-0.288,null],
+[null,null,null,null,null,null,null,-0.33,-0.286,-0.286,-0.287,-0.287,-0.283,-0.283,-0.283,-0.283,-0.283,-0.283,-0.282,-0.286,-0.287,-0.283,-0.286,-0.287,-0.287,-0.286,-0.287,-0.286,-0.286,-0.289,-0.282,-0.288,-0.286,-0.284,-0.283,-0.283,-0.283,-0.283,-0.283,-0.287,-0.287,-0.288,null],
+[null,null,null,null,null,null,null,null,-0.33,null,-0.287,-0.286,-0.286,-0.286,-0.33,-0.282,-0.282,-0.283,-0.287,-0.285,-0.287,-0.282,-0.289,-0.33,-0.287,-0.286,-0.286,-0.287,-0.286,-0.286,-0.282,-0.287,-0.285,-0.286,-0.282,-0.284,-0.286,-0.286,-0.286,-0.286,-0.287,-0.287,-0.261],
+[null,null,null,null,null,null,null,null,-0.33,-0.287,-0.287,-0.286,-0.286,-0.286,-0.285,-0.285,-0.285,-0.285,-0.284,-0.284,-0.282,-0.283,-0.29,-0.286,-0.287,-0.286,-0.286,-0.287,-0.286,-0.286,-0.282,-0.286,-0.284,-0.287,-0.287,-0.287,-0.287,-0.287,-0.287,-0.287,-0.286,-0.287,-0.287],
+[null,null,null,null,null,null,null,null,null,-0.287,-0.287,-0.287,-0.286,-0.286,-0.286,-0.286,-0.286,-0.286,-0.286,-0.286,-0.282,-0.283,-0.289,-0.286,-0.287,-0.286,-0.287,-0.286,-0.286,-0.286,-0.283,-0.287,-0.285,-0.285,-0.286,-0.286,-0.286,-0.286,-0.287,-0.287,-0.286,-0.286,null],
+[null,null,null,null,null,null,null,null,null,-0.33,null,-0.287,-0.286,-0.286,-0.285,-0.285,-0.285,-0.285,-0.286,-0.286,-0.281,-0.288,-0.286,-0.286,-0.287,-0.287,-0.286,-0.286,-0.286,-0.286,-0.283,-0.288,-0.284,-0.286,-0.283,-0.284,-0.284,-0.284,-0.285,-0.287,-0.286,-0.287,-0.33],
+[null,null,null,null,null,null,null,null,null,-0.33,-0.287,-0.286,-0.286,-0.286,-0.283,-0.283,-0.283,-0.283,-0.284,-0.286,-0.282,-0.289,-0.286,-0.286,-0.287,-0.286,-0.286,-0.287,-0.286,-0.286,-0.283,-0.288,-0.283,-0.283,-0.282,-0.282,-0.283,-0.283,-0.283,-0.286,-0.286,null,-0.33],
+[null,null,null,null,null,null,null,null,null,null,-0.33,-0.286,-0.286,-0.286,-0.283,-0.283,-0.283,-0.283,-0.283,-0.286,-0.282,-0.287,-0.285,-0.286,-0.287,-0.286,-0.287,-0.287,-0.286,-0.286,-0.283,-0.287,-0.283,-0.282,-0.282,-0.282,-0.282,-0.282,-0.283,-0.286,-0.286,null,-0.33],
+[null,null,null,null,null,null,null,null,null,null,-0.33,-0.33,-0.287,-0.286,-0.284,-0.283,-0.282,-0.283,-0.283,-0.282,-0.283,-0.287,-0.282,-0.286,-0.286,-0.287,-0.287,-0.287,-0.286,-0.286,-0.283,-0.288,-0.283,-0.282,-0.283,-0.282,-0.282,-0.283,-0.283,-0.286,-0.286,null,-0.33],
+[null,null,null,null,null,null,null,null,null,null,-0.33,-0.287,-0.287,-0.286,-0.285,-0.282,-0.282,-0.283,-0.283,-0.286,-0.283,-0.289,-0.283,-0.286,-0.286,-0.286,-0.287,-0.287,-0.287,-0.286,-0.286,-0.286,-0.283,-0.282,-0.283,-0.283,-0.283,-0.283,-0.283,-0.287,-0.287,null,-0.33],
+[null,null,null,null,null,null,null,null,null,null,null,-0.286,-0.287,-0.285,-0.285,-0.283,-0.283,-0.283,-0.284,-0.286,-0.284,-0.288,-0.283,-0.286,-0.287,-0.286,-0.287,-0.287,-0.287,-0.286,-0.285,-0.287,-0.283,-0.286,-0.283,-0.283,-0.283,-0.283,-0.285,-0.286,-0.287,-0.286,-0.33],
+[null,null,null,null,null,null,null,null,null,null,null,-0.33,null,-0.285,-0.286,-0.286,-0.285,-0.285,-0.286,-0.286,-0.286,-0.288,-0.283,-0.287,-0.287,-0.286,-0.287,-0.287,-0.287,-0.286,-0.286,-0.288,-0.284,-0.286,-0.286,-0.286,-0.286,-0.286,-0.286,-0.286,-0.287,-0.286,-0.33],
+[null,null,null,null,null,null,null,null,null,null,null,-0.298,-0.286,-0.288,-0.286,-0.287,-0.287,-0.288,-0.288,-0.288,-0.286,-0.289,-0.284,-0.289,-0.286,-0.286,-0.287,-0.287,-0.287,-0.286,-0.289,-0.289,-0.285,-0.287,-0.286,-0.286,-0.286,-0.286,-0.286,-0.286,-0.288,-0.286,null],
+[null,null,null,null,null,null,null,null,null,null,null,null,-0.33,-0.286,-0.287,-0.288,-0.288,-0.288,-0.288,-0.287,-0.287,-0.286,-0.286,-0.29,-0.286,-0.287,-0.286,-0.287,-0.286,-0.286,-0.29,-0.286,-0.286,-0.285,-0.285,-0.285,-0.285,-0.285,-0.285,-0.285,-0.286,-0.33,null],
+[null,null,null,null,null,null,null,null,null,null,null,null,-0.33,-0.33,-0.269,-0.286,-0.285,-0.258,-0.33,-0.286,-0.286,-0.273,-0.33,-0.289,-0.286,-0.286,-0.286,-0.286,-0.286,-0.286,-0.29,-0.286,-0.284,-0.33,null,-0.254,-0.33,-0.252,-0.286,-0.286,-0.253,-0.33,null],
+[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,-0.286,-0.286,-0.286,-0.286,null,null,null,null,null,null,null,null,null,null,null,null,null],
+[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,-0.286,-0.286,-0.286,-0.286,null,null,null,null,null,null,null,null,null,null,null,null,null],
+[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,-0.286,-0.286,-0.286,-0.286,null,null,null,null,null,null,null,null,null,null,null,null,null]
   ] as (number | null)[][],
 };
 export const HANGAR_SCALE = 20;
@@ -50,11 +69,13 @@ export const HANGAR_ROOM_Z = -6;
  * void past the rim. This is the walkability mask: if there is no
  * floor cell under his boots, he cannot stand there.
  *
- * Threshold row (j=31, centre cells, painted 2026-12-21): the probe
- * grid stopped one row short of the blast door, so the fade fired a
- * metre early and Michael could not walk to the door. Column probes
- * confirm the deck plate runs to the door base (floor ~0.08 worldY
- * at z -12.0, door mass at -12.6); these cells record that floor. */
+ * Threshold row (j=31, centre cells, painted 2026-12-21) and the
+ * north extension (j>=32, probed same day): the original grid ended
+ * at z -13.2, halfway down the 38 m hangar -- the bay doors stand at
+ * z -23.7, so he could never walk to them and the old fade fired in
+ * open floor. The deck runs the full depth; the grid now does too,
+ * ending in the painted door tunnel (j=46..48) across the
+ * Checkpoint south wall band into its standable floor. */
 export function floorCellAt(x: number, z: number): number | null {
   const mx = x / HANGAR_SCALE;
   const my = -(z - HANGAR_ROOM_Z) / HANGAR_SCALE;

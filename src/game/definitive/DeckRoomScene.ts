@@ -175,7 +175,11 @@ export class DeckRoomScene implements ManagedScene{
     this.touches.clear();this.pinch=null;this.keys.clear();
   }
   private canAct():boolean{return this.active&&!this.paused;}
-  setActive(value:boolean):void{this.active=value;this.ui.hidden=!value;window.dispatchEvent(new CustomEvent('coded:music-cue',{detail:{cue:'silence'}}));}
+  setActive(value:boolean):void{this.active=value;this.ui.hidden=!value;
+    // Same cue as the hangar: the music plays through the whole ship
+    // (Michael, 2026-12-21). Re-cueing the playing track is a no-op in
+    // MusicDirector, so room swaps never restart it.
+    window.dispatchEvent(new CustomEvent('coded:music-cue',{detail:{cue:value?'warship_home':'silence'}}));}
   private readonly pause=():void=>{if(this.active){this.paused=true;this.clearInput();this.paint();}};
   private togglePause():void{if(!this.active)return;this.paused=!this.paused;this.clearInput();this.paint();}
   private toggleView():void{
