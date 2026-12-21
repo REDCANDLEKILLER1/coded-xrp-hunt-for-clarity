@@ -39,7 +39,7 @@ export const HANGAR_FLOOR = {
 [null,null,null,null,null,null,null,null,null,null,null,-0.286,-0.283,-0.283,-0.283,-0.282,-0.283,-0.283,-0.286,-0.282,-0.287,-0.286,-0.286,-0.287,-0.287,-0.287,-0.287,-0.286,-0.286,-0.29,-0.282,-0.282,-0.286,-0.283,-0.283,-0.283,-0.283,-0.283,-0.283,-0.282,-0.287,null,null],
 [null,null,null,null,null,-0.11,null,null,null,null,null,-0.285,-0.283,-0.283,-0.283,-0.283,-0.283,-0.283,-0.286,-0.282,-0.287,-0.282,-0.286,-0.287,-0.287,-0.287,-0.287,-0.286,-0.287,-0.29,-0.282,-0.284,-0.286,-0.285,-0.282,-0.282,-0.282,-0.283,-0.283,-0.282,null,null,null],
 [null,null,null,null,null,null,null,null,null,null,null,null,-0.283,-0.283,-0.283,-0.283,-0.283,-0.283,-0.286,-0.282,-0.288,-0.282,-0.286,-0.287,-0.287,-0.287,-0.287,-0.287,-0.287,-0.29,-0.282,-0.288,-0.286,-0.285,-0.283,-0.282,-0.283,-0.283,-0.283,-0.284,null,null,null],
-[null,null,null,null,null,null,-0.111,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
+[null,null,null,null,null,null,-0.111,null,null,null,null,null,null,null,null,null,null,null,-0.286,-0.286,-0.286,-0.286,-0.286,-0.286,-0.286,-0.286,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],
 [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]
   ] as (number | null)[][],
 };
@@ -48,7 +48,13 @@ export const HANGAR_ROOM_Z = -6;
 /** Raw probed floor height (world metres) of the cell under (x, z),
  * or null where the probe found no floor -- wall mass, booth roof, the
  * void past the rim. This is the walkability mask: if there is no
- * floor cell under his boots, he cannot stand there. */
+ * floor cell under his boots, he cannot stand there.
+ *
+ * Threshold row (j=31, centre cells, painted 2026-12-21): the probe
+ * grid stopped one row short of the blast door, so the fade fired a
+ * metre early and Michael could not walk to the door. Column probes
+ * confirm the deck plate runs to the door base (floor ~0.08 worldY
+ * at z -12.0, door mass at -12.6); these cells record that floor. */
 export function floorCellAt(x: number, z: number): number | null {
   const mx = x / HANGAR_SCALE;
   const my = -(z - HANGAR_ROOM_Z) / HANGAR_SCALE;

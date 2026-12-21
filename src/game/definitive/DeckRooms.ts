@@ -140,11 +140,16 @@ export class DeckFloor {
   }
 }
 
-/** Standable here, on the engine's rule (boot cross, step cap)? */
+/** Standable here, on the engine's rule (boot cross, step cap)?
+ * The lower bound matters as much as the cap: cells far below the
+ * zeroed deck datum are the sub-deck slab showing through probe
+ * misses at wall bases and under machinery -- standing there sinks
+ * the hero into the plate (Repair Bay, Michael's phone test
+ * 2026-12-21). Real deck sits at ~0 in every room. */
 export function standable(floor: DeckFloor, x: number, z: number): boolean {
   const ok = (px: number, pz: number) => {
     const h = floor.heightAt(px, pz);
-    return h !== null && h <= 0.62;
+    return h !== null && h >= -0.35 && h <= 0.62;
   };
   return ok(x, z) && ok(x + .3, z) && ok(x - .3, z) && ok(x, z + .3) && ok(x, z - .3);
 }
@@ -179,7 +184,12 @@ export function doorTrigger(floor: DeckFloor, door: DeckDoor): { x: number; z: n
 
 /** Where the player fades in: just inside the entry door's face,
  * facing the room's heart. Heading uses the walkthrough convention
- * (hero faces atan2(f.x, f.z)); camYaw is HangarScene's camera yaw. */
+ * (hero faces atan2(f.x, f.z)); camYaw is HangarScene's camera yaw,
+ * which is the NEGATIVE of heading (camera sits opposite the facing:
+ * pad spawn heading -PI/2 with yaw PI/2). atan2(-ux, -uz) is heading
+ * + PI, not -heading -- that put the camera in front of the hero on
+ * north/south doors and the room read backwards (Michael's phone
+ * test, 2026-12-21). */
 export function entrySpawn(floor: DeckFloor, def: DeckRoomDef, doorId: string): { x: number; z: number; heading: number; camYaw: number } {
   const door = def.doors.find(d => d.id === doorId);
   if (!door) throw new Error(`No door ${doorId} in room ${def.id}`);
@@ -191,6 +201,6 @@ export function entrySpawn(floor: DeckFloor, def: DeckRoomDef, doorId: string): 
     x: face.x + ux * 1.15,
     z: face.z + uz * 1.15,
     heading: Math.atan2(ux, uz),
-    camYaw: Math.atan2(-ux, -uz),
+    camYaw: Math.atan2(-ux, uz),
   };
 }

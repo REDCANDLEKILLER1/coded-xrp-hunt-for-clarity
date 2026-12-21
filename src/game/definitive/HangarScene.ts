@@ -410,12 +410,13 @@ export class HangarScene implements ManagedScene{
     }
     // The blast door is Deck 01's front step: crossing its threshold
     // hands off to the Checkpoint (the runtime fades and swaps rooms).
-    // The line sits at -11.05, NOT at the door face: the probed floor's
-    // walkable cross gives out at z ~-11.6 and the target clamp +
-    // arrival deadband stop him ~0.35 m short of that (measured stall
-    // -11.22 in the 2026-12-20 walk proof) -- a trigger at the face
-    // would be unreachable. -11.05 is standing at the door.
-    if(this.host.onBlastDoor&&!this.exitFired&&Math.abs(this.hero.position.x)<3&&this.hero.position.z<-11.05){this.exitFired=true;this.host.onBlastDoor();}
+    // The line sits at -11.75, at the door mouth: the threshold row
+    // painted into HangarFloor (2026-12-21) lets him walk to the door
+    // itself -- before that the probe grid ended a row short and a
+    // -11.05 line faded him a metre early (Michael's phone test).
+    // Touch clamp + arrival deadband stop him ~-12.05, keyboard can
+    // reach ~-12.4; both cross -11.75. Entry spawn -10.6 stays clear.
+    if(this.host.onBlastDoor&&!this.exitFired&&Math.abs(this.hero.position.x)<3&&this.hero.position.z<-11.75){this.exitFired=true;this.host.onBlastDoor();}
     // The Nov-08 Meshy Sentinel's real Running clip while moving; the
     // neutral idle (Round 31 swap above) the moment movement stops.
     this.play(walking?'Running':'Idle');this.mixer.update(dt);this.updateCamera(dt);
