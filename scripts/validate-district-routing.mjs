@@ -106,7 +106,7 @@ for (const name of Object.getOwnPropertyNames(runtime.MeshRuntime.prototype)) {
   }
 }
 
-const ROUTES = ['showLanding', 'showBoarding', 'showDistrictConnector', 'showCivic', 'showSpace', 'showBullionReach', 'showFogMoon', 'showMars', 'showExcavation', 'showHangar', 'showDeckRoom'];
+const ROUTES = ['showLanding', 'showBoarding', 'showDistrictConnector', 'showCivic', 'showSpace', 'showBullionReach', 'showFogMoon', 'showMars', 'showExcavation', 'preloadDeck01', 'showHangar', 'showDeckRoom'];
 const observed = [];
 for (const route of ROUTES) {
   const stored = new Map();
@@ -114,8 +114,13 @@ for (const route of ROUTES) {
   if (route !== 'showLanding') save.update(draft => { draft.warshipOwned = true; });
   handoffs.length = 0;
   const args = route === 'showDistrictConnector' ? ['civic'] : route === 'showDeckRoom' ? ['checkpoint', 'S'] : [];
+  const requestsBefore = runtime.REQUESTS.length;
   try { await runtime.MeshRuntime.prototype[route].call(host, save, ...args); } catch { /* a route that cannot finish headlessly still recorded its loads */ }
-  observed.push({ route, handoffs: handoffs.map(models => [...models]) });
+  // Residency accounting uses every model the route requested, not
+  // only those inside a change() handoff: preloadDeck01 loads outside
+  // change() by design (background, 2026-12-21) and must not hide
+  // from the payload ceiling.
+  observed.push({ route, handoffs: handoffs.map(models => [...models]), requests: runtime.REQUESTS.slice(requestsBefore) });
 }
 
 assert.ok(observed.some(entry => entry.handoffs.some(models => models.length)),
@@ -144,7 +149,7 @@ assert.deepEqual(overloaded(districts, observed), [],
 const meshRuntimeSource=readFileSync('src/game/definitive/MeshRuntime.ts','utf8');
 const methodBodies=new Map();let current=null;
 for(const line of meshRuntimeSource.split(/\r?\n/)){
-  const start=line.match(/^  async (show[A-Z]\w*)\s*\(/);
+  const start=line.match(/^  async ((?:show[A-Z]|preloadDeck)\w*)\s*\(/);
   if(start){current=start[1];methodBodies.set(current,line+'\n');continue;}
   if(current){
     if(/^  (?:async \w+|hide\s*\(|dispose\s*\(|private )/.test(line)){current=null;continue;}
@@ -233,11 +238,25 @@ const districtCeilingByModel = new Map(registryEntries.map(entry => [entry.model
 // briefly holds both sets (~63.5 MB encoded) while the veil is black -- the
 // same load-then-release pattern as every route here, at movie-set scale.
 // A lighter runtime cut of the rooms is the owner's call, not a silent edit.
-const ROUTE_CEILINGS = new Map([['showHangar', 35_500_000], ['showDeckRoom', 31_000_000]]);
+//
+// Whole-level residency (2026-12-21), the owner's explicit directive
+// after his phone test: "load the whole ship especially the first
+// level... the waiting between the rooms is irritating so it needs to
+// be pre-loaded where you walk in it's already loaded. Even if it
+// takes a little longer at the very beginning." preloadDeck01 loads
+// all nine Deck 01 rooms (211,372,788 encoded bytes) into a session
+// cache after the hangar is up; scenes borrow them, transitions pay
+// only the fade. This deliberately supersedes single-room residency
+// FOR DECK 01 ONLY -- districts above keep their rule. Total encoded
+// residency with hangar set + hero is ~249 MB; decoded memory is
+// several times that, which is the owner's accepted trade on his
+// device, with a low-memory opt-out in the loader. Ceiling below is
+// the measured room total plus the renderer allowance and margin.
+const ROUTE_CEILINGS = new Map([['showHangar', 35_500_000], ['showDeckRoom', 31_000_000], ['preloadDeck01', 213_000_000]]);
 assert.ok(Number.isFinite(residentCeiling) && residentCeiling > 0, 'no resident payload ceiling could be resolved from the district registry');
 
 /** Distinct model ids a route requests. Instances and repeat requests are the same file. */
-const uniqueModels = entry => [...new Set(entry.handoffs.flat())];
+const uniqueModels = entry => [...new Set(entry.requests ?? entry.handoffs.flat())];
 const residency = observed.map(entry => {
   const models = uniqueModels(entry);
   for (const id of models) {
@@ -258,9 +277,9 @@ assert.deepEqual(over.map(row => `${row.route} holds ${row.total} encoded bytes 
 assert.ok(residency.some(row => row.models.length >= 5),
   'no route loads enough models for this accounting to be exercising anything');
 // A duplicated actual request must leave the counted set unchanged.
-const sample=observed.find(entry=>entry.handoffs.flat().length>0);
+const sample=observed.find(entry=>entry.requests.length>0);
 assert.ok(sample);
-assert.deepEqual(uniqueModels({...sample,handoffs:[...sample.handoffs,[sample.handoffs.flat()[0]]]}),uniqueModels(sample),'repeated asset request is counted once');
+assert.deepEqual(uniqueModels({...sample,requests:[...sample.requests,sample.requests[0]]}),uniqueModels(sample),'repeated asset request is counted once');
 
 const tightest = residency.reduce((a, b) => (a.total >= b.total ? a : b));
 

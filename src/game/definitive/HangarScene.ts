@@ -5,10 +5,13 @@ import type {ManagedScene} from './SceneController';
 import {disposeObject} from './ModelAssets';
 import {bindSurfaceButton} from './SurfaceInput';
 import {bindFocusPolicy} from './FocusPolicy';
-import {makeNeutralXRPManIdle} from './CharacterNeutralIdle';
+import {ensureNeutralXRPManIdle} from './CharacterNeutralIdle';
 import {floorCellAt,floorHeightAt,HANGAR_SCALE,HANGAR_ROOM_Z} from './HangarFloor';
 import './surface.css';
-interface Host{renderer:WebGLRenderer;environment:Texture;root:HTMLElement;save:CampaignSave;room:GLTF;fighter:GLTF;hero:GLTF;onBlastDoor?:()=>void;entry?:'pad'|'blastdoor'}
+interface Host{renderer:WebGLRenderer;environment:Texture;root:HTMLElement;save:CampaignSave;room:GLTF;fighter:GLTF;hero:GLTF;onBlastDoor?:()=>void;entry?:'pad'|'blastdoor';
+  /** True when room+fighter+hero come from the preload cache: dispose
+   * detaches instead of destroying (2026-12-21). */
+  borrowed?:boolean}
 const EYE=1.68;
 /**
  * The set is Michael's Meshy image-to-3D hangar (2026-12-19): an open-top
@@ -117,8 +120,7 @@ export class HangarScene implements ManagedScene{
     // Swap in the rig's own neutral bind pose as Idle, in memory only;
     // the GLB is untouched. BoardingScene has done exactly this since
     // Round 31; the hangar's first build missed the port.
-    const neutral=makeNeutralXRPManIdle(this.hero);
-    host.hero.animations=[...host.hero.animations.filter(clip=>clip.name!=='Idle'),neutral];
+    ensureNeutralXRPManIdle(host.hero);
     this.scene.background=new Color(0x04060a);this.scene.fog=new Fog(0x04060a,70,230);
     this.scene.environment=host.environment;this.scene.environmentIntensity=.35;
     // Movie-set lighting for the Meshy set: her texture is baked dark
@@ -463,5 +465,8 @@ export class HangarScene implements ManagedScene{
     if(this.host.save.testSlot)Object.assign(this.ui.dataset,{position:JSON.stringify(this.hero.position.toArray()),allegiance:this.allegiance,view:this.firstPerson?'fp':'tp',paused:String(this.paused),yaw:this.yaw.toFixed(2),pitch:(this.firstPerson?this.fpPitch:this.tpPitch).toFixed(2),zoom:(this.firstPerson?this.fpZoom:this.tpZoom).toFixed(2),target:this.target?JSON.stringify(this.target.toArray()):'null',waypoint:this.route[0]?JSON.stringify(this.route[0].toArray()):'null',shipbox:this.shipBox?JSON.stringify(this.shipBox):'null'});
   }
   render():void{this.camera.aspect=this.host.root.clientWidth/Math.max(1,this.host.root.clientHeight);this.camera.updateProjectionMatrix();this.host.renderer.render(this.scene,this.camera);if(this.host.save.testSlot)Object.assign(this.ui.dataset,{triangles:String(this.host.renderer.info.render.triangles),calls:String(this.host.renderer.info.render.calls)});}
-  dispose():void{this.active=false;this.clearInput();this.lifetime.abort();this.mixer.stopAllAction();this.mixer.uncacheRoot(this.hero);disposeObject(this.scene);this.ui.remove();}
+  dispose():void{this.active=false;this.clearInput();this.lifetime.abort();this.mixer.stopAllAction();this.mixer.uncacheRoot(this.hero);
+    if(this.host.borrowed){this.scene.remove(this.host.room.scene);this.scene.remove(this.ship);this.scene.remove(this.hero);}
+    else disposeObject(this.scene);
+    this.ui.remove();}
 }

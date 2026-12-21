@@ -5,13 +5,17 @@ import type {ManagedScene} from './SceneController';
 import {disposeObject} from './ModelAssets';
 import {bindSurfaceButton} from './SurfaceInput';
 import {bindFocusPolicy} from './FocusPolicy';
-import {makeNeutralXRPManIdle} from './CharacterNeutralIdle';
+import {ensureNeutralXRPManIdle} from './CharacterNeutralIdle';
 import {DeckFloor,doorTrigger,entrySpawn,standable,type DeckFloorData,type DeckRoomDef} from './DeckRooms';
 import './surface.css';
 
 interface Host{
   renderer:WebGLRenderer;environment:Texture;root:HTMLElement;save:CampaignSave;
   room:GLTF;hero:GLTF;def:DeckRoomDef;floor:DeckFloorData;entryDoorId:string;
+  /** True when room+hero come from the Deck 01 preload cache: the
+   * cache owns them for the session, so dispose detaches instead of
+   * destroying (Michael's whole-level preload, 2026-12-21). */
+  borrowed?:boolean;
   /** Returns true when the door actually starts a transition (a door
    * whose target room does not exist yet stays shut and unlatched). */
   onDoor:(doorId:string)=>boolean;
@@ -48,8 +52,7 @@ export class DeckRoomScene implements ManagedScene{
   constructor(private readonly host:Host){
     this.hero=host.hero.scene;this.mixer=new AnimationMixer(this.hero);
     this.hero.scale.setScalar(1.9304/1.70);
-    const neutral=makeNeutralXRPManIdle(this.hero);
-    host.hero.animations=[...host.hero.animations.filter(clip=>clip.name!=='Idle'),neutral];
+    ensureNeutralXRPManIdle(host.hero);
     this.floor=new DeckFloor(host.floor,host.def.yaw);
     this.spawn=entrySpawn(this.floor,host.def,host.entryDoorId);
     for(const door of host.def.doors)if(door.to)this.triggers.set(door.id,doorTrigger(this.floor,door));
@@ -273,5 +276,8 @@ export class DeckRoomScene implements ManagedScene{
     if(this.host.save.testSlot)Object.assign(this.ui.dataset,{room:this.host.def.id,position:JSON.stringify(this.hero.position.toArray()),view:this.firstPerson?'fp':'tp',paused:String(this.paused),target:this.target?JSON.stringify(this.target.toArray()):'null'});
   }
   render():void{this.camera.aspect=this.host.root.clientWidth/Math.max(1,this.host.root.clientHeight);this.camera.updateProjectionMatrix();this.host.renderer.render(this.scene,this.camera);if(this.host.save.testSlot)Object.assign(this.ui.dataset,{triangles:String(this.host.renderer.info.render.triangles),calls:String(this.host.renderer.info.render.calls)});}
-  dispose():void{this.active=false;this.clearInput();this.lifetime.abort();this.mixer.stopAllAction();this.mixer.uncacheRoot(this.hero);disposeObject(this.scene);this.ui.remove();}
+  dispose():void{this.active=false;this.clearInput();this.lifetime.abort();this.mixer.stopAllAction();this.mixer.uncacheRoot(this.hero);
+    if(this.host.borrowed){this.scene.remove(this.host.room.scene);this.scene.remove(this.hero);}
+    else disposeObject(this.scene);
+    this.ui.remove();}
 }
