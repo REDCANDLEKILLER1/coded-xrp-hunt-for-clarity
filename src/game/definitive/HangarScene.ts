@@ -416,15 +416,10 @@ export class HangarScene implements ManagedScene{
         if(this.firstPerson)this.fpPitch=Math.max(-1,Math.min(1,this.fpPitch-(e.clientY-previous.y)*.005));
         else this.tpPitch=Math.max(TP_PITCH_MIN,Math.min(TP_PITCH_MAX,this.tpPitch-(e.clientY-previous.y)*.005));
       }else if(this.movePointer===e.pointerId){
-        const dragDist=this.dragStart?Math.hypot(e.clientX-this.dragStart.x,e.clientY-this.dragStart.y):0;
-        if(this.dragStart&&dragDist>16){
-          // Dragging, not tapping: down backs him up, up pushes him
-          // forward (Michael, 2026-12-22 -- no buttons, works in
-          // first person where the floor behind him is invisible).
-          this.target=null;this.route=[];
-          this.dragMove=Math.max(-1,Math.min(1,(e.clientY-this.dragStart.y)/90));
-          if(this.firstPerson)this.yaw+=(e.clientX-previous.x)*.006;
-        }else pick(e);
+        // Hold and steer: the run target follows the finger, the way
+        // it controlled before (Michael, 2026-12-22). Drag-to-move
+        // backing-up made it wonky and is gone.
+        pick(e);
       }
       e.preventDefault();
     },{signal});
@@ -575,14 +570,10 @@ export class HangarScene implements ManagedScene{
         keyboard.copy(new Vector3(-Math.sin(this.yaw),0,Math.cos(this.yaw)).multiplyScalar(keyboard.z));
       }else keyboard.set(0,0,0);
     }
-    if(this.dragMove!==0&&!this.target){
-      // Drag down = back up toward the camera / away from his facing.
-      keyboard.copy(new Vector3(-Math.sin(this.yaw),0,Math.cos(this.yaw)).multiplyScalar(-this.dragMove));
-    }
     // One run speed everywhere (Michael, 2026-12-22: third person
     // felt like slow motion / barely moving while first person was
     // fine -- TP tap-run was 4.2 and drag only 3.4 against FP's 5.5).
-    const speed=this.dragMove!==0&&!this.target?5.5:(this.firstPerson&&!this.target?(fpRun?7.6:4.2):5.5);
+    const speed=this.firstPerson&&!this.target?(fpRun?7.6:4.2):5.5;
     // Arrivals are settled BEFORE the movement deadband: the first
     // build stopped him dead up to 0.2 m short of a tap with the
     // target still set -- one of the "stops in a bunch of places"
@@ -628,11 +619,9 @@ export class HangarScene implements ManagedScene{
       // Camera comes around behind him as he runs (Michael,
       // 2026-12-22: see him and the room in third person) -- unless
       // he orbited it himself in the last couple of seconds.
-      if(!this.firstPerson&&this.age-this.lastOrbitAt>2.5&&this.dragMove===0){
-        const wantYaw=Math.atan2(-direction.x,direction.z);
-        const dy=Math.atan2(Math.sin(wantYaw-this.yaw),Math.cos(wantYaw-this.yaw));
-        this.yaw+=Math.max(-1.1*dt,Math.min(1.1*dt,dy*Math.min(1,dt*2.2)));
-      }
+      // Auto-follow yaw removed (Michael 2026-12-22: controls wonky,
+      // refer back to how it controlled before). Camera stays where
+      // he puts it.
     }
     // Bay doors: part as he approaches, close behind him -- animated,
     // never a tripwire switch (Michael, 2026-12-21). Beyond them the
@@ -704,7 +693,9 @@ export class HangarScene implements ManagedScene{
       this.camera.lookAt(eye.clone().add(new Vector3(-Math.sin(this.yaw)*cp,Math.sin(this.fpPitch),Math.cos(this.yaw)*cp)));
       this.bubble.uBubble.value=0;
     }else{
-      const focus=new Vector3(this.hero.position.x,this.hero.position.y+1.05,this.hero.position.z);
+      // Focus rises as he zooms in so max zoom frames his face, not
+      // his crotch (Michael, 2026-12-22): 1.05m wide, ~1.55m close.
+      const focus=new Vector3(this.hero.position.x,this.hero.position.y+1.05+Math.max(0,1-this.tpZoom)*1.1,this.hero.position.z);
       // Room-fit in the Checkpoint annex (Michael, 2026-12-22): same
       // rule as DeckRoomScene -- shorten the orbit until the camera
       // is over the annex floor, pitch lifting toward overhead, so
@@ -714,7 +705,7 @@ export class HangarScene implements ManagedScene{
       // (Michael, 2026-12-22: in third person you have to see him
       // AND the room): pitch floor toward overhead, shorter orbit.
       const inDeck=this.zone!=='hangar';
-      let radius=TP_RADIUS*this.tpZoom*(inDeck?0.78:1),pitch=inDeck?Math.max(this.tpPitch,0.62):this.tpPitch;
+      let radius=TP_RADIUS*this.tpZoom,pitch=this.tpPitch; void inDeck;
       let goal=focus.clone();
       const zoneRec=this.deckRooms.get(this.zone);
       for(let i=0;i<14;i++){
@@ -735,7 +726,7 @@ export class HangarScene implements ManagedScene{
       if(snap||this.zone!==this.lastZone)this.camera.position.copy(goal);else this.camera.position.lerp(goal,1-Math.exp(-dt*8));
       this.lastZone=this.zone;
       this.camera.lookAt(focus);
-      this.bubble.uBubble.value=1;
+      this.bubble.uBubble.value=0; // bubble OFF (Michael 2026-12-22: strange bubble around him)
       this.bubble.uHeroPos.value.set(this.hero.position.x,this.hero.position.y+1,this.hero.position.z);
       this.bubble.uCamPos.value.copy(this.camera.position);
     }
@@ -745,7 +736,7 @@ export class HangarScene implements ManagedScene{
     this.status.textContent=this.zone!=='hangar'
       ?`DECK 01 · ${DECK_ROOMS[this.zone].label}\n${this.firstPerson?'1ST PERSON':'3RD PERSON'}${this.paused?' · PAUSED':''}`
       :`VENTRAL HANGAR · HERO PAD\nALLEGIANCE ${this.allegiance.toUpperCase()} · ${this.firstPerson?'1ST PERSON':'3RD PERSON'}${this.paused?' · PAUSED':''}`;
-    this.hint.textContent=this.firstPerson?'TOUCH FLOOR: RUN THERE · DRAG DOWN: BACK UP · TWO FINGERS: LOOK':'HOLD + DRAG TO RUN · DRAG DOWN: BACK UP · TWO FINGERS: ORBIT';
+    this.hint.textContent=this.firstPerson?'TOUCH FLOOR: RUN THERE · TWO FINGERS: LOOK':'HOLD + DRAG TO RUN · TWO FINGERS: ORBIT + ZOOM';
     if(this.host.save.testSlot)Object.assign(this.ui.dataset,{room:this.zone,bayDoors:this.bayAmount.toFixed(2),deckDoors:this.deckDoors.map(d=>`${d.def.id}:${d.amount.toFixed(2)}`).join(','),position:JSON.stringify(this.hero.position.toArray()),allegiance:this.allegiance,view:this.firstPerson?'fp':'tp',paused:String(this.paused),yaw:this.yaw.toFixed(2),pitch:(this.firstPerson?this.fpPitch:this.tpPitch).toFixed(2),zoom:(this.firstPerson?this.fpZoom:this.tpZoom).toFixed(2),target:this.target?JSON.stringify(this.target.toArray()):'null',waypoint:this.route[0]?JSON.stringify(this.route[0].toArray()):'null',shipbox:this.shipBox?JSON.stringify(this.shipBox):'null'});
   }
   render():void{this.camera.aspect=this.host.root.clientWidth/Math.max(1,this.host.root.clientHeight);this.camera.updateProjectionMatrix();this.host.renderer.render(this.scene,this.camera);if(this.host.save.testSlot)Object.assign(this.ui.dataset,{triangles:String(this.host.renderer.info.render.triangles),calls:String(this.host.renderer.info.render.calls)});}
