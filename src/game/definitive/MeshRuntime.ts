@@ -22,8 +22,7 @@ import {BullionReachScene} from './BullionReachScene';
 import {beginBullionLanding} from './BullionLanding';
 import {FogMoonScene} from './FogMoonScene';
 import {HangarScene} from './HangarScene';
-import {DeckRoomScene} from './DeckRoomScene';
-import {DECK_ROOMS,type DeckFloorData} from './DeckRooms';
+import {DECK_ROOMS,type DeckFloorData,DECK_LAYOUT} from './DeckRooms';
 import {beginFogLanding} from './FogMoon';
 import {initialSpaceCheckpoint} from './SpaceCheckpoint';
 import {beginRevisit,revisitCheckpoint} from './RevisitTravel';
@@ -330,17 +329,27 @@ export class MeshRuntime {
 
   /** Hangar set + hero, cached after first load so returning from the
    * deck is as instant as leaving it. */
-  private async ensureShipSet(signal:AbortSignal):Promise<{room:GLTF;fighter:GLTF;hero:GLTF;checkpoint:{room:GLTF;floor:DeckFloorData}|null}>{
+  private async ensureShipSet(signal:AbortSignal):Promise<{room:GLTF;fighter:GLTF;hero:GLTF;deck:Record<string,{room:GLTF;floor:DeckFloorData}>}>{
     const heroPromise=this.ensureHero(signal);
-    // The Checkpoint is annexed beyond the bay doors, so it loads
-    // with the hangar set (shared with the Deck 01 preload cache).
-    const checkpointPromise=this.ensureDeckRoom('checkpoint');
+    // The whole connected Deck 01 loads with the hangar set (Michael,
+    // 2026-12-22: all rooms interconnect, doors that open; his
+    // whole-level preload order already accepted the wait at the
+    // beginning). Rooms come from the shared preload cache; one that
+    // fails to load is absent and its doors stay shut.
+    const deckPromise=(async()=>{
+      const deck:Record<string,{room:GLTF;floor:DeckFloorData}>={};
+      await Promise.all(Object.keys(DECK_LAYOUT).map(async id=>{
+        const entry=await this.ensureDeckRoom(id);
+        if(entry)deck[id]=entry;
+      }));
+      return deck;
+    })();
     if(!this.shipCache){
       const [room,fighter]=await loadModels(['hangar_connected','fighter_neon_starblade'],signal);
       this.shipCache={room,fighter};
     }
-    const [hero,checkpoint]=await Promise.all([heroPromise,checkpointPromise]);
-    return {...this.shipCache,hero,checkpoint};
+    const [hero,deck]=await Promise.all([heroPromise,deckPromise]);
+    return {...this.shipCache,hero,deck};
   }
 
   /** One Deck 01 room + its floor data, from cache or loaded now.
@@ -435,7 +444,7 @@ export class MeshRuntime {
     this.deckPreloadStarted=true;
     const deviceMemory=(navigator as {deviceMemory?:number}).deviceMemory;
     if(deviceMemory!==undefined&&deviceMemory<4){this.root.dataset.deckPreload='skipped-low-memory';return;}
-    const order=['checkpoint','atrium','junction','reactor','shield','repair','crew','cargo','lobby'];
+    const order=['checkpoint','atrium','junction','reactor','shield','repair','crew','cargo'];
     const rooms=order.filter(id=>DECK_ROOMS[id]?.model);
     let done=0;
     this.paintPreloadChip(0,rooms.length);
@@ -457,88 +466,22 @@ export class MeshRuntime {
     this.root.dataset.review='hangar';this.root.hidden=false;this.hud.hidden=false;this.status.textContent='Entering the ventral hangar…';this.controls.replaceChildren();this.resize();this.startLoop();
     const loaded=await this.controller.change(async signal=>{
       const set=await this.ensureShipSet(signal);let scene:HangarScene|undefined;
-      try{scene=new HangarScene({renderer:this.renderer,environment:this.environment.texture,root:this.root,save,room:set.room,fighter:set.fighter,hero:set.hero,entry,checkpoint:set.checkpoint,borrowed:true,onDeckDoor:(doorId)=>{
-            const door=DECK_ROOMS.checkpoint.doors.find(d=>d.id===doorId);
-            if(!door||!door.to||door.to==='hangar')return false;
-            const target=DECK_ROOMS[door.to[0]];
-            if(!target||!target.model)return false;
-            void this.showDeckRoom(save,door.to[0],door.to[1]);
-            return true;
-          }});if(signal.aborted)throw new DOMException('Scene load cancelled','AbortError');return scene;}
+      try{scene=new HangarScene({renderer:this.renderer,environment:this.environment.texture,root:this.root,save,room:set.room,fighter:set.fighter,hero:set.hero,entry,deck:set.deck,borrowed:true});if(signal.aborted)throw new DOMException('Scene load cancelled','AbortError');return scene;}
       catch(error){if(scene)scene.dispose();throw error;}
     });
     if(loaded){this.hud.hidden=true;void this.preloadDeck01();}
     else if(this.controller.lastError){this.hud.dataset.recovery="true";this.status.textContent=`The hangar could not load: Your checkpoint is retained. Try again.`;const retry=document.createElement('button');retry.textContent='Retry hangar';retry.addEventListener('click',()=>void this.showHangar(save));this.controls.replaceChildren(retry);}
   }
 
-  /** The fade veil for Deck 01 room swaps (Michael's design,
-   * 2026-12-20): the swap happens under full black, so no seam,
-   * exterior or cutaway face is ever visible between rooms. */
-  private fadeVeil:HTMLDivElement|null=null;
-  private veil(show:boolean):Promise<void>{
-    if(!this.fadeVeil){
-      this.fadeVeil=document.createElement('div');
-      this.fadeVeil.style.cssText='position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .3s ease;z-index:80;';
-      this.root.appendChild(this.fadeVeil);
-    }
-    this.fadeVeil.style.opacity=show?'1':'0';
-    return new Promise(resolve=>setTimeout(resolve,show?320:60));
-  }
-
-  /** One Deck 01 room, entered through one of its doors. Rooms are
-   * Michael's Meshy models as-is, preloaded whole-level and borrowed
-   * from the cache, so the fade is the only wait (2026-12-21). */
+  /** One Deck 01 room, entered through one of its doors. */
   async showDeckRoom(save:CampaignSave,roomId:string,entryDoorId:string):Promise<void>{
-    // The Checkpoint is connected to the hangar through the bay
-    // doors -- arriving there means entering the connected scene at
-    // that door, never a fade swap (Michael, 2026-12-21).
-    if(roomId==='checkpoint'){
-      await this.showHangar(save,entryDoorId==='S'?'blastdoor':`checkpoint:${entryDoorId}`);
-      return;
-    }
-    const def=DECK_ROOMS[roomId];
-    if(!def||!def.model||!def.floorUrl)return;
-    this.root.dataset.review='deck01';this.root.hidden=false;this.hud.hidden=false;this.status.textContent=`Entering ${def.label.toLowerCase()}…`;this.controls.replaceChildren();this.resize();this.startLoop();
-    await this.veil(true);
-    void this.preloadDeck01();
-    let loaded=false;
-    try{
-      loaded=await this.controller.change(async signal=>{
-        const [cached,hero]=await Promise.all([this.ensureDeckRoom(roomId),this.ensureHero(signal)]);
-        let room:GLTF,floor:DeckFloorData;
-        if(cached){room=cached.room;floor=cached.floor;}
-        else{
-          // Preload failed for this room: load direct, then cache it
-          // so the next entry is instant like the rest.
-          room=await loadModel(def.model!.id,signal);
-          try{
-            const res=await fetch(def.floorUrl!,{signal});
-            if(!res.ok)throw new Error(`Floor data unavailable (${res.status})`);
-            floor=await res.json() as DeckFloorData;
-          }catch(error){disposeObject(room.scene);throw error;}
-          this.deckCache.set(roomId,{room,floor});
-          this.deckFailedAt.delete(roomId);
-        }
-        let scene:DeckRoomScene|undefined;
-        try{
-          scene=new DeckRoomScene({renderer:this.renderer,environment:this.environment.texture,root:this.root,save,room,hero,def,floor,entryDoorId,borrowed:true,onDoor:(doorId)=>{
-            const door=def.doors.find(d=>d.id===doorId);
-            if(!door||!door.to)return false;
-            if(door.to==='hangar'){void this.showHangar(save,'blastdoor');return true;}
-            const target=DECK_ROOMS[door.to[0]];
-            if(!target||!target.model)return false;
-            void this.showDeckRoom(save,door.to[0],door.to[1]);
-            return true;
-          }});
-          if(signal.aborted)throw new DOMException('Scene load cancelled','AbortError');
-          return scene;
-        }
-        catch(error){if(scene)scene.dispose();throw error;}
-      });
-    }finally{await this.veil(false);}
-    if(loaded)this.hud.hidden=true;else if(this.controller.lastError){this.hud.dataset.recovery="true";this.status.textContent=`${def.label} could not load: Your checkpoint is retained. Try again.`;const retry=document.createElement('button');retry.textContent='Retry';retry.addEventListener('click',()=>void this.showDeckRoom(save,roomId,entryDoorId));this.controls.replaceChildren(retry);}
+    // Deck 01 is one connected space now (Michael, 2026-12-22: all
+    // rooms interconnect, doors that open) -- arriving at any room
+    // door means entering the connected scene at that door, never a
+    // fade swap. The Ledger/Lobby slot stays sealed until its model
+    // exists; showHangar spawns at the pad if the room is unplaced.
+    await this.showHangar(save,`${roomId}:${entryDoorId}`);
   }
-
   async showDistrictConnector(save:CampaignSave,destination:'civic'|'boarding'):Promise<void>{
     this.root.dataset.review='connector';this.root.hidden=false;this.hud.hidden=true;this.resize();this.startLoop();
     await this.controller.change(async signal=>{

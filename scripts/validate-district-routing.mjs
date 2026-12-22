@@ -260,7 +260,17 @@ const districtCeilingByModel = new Map(registryEntries.map(entry => [entry.model
 // is shared with preloadDeck01, so whichever route loads first is
 // where its request is counted -- ceilings cover full residency both
 // ways.
-const ROUTE_CEILINGS = new Map([['showHangar', 61_500_000], ['showDeckRoom', 31_000_000], ['preloadDeck01', 213_000_000]]);
+// Connected Deck 01 (2026-12-22, Michael: "make all the rooms
+// interconnect... give all the rooms doors that open"): showHangar
+// now holds the hangar set + hero + all eight placed Deck 01 rooms
+// (connected cuts with animated door panels) in one scene, visibility
+// culled to zone + opening-door neighbour. showDeckRoom aliases it.
+// Measured encoded residency 229,360,352 -- inside the ~249 MB the
+// owner already accepted on 2026-12-21 (the unplaced Lobby dropped
+// out of preload until the Ledger model exists, offsetting the
+// connected cuts). Ceilings are measured totals + renderer allowance
+// + small margin.
+const ROUTE_CEILINGS = new Map([['showHangar', 232_000_000], ['showDeckRoom', 232_000_000], ['preloadDeck01', 197_000_000]]);
 assert.ok(Number.isFinite(residentCeiling) && residentCeiling > 0, 'no resident payload ceiling could be resolved from the district registry');
 
 /** Distinct model ids a route requests. Instances and repeat requests are the same file. */

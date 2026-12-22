@@ -33,7 +33,7 @@ const D = (id: string, x: number, z: number, to: DeckDoor['to']): DeckDoor => ({
 
 export const DECK_ROOMS: Readonly<Record<string, DeckRoomDef>> = {
   checkpoint: {
-    id: 'checkpoint', label: 'SECURITY CHECKPOINT', model: {category:'models', id:'deck01_checkpoint'},
+    id: 'checkpoint', label: 'SECURITY CHECKPOINT', model: {category:'models', id:'deck01_checkpoint_connected'},
     floorUrl: '/assets/deck01/checkpoint.floor.json', yaw: Math.PI,
     doors: [
       D('S', -0.02, 7.81, 'hangar'),
@@ -45,7 +45,7 @@ export const DECK_ROOMS: Readonly<Record<string, DeckRoomDef>> = {
     ],
   },
   atrium: {
-    id: 'atrium', label: 'SECURITY ATRIUM', model: {category:'models', id:'deck01_atrium'},
+    id: 'atrium', label: 'SECURITY ATRIUM', model: {category:'models', id:'deck01_atrium_connected'},
     floorUrl: '/assets/deck01/atrium.floor.json', yaw: 0,
     doors: [
       D('S', 0, 6.79, ['checkpoint', 'N']),
@@ -53,7 +53,7 @@ export const DECK_ROOMS: Readonly<Record<string, DeckRoomDef>> = {
     ],
   },
   junction: {
-    id: 'junction', label: 'ENGINEERING JUNCTION', model: {category:'models', id:'deck01_junction'},
+    id: 'junction', label: 'ENGINEERING JUNCTION', model: {category:'models', id:'deck01_junction_connected'},
     floorUrl: '/assets/deck01/junction.floor.json', yaw: 0,
     doors: [
       D('S', -0.06, 7.15, ['atrium', 'N']),
@@ -61,7 +61,7 @@ export const DECK_ROOMS: Readonly<Record<string, DeckRoomDef>> = {
     ],
   },
   reactor: {
-    id: 'reactor', label: 'REACTOR CORRIDOR', model: {category:'models', id:'deck01_reactor'},
+    id: 'reactor', label: 'REACTOR CORRIDOR', model: {category:'models', id:'deck01_reactor_connected'},
     floorUrl: '/assets/deck01/reactor.floor.json', yaw: 0,
     doors: [
       D('S', 0, 9.51, ['junction', 'N']),
@@ -204,3 +204,58 @@ export function entrySpawn(floor: DeckFloor, def: DeckRoomDef, doorId: string): 
     camYaw: Math.atan2(-ux, uz),
   };
 }
+
+/**
+ * Connected-deck layout (Michael, 2026-12-22: "make all the rooms
+ * interconnect... give all the rooms doors that open"). Every Deck 01
+ * room placed wall-to-wall in one world frame, door centres aligned,
+ * animated panels cut from each host room's own wall flanking the
+ * opening (cut_door_panels.py; openings were already real). The
+ * Checkpoint keeps its bay-door annex offset; the spine runs north
+ * from it, side rooms hang off its flanks. Repair and Cargo overlap
+ * each other west of the Checkpoint (their doors sit 7.9 m apart on
+ * one wall) -- visibility culling (zone + opening-door neighbour
+ * only) keeps that invisible. The Ledger slot stays sealed until
+ * Michael's generate lands, so the Lobby is not placed yet.
+ */
+export const DECK_LAYOUT: Readonly<Record<string, { x: number; z: number }>> = {
+  checkpoint: { x: 4.9, z: -32 },
+  atrium: { x: 4.88, z: -46.53 },
+  junction: { x: 4.94, z: -60.56 },
+  reactor: { x: 4.94, z: -77.22 },
+  shield: { x: 23.99, z: -80.37 },
+  crew: { x: 22.95, z: -39.15 },
+  repair: { x: -14.12, z: -39.43 },
+  cargo: { x: -11.11, z: -31.85 },
+};
+
+export interface DeckConnection {
+  id: string;
+  /** Rooms either side of the doorway. */
+  rooms: readonly [string, string];
+  /** Doorway centre, world frame. */
+  cx: number;
+  cz: number;
+  /** Slide axis of the panels in world frame. */
+  axis: 'x' | 'z';
+  /** Room whose GLB carries the panel pair. */
+  host: string;
+  panelA: string;
+  panelB: string;
+  /** Panel A's closed offset in host-model units (b is the negation);
+   * open = zero offset, panels home over their own wall flank. */
+  slideLocal: { x: number; z: number };
+}
+
+/** Panel slide: 1.7 m toward centre to close. Checkpoint yaw is PI,
+ * so its local offset negates the world slide; spine hosts yaw 0.
+ * Panel a sits on the negative side of the axis in world frame. */
+export const DECK_DOORS: readonly DeckConnection[] = [
+  { id: 'checkpoint-n', rooms: ['checkpoint', 'atrium'], cx: 4.88, cz: -39.74, axis: 'x', host: 'checkpoint', panelA: 'door_N_a', panelB: 'door_N_b', slideLocal: { x: -0.17, z: 0 } },
+  { id: 'atrium-n', rooms: ['atrium', 'junction'], cx: 4.88, cz: -53.41, axis: 'x', host: 'atrium', panelA: 'door_N_a', panelB: 'door_N_b', slideLocal: { x: 0.17, z: 0 } },
+  { id: 'junction-n', rooms: ['junction', 'reactor'], cx: 4.94, cz: -67.71, axis: 'x', host: 'junction', panelA: 'door_N_a', panelB: 'door_N_b', slideLocal: { x: 0.17, z: 0 } },
+  { id: 'reactor-e', rooms: ['reactor', 'shield'], cx: 14.45, cz: -77.22, axis: 'z', host: 'reactor', panelA: 'door_E_a', panelB: 'door_E_b', slideLocal: { x: 0, z: 0.17 } },
+  { id: 'checkpoint-e', rooms: ['checkpoint', 'crew'], cx: 14.37, cz: -35.48, axis: 'z', host: 'checkpoint', panelA: 'door_E_a', panelB: 'door_E_b', slideLocal: { x: 0, z: -0.17 } },
+  { id: 'checkpoint-w-repair', rooms: ['checkpoint', 'repair'], cx: -4.61, cz: -36.07, axis: 'z', host: 'checkpoint', panelA: 'door_W_REPAIR_a', panelB: 'door_W_REPAIR_b', slideLocal: { x: 0, z: -0.17 } },
+  { id: 'checkpoint-w-cargo', rooms: ['checkpoint', 'cargo'], cx: -4.61, cz: -28.16, axis: 'z', host: 'checkpoint', panelA: 'door_W_CARGO_a', panelB: 'door_W_CARGO_b', slideLocal: { x: 0, z: -0.17 } },
+];

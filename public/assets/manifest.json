@@ -1695,46 +1695,6 @@
       "sha256": "e41ddf94d0bd76effc841e4c05f92cae5df105808264df8879fb46082984f02e",
       "notes": "Approved Meshy open blast-doorframe with embedded 512px PBR maps, reused by all seven Warship doors of the peaceful vessel. Textured master retained separately."
     },
-    "deck01_checkpoint": {
-      "src": "/assets/models/deck01_checkpoint.glb",
-      "type": "model",
-      "scenes": [
-        "deck01"
-      ],
-      "bytes": 25479732,
-      "sha256": "2d9f125ba9751ed6cb4b0e23d5774a1f8ea90f9795c64f987ebf344661056890",
-      "notes": "Deck 01 Security Checkpoint (Michael's Meshy generate from D01-01 v04, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed; two centre doors CUT by Remy (Michael's tap 2026-12-20) -- no built geometry. Probed floor: public/assets/deck01/checkpoint.floor.json."
-    },
-    "deck01_atrium": {
-      "src": "/assets/models/deck01_atrium.glb",
-      "type": "model",
-      "scenes": [
-        "deck01"
-      ],
-      "bytes": 24062736,
-      "sha256": "ca926f04a26e9871d69f6854f7659442c1831ebb9aee0d08de9faa998ce57d6c",
-      "notes": "Deck 01 Security Atrium (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/atrium.floor.json."
-    },
-    "deck01_junction": {
-      "src": "/assets/models/deck01_junction.glb",
-      "type": "model",
-      "scenes": [
-        "deck01"
-      ],
-      "bytes": 24489980,
-      "sha256": "2411d9da82f19d1ff1372a591bcac3e957d61dee38ddbdd6e6006dd553ac3ff5",
-      "notes": "Deck 01 Engineering Junction (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/junction.floor.json."
-    },
-    "deck01_reactor": {
-      "src": "/assets/models/deck01_reactor.glb",
-      "type": "model",
-      "scenes": [
-        "deck01"
-      ],
-      "bytes": 24248808,
-      "sha256": "2e890aef7a87022e2fe7ad264873440db5bbfc29725877c4e62476e9f744c90e",
-      "notes": "Deck 01 Reactor Corridor (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris (staged decimation), floor levelled/zeroed. Probed floor: public/assets/deck01/reactor.floor.json."
-    },
     "deck01_lobby": {
       "src": "/assets/models/deck01_lobby.glb",
       "type": "model",
@@ -1794,6 +1754,46 @@
       "bytes": 26154900,
       "sha256": "fb6752baf2f690d4b294afa8f95e69223ce81c6f6ff55e0b0c7d1178a6b9f134",
       "notes": "Hangar + animated bay doors (2026-12-21, Michael's order: connect hangar and Checkpoint, doors animated): hangar_room mesh bisected at the door planes and face-separated into hangar_open + bay_door_left/right -- no built geometry, UVs intact (boolean solvers mangled this mesh; bisect+separation is the method). Panels slide apart on approach; Checkpoint annexed beyond the doors in HangarScene. Cut script: coded-assets/hangar-connected/cut_bay_doors.py. Original hangar_room master kept outside the repo under coded-assets/hangar-v2."
+    },
+    "deck01_checkpoint_connected": {
+      "src": "/assets/models/deck01_checkpoint_connected.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 29626056,
+      "sha256": "6facf50523dca9ec27f496dc5d2319b1de77fa70b634b70d9d5b548463eaa55f",
+      "notes": "Deck 01 Security Checkpoint connected cut (2026-12-22, Michael: all rooms interconnect, doors that open): original Meshy room untouched plus animated panel pairs duplicated from its own wall flanks for the N/E/W_REPAIR/W_CARGO doorways (cut_door_panels.py). Master deck01_checkpoint.glb kept in coded-assets/deck-connected/masters/."
+    },
+    "deck01_atrium_connected": {
+      "src": "/assets/models/deck01_atrium_connected.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 24940488,
+      "sha256": "55a858d361bc1144681d48e4019dd081d00efab5d1a13f0af7dcb64df759cb65",
+      "notes": "Deck 01 Security Atrium connected cut (2026-12-22): original room plus animated N-door panel pair from its own wall flank. Master kept in coded-assets/deck-connected/masters/."
+    },
+    "deck01_junction_connected": {
+      "src": "/assets/models/deck01_junction_connected.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 25700248,
+      "sha256": "9a3485776d52fb1751267101202919d73ce350daae98dd20d6159d767afbd4b1",
+      "notes": "Deck 01 Engineering Junction connected cut (2026-12-22): original room plus animated N-door panel pair from its own wall flank. Master kept in coded-assets/deck-connected/masters/."
+    },
+    "deck01_reactor_connected": {
+      "src": "/assets/models/deck01_reactor_connected.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 25472220,
+      "sha256": "e7410a1155c76c675919d38ef40134d9d87e4c83ea67be4a0fa323526edadfdb",
+      "notes": "Deck 01 Reactor Corridor connected cut (2026-12-22): original room plus animated E-door (Shield Cache arch) panel pair from its own wall flank. Master kept in coded-assets/deck-connected/masters/."
     }
   },
   "audio": {

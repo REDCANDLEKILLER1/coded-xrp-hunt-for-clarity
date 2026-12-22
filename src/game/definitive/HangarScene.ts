@@ -7,28 +7,24 @@ import {bindSurfaceButton} from './SurfaceInput';
 import {bindFocusPolicy} from './FocusPolicy';
 import {ensureNeutralXRPManIdle} from './CharacterNeutralIdle';
 import {floorCellAt,floorHeightAt,HANGAR_SCALE,HANGAR_ROOM_Z} from './HangarFloor';
-import {DeckFloor,doorTrigger,entrySpawn,standable,DECK_ROOMS,type DeckFloorData} from './DeckRooms';
+import {DeckFloor,entrySpawn,standable,DECK_ROOMS,DECK_LAYOUT,DECK_DOORS,type DeckFloorData,type DeckConnection} from './DeckRooms';
 import './surface.css';
 interface Host{renderer:WebGLRenderer;environment:Texture;root:HTMLElement;save:CampaignSave;room:GLTF;fighter:GLTF;hero:GLTF;
-  /** Entry: pad spawn, blast-door spawn, or a Checkpoint door id
-   * ('checkpoint:N' etc.) when arriving from deeper in Deck 01. */
+  /** Entry: pad spawn, blast-door spawn, or 'roomId:doorId' for any
+   * connected Deck 01 room door. */
   entry?:string;
-  /** The Checkpoint annexed beyond the bay doors (Michael,
-   * 2026-12-21: connect at least those two rooms, doors animated).
-   * Null only if its preload failed -- then the doors stay shut. */
-  checkpoint?:{room:GLTF;floor:DeckFloorData}|null;
-  /** A Checkpoint side door was stepped into; returns true when the
-   * transition starts (fade to that Deck 01 room). */
-  onDeckDoor?:(doorId:string)=>boolean;
+  /** The whole connected Deck 01 (Michael, 2026-12-22: all rooms
+   * interconnect, doors that open), borrowed from the preload cache.
+   * A room whose load failed is absent -- its doors stay shut. */
+  deck?:Record<string,{room:GLTF;floor:DeckFloorData}>;
   /** True when room+fighter+hero come from the preload cache: dispose
    * detaches instead of destroying (2026-12-21). */
   borrowed?:boolean}
-/** Bay doors + Checkpoint annex placement, measured 2026-12-21: door
- * seam x=4.9 (runway centre), door face z=-23.7, panels slide +-1.5 m;
- * Checkpoint group offset puts its south wall inside the hangar's
+/** Bay doors, measured 2026-12-21: door seam x=4.9 (runway centre),
+ * door face z=-23.7, panels slide +-1.5 m. The Checkpoint sits beyond
+ * at DECK_LAYOUT.checkpoint (4.9,-32), south wall inside the hangar's
  * north wall mass, cut doorway aligned with the door slot. */
 const BAY={seamX:4.9,faceZ:-23.7,slide:1.5,openRadius:7};
-const ANNEX={x:4.9,z:-32};
 const EYE=1.68;
 /**
  * The set is Michael's Meshy image-to-3D hangar (2026-12-19): an open-top
@@ -43,7 +39,7 @@ const PAD={x:.8,z:5.8,top:.6,r:5.6};
 /** Loose safety ellipse only -- the real wall is the probed floor
  * mask (HangarFloor.floorCellAt): where the set has floor, he can
  * walk, right up to every wall. The ellipse just catches mask leaks. */
-const WALK={minX:-20,maxX:20,minZ:-42,maxZ:16};
+const WALK={minX:-26,maxX:36,minZ:-90,maxZ:16};
 /**
  * Shared anchor contract. Gameplay and the landing cinematic read
  * positions from HERE, never from local constants, so the two can
@@ -110,6 +106,7 @@ export class HangarScene implements ManagedScene{
   private readonly lifetime=new AbortController();private readonly hero:Group;private readonly mixer:AnimationMixer;
   private readonly allegianceMats:MeshStandardMaterial[]=[];private readonly padGlow=new PointLight(0xbfd9ff,700,42,1.8);
   private readonly ship:Group;
+  private hangarGroup:Object3D|null=null;
   /** The landed fighter's measured plan footprint (the only solid on
    * the open deck -- everything else is the floor mask's business). */
   private shipBox:{minX:number;maxX:number;minZ:number;maxZ:number}|null=null;
@@ -121,23 +118,21 @@ export class HangarScene implements ManagedScene{
   /** Entry point + blast-door latch for the Deck 01 handoff (2026-12-20):
    * arriving from the deck spawns at the blast door, facing the pad. */
   private readonly spawnAt:{x:number;z:number;yaw:number;heading:number};
-  private doorFired=false;
   /** Bay door panels (cut from the hangar mesh) + open amount 0..1. */
   private bayLeft:Object3D|null=null;private bayRight:Object3D|null=null;
   private bayAmount=0;private lastZone='';
-  /** Checkpoint annex floor + side-door triggers, world frame. */
-  private readonly annexFloor:DeckFloor|null;
-  private readonly annexTriggers=new Map<string,{x:number;z:number}>();
+  /** Connected Deck 01 rooms + animated doors (2026-12-22). Zone is
+   * the room he is in ('hangar' or a deck room id); it drives status,
+   * camera fit and visibility culling. */
+  private readonly deckRooms=new Map<string,{group:Object3D;floor:DeckFloor;x:number;z:number}>();
+  private readonly deckDoors:{def:DeckConnection;a:Object3D|null;b:Object3D|null;amount:number}[]=[];
+  private zone='hangar';
   private readonly keys=new Set<string>();private target:Vector3|null=null;
   private readonly touches=new Map<number,Vector2>();private movePointer:number|null=null;private cameraPointer:number|null=null;private pinch:number|null=null;
   constructor(private readonly host:Host){
-    this.annexFloor=host.checkpoint?new DeckFloor(host.checkpoint.floor,DECK_ROOMS.checkpoint.yaw):null;
-    if(this.annexFloor){
-      for(const door of DECK_ROOMS.checkpoint.doors){
-        if(!door.to||door.to==='hangar')continue;
-        const t=doorTrigger(this.annexFloor,door);
-        this.annexTriggers.set(door.id,{x:t.x+ANNEX.x,z:t.z+ANNEX.z});
-      }
+    for(const [id,entry] of Object.entries(host.deck??{})){
+      const at=DECK_LAYOUT[id];if(!at)continue;
+      this.deckRooms.set(id,{group:entry.room.scene,floor:new DeckFloor(entry.floor,DECK_ROOMS[id].yaw),x:at.x,z:at.z});
     }
     this.spawnAt=this.resolveSpawn(host.entry);
     this.yaw=this.spawnAt.yaw;
@@ -171,7 +166,7 @@ export class HangarScene implements ManagedScene{
     // ALLEGIANCE materials do not exist here, so the allegiance flip
     // drives the pad glow and the HUD only (the traverse stays a no-op
     // guard in case a future export names materials again).
-    const room=host.room.scene;room.scale.setScalar(HANGAR_SCALE);room.position.set(0,5.8,HANGAR_ROOM_Z);this.scene.add(room);
+    const room=host.room.scene;room.scale.setScalar(HANGAR_SCALE);room.position.set(0,5.8,HANGAR_ROOM_Z);this.scene.add(room);this.hangarGroup=room;
     // Bay door panels, cut from this same mesh (hangar_connected):
     // real geometry, real texture, sliding apart on approach. Their
     // material is cloned DoubleSide -- a cut shell seen from the
@@ -184,13 +179,29 @@ export class HangarScene implements ManagedScene{
       }
       if(o.name==='bay_door_left')this.bayLeft=o;else this.bayRight=o;
     });
-    // The Checkpoint itself, annexed beyond the doors: one connected
-    // space, walk straight through (Michael, 2026-12-21).
-    if(host.checkpoint){
-      const annex=host.checkpoint.room.scene;
-      annex.scale.setScalar(10);annex.rotation.y=DECK_ROOMS.checkpoint.yaw;
-      annex.position.set(ANNEX.x,0,ANNEX.z);
-      this.scene.add(annex);
+    // The whole connected Deck 01, wall-to-wall beyond the bay doors
+    // (Michael, 2026-12-22): every room placed, every doorway's panel
+    // pair found in its host GLB, closed over the opening. Panels get
+    // the bay-door treatment -- cloned DoubleSide material, a cut
+    // shell seen from the far side must not vanish.
+    for(const [id,rec] of this.deckRooms){
+      rec.group.scale.setScalar(10);rec.group.rotation.y=DECK_ROOMS[id].yaw;
+      rec.group.position.set(rec.x,0,rec.z);
+      this.scene.add(rec.group);
+    }
+    for(const def of DECK_DOORS){
+      const hostRec=this.deckRooms.get(def.host);
+      let a:Object3D|null=null,b:Object3D|null=null;
+      hostRec?.group.traverse(o=>{
+        if(o.name!==def.panelA&&o.name!==def.panelB)return;
+        if(o instanceof Mesh){
+          const mat=(Array.isArray(o.material)?o.material[0]:o.material) as MeshStandardMaterial;
+          const clone=mat.clone();clone.side=DoubleSide;o.material=clone;
+        }
+        if(o.name===def.panelA)a=o;else b=o;
+      });
+      this.deckDoors.push({def,a,b,amount:0});
+      this.poseDoor(this.deckDoors[this.deckDoors.length-1]);
     }
     room.traverse(o=>{if(o instanceof Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof MeshStandardMaterial&&(m.name==='ALLEGIANCE'||m.name==='AllegGlowLow')&&!this.allegianceMats.includes(m))this.allegianceMats.push(m);});
     // Land the Starblade on the hero pad (Michael's order): measure her,
@@ -211,30 +222,79 @@ export class HangarScene implements ManagedScene{
     this.hero.position.set(this.spawnAt.x,this.floorY(this.spawnAt.x,this.spawnAt.z),this.spawnAt.z);this.hero.rotation.y=this.spawnAt.heading;this.hero.visible=true;this.scene.add(this.hero);
     this.ui.className='surface-ui hangar-ui';this.buildUI();
     bindFocusPolicy(this.lifetime.signal,()=>this.clearInput(),this.pause);
-    this.bindInput();this.applyAllegiance();this.updateCamera(0,true);this.paint();
+    this.bindInput();this.applyAllegiance();this.applyVisibility();this.updateCamera(0,true);this.paint();
   }
   private resolveSpawn(entry?:string):{x:number;z:number;yaw:number;heading:number}{
     if(entry==='blastdoor')return{x:BAY.seamX,z:-22.3,yaw:Math.PI,heading:0};
-    if(entry?.startsWith('checkpoint:')&&this.annexFloor){
-      const spawn=entrySpawn(this.annexFloor,DECK_ROOMS.checkpoint,entry.slice('checkpoint:'.length));
-      return{x:spawn.x+ANNEX.x,z:spawn.z+ANNEX.z,yaw:spawn.camYaw,heading:spawn.heading};
+    const split=entry?.indexOf(':')??-1;
+    if(entry&&split>0){
+      const roomId=entry.slice(0,split),rec=this.deckRooms.get(roomId);
+      if(rec){
+        const spawn=entrySpawn(rec.floor,DECK_ROOMS[roomId],entry.slice(split+1));
+        this.zone=roomId;
+        return{x:spawn.x+rec.x,z:spawn.z+rec.z,yaw:spawn.camYaw,heading:spawn.heading};
+      }
     }
     return{x:SPAWN.x,z:SPAWN.z,yaw:SPAWN.yaw,heading:SPAWN_HEADING};
+  }
+  /** Pose a door's panels for its open amount: closed offset toward
+   * the opening centre, open home over the wall flank. */
+  private poseDoor(door:{def:DeckConnection;a:Object3D|null;b:Object3D|null;amount:number}):void{
+    const k=1-door.amount;
+    if(door.a)door.a.position.set(door.def.slideLocal.x*k,0,door.def.slideLocal.z*k);
+    if(door.b)door.b.position.set(-door.def.slideLocal.x*k,0,-door.def.slideLocal.z*k);
+  }
+  /** In a doorway's tunnel rectangle (the wall band between two
+   * rooms, where neither floor plate reaches)? */
+  private inTunnel(door:DeckConnection,x:number,z:number):boolean{
+    return door.axis==='x'
+      ? Math.abs(x-door.cx)<1.35&&Math.abs(z-door.cz)<1.7
+      : Math.abs(z-door.cz)<1.35&&Math.abs(x-door.cx)<1.7;
+  }
+  /** Visibility culling: the zone room, plus a neighbour only while
+   * its door is opening -- the room he is in stays the focus, and
+   * overlapping side rooms never render together. The hangar set
+   * shows from the hangar and the Checkpoint. */
+  private applyVisibility():void{
+    const hangarVisible=this.zone==='hangar'||this.zone==='checkpoint';
+    // room group + ship toggled in render path via stored refs below
+    if(this.hangarGroup)this.hangarGroup.visible=hangarVisible;
+    this.ship.visible=hangarVisible;
+    for(const [id,rec] of this.deckRooms){
+      rec.group.visible=id===this.zone||this.deckDoors.some(d=>d.amount>0.02&&d.def.rooms.includes(id)&&d.def.rooms.includes(this.zone));
+    }
   }
   /** Standable in the connected hangar+Checkpoint space: hangar floor
    * mask, or Checkpoint floor in the annex frame. The door slot is
    * solid until the bay doors have actually parted. */
   private walkable(x:number,z:number):boolean{
-    if(z<BAY.faceZ+0.5&&z>BAY.faceZ-2.2&&Math.abs(x-BAY.seamX)<1.7&&(!this.annexFloor||this.bayAmount<0.7))return false;
+    // Bay slot solid until the doors part; deck door tunnels likewise.
+    if(z<BAY.faceZ+0.5&&z>BAY.faceZ-2.2&&Math.abs(x-BAY.seamX)<1.7&&(!this.deckRooms.has('checkpoint')||this.bayAmount<0.7))return false;
     if(hangarWalkable(x,z))return true;
-    return this.annexFloor?standable(this.annexFloor,x-ANNEX.x,z-ANNEX.z):false;
+    for(const door of this.deckDoors){
+      if(this.inTunnel(door.def,x,z))return door.amount>=0.7&&door.def.rooms.every(r=>this.deckRooms.has(r));
+    }
+    // Zone room first, then its neighbours (he crosses into the next
+    // room's floor before the zone state flips).
+    const zoneRec=this.deckRooms.get(this.zone);
+    if(zoneRec&&standable(zoneRec.floor,x-zoneRec.x,z-zoneRec.z))return true;
+    for(const door of this.deckDoors){
+      if(!door.def.rooms.includes(this.zone))continue;
+      const other=door.def.rooms.find(r=>r!==this.zone);
+      const rec=other?this.deckRooms.get(other):undefined;
+      if(rec&&standable(rec.floor,x-rec.x,z-rec.z))return true;
+    }
+    return false;
   }
   private floorY(x:number,z:number):number{
-    if(this.annexFloor&&z<-24.2){
-      const h=this.annexFloor.heightAt(x-ANNEX.x,z-ANNEX.z);
-      // The south wall band probes as 3 m wall-top hits; only real
-      // deck heights may lift him (else he pops onto the wall).
+    const rec=this.deckRooms.get(this.zone);
+    if(rec){
+      const h=rec.floor.heightAt(x-rec.x,z-rec.z);
+      // Wall bands probe as wall-top hits; only real deck heights
+      // may lift him (else he pops onto the wall).
       if(h!==null&&h>=-0.35&&h<=0.62)return h;
+      // In a doorway tunnel the datum is deck level both sides.
+      return 0;
     }
     return floorHeightAt(x,z);
   }
@@ -487,23 +547,50 @@ export class HangarScene implements ManagedScene{
       this.hero.rotation.y+=Math.atan2(Math.sin(angle-this.hero.rotation.y),Math.cos(angle-this.hero.rotation.y))*Math.min(1,dt*10);
     }
     // Bay doors: part as he approaches, close behind him -- animated,
-    // never a tripwire switch (Michael, 2026-12-21). The Checkpoint
-    // beyond them is the same connected space; its side doors still
-    // fade to the rest of Deck 01.
+    // never a tripwire switch (Michael, 2026-12-21). Beyond them the
+    // whole Deck 01 is the same connected space (2026-12-22).
     const doorDist=Math.hypot(this.hero.position.x-BAY.seamX,this.hero.position.z-BAY.faceZ);
-    const bayTarget=this.annexFloor&&doorDist<BAY.openRadius?1:0;
+    const bayTarget=this.deckRooms.has('checkpoint')&&doorDist<BAY.openRadius?1:0;
     if(this.bayAmount!==bayTarget){
       this.bayAmount=Math.max(0,Math.min(1,this.bayAmount+Math.sign(bayTarget-this.bayAmount)*dt*0.55));
       const slide=BAY.slide*this.bayAmount/HANGAR_SCALE;
       if(this.bayLeft)this.bayLeft.position.x=-slide;
       if(this.bayRight)this.bayRight.position.x=slide;
     }
-    if(!this.doorFired&&this.host.onDeckDoor){
-      for(const [doorId,t] of this.annexTriggers){
-        const dx=this.hero.position.x-t.x,dz=this.hero.position.z-t.z;
-        if(dx*dx+dz*dz<1.1&&this.host.onDeckDoor(doorId)){this.doorFired=true;break;}
+    // Deck doors part as he approaches, close behind him (Michael,
+    // 2026-12-22). Open radius 3.6 m: the Checkpoint's west doors sit
+    // 7.9 m apart and must never open together (Repair/Cargo overlap
+    // behind that wall). A door to a room that failed to load stays
+    // shut -- a sealed hatch, never a hole into nothing.
+    let doorsMoved=false;
+    for(const door of this.deckDoors){
+      const d=Math.hypot(this.hero.position.x-door.def.cx,this.hero.position.z-door.def.cz);
+      const target=d<3.6&&door.def.rooms.every(r=>this.deckRooms.has(r))?1:0;
+      if(door.amount!==target){
+        door.amount=Math.max(0,Math.min(1,door.amount+Math.sign(target-door.amount)*dt*0.9));
+        this.poseDoor(door);doorsMoved=true;
       }
     }
+    // Zone follows the floor under his boots: standable in a
+    // neighbour and no longer in the zone room (and not mid-tunnel)
+    // means he has crossed. Hangar<->Checkpoint flips at the bay slot.
+    const hx=this.hero.position.x,hz=this.hero.position.z;
+    if(this.zone==='hangar'&&hz<-24.2&&this.deckRooms.has('checkpoint'))this.zone='checkpoint';
+    else if(this.zone==='checkpoint'&&hz>=-24.2&&hangarWalkable(hx,hz))this.zone='hangar';
+    else if(this.zone!=='hangar'){
+      const zoneRec=this.deckRooms.get(this.zone);
+      const inZone=zoneRec?standable(zoneRec.floor,hx-zoneRec.x,hz-zoneRec.z):false;
+      const inAnyTunnel=this.deckDoors.some(d=>this.inTunnel(d.def,hx,hz));
+      if(!inZone&&!inAnyTunnel){
+        for(const door of this.deckDoors){
+          if(!door.def.rooms.includes(this.zone))continue;
+          const other=door.def.rooms.find(r=>r!==this.zone);
+          const rec=other?this.deckRooms.get(other):undefined;
+          if(other&&rec&&standable(rec.floor,hx-rec.x,hz-rec.z)){this.zone=other;break;}
+        }
+      }
+    }
+    if(doorsMoved||this.zone!==this.lastZone)this.applyVisibility();
     // The Nov-08 Meshy Sentinel's real Running clip while moving; the
     // neutral idle (Round 31 swap above) the moment movement stops.
     this.play(walking?'Running':'Idle');this.mixer.update(dt);this.updateCamera(dt);
@@ -536,11 +623,12 @@ export class HangarScene implements ManagedScene{
       // doors. The open hangar keeps the full orbit.
       let radius=TP_RADIUS*this.tpZoom,pitch=this.tpPitch;
       let goal=focus.clone();
+      const zoneRec=this.deckRooms.get(this.zone);
       for(let i=0;i<14;i++){
         const horizontal=radius*Math.cos(pitch);
         goal=focus.clone().add(new Vector3(Math.sin(this.yaw)*horizontal,radius*Math.sin(pitch),-Math.cos(this.yaw)*horizontal));
-        if(this.hero.position.z>=-24.2||!this.annexFloor||radius<=2.6)break;
-        if(this.annexFloor.heightAt(goal.x-ANNEX.x,goal.z-ANNEX.z)!==null)break;
+        if(!zoneRec||radius<=2.6)break;
+        if(zoneRec.floor.heightAt(goal.x-zoneRec.x,goal.z-zoneRec.z)!==null)break;
         radius*=.82;pitch=Math.min(1.08,pitch+.09);
       }
       // Camera protection (GPT gate): never rest inside the room's
@@ -550,25 +638,23 @@ export class HangarScene implements ManagedScene{
       // The set is open-topped and open-fronted (a diorama), so the
       // camera may leave the shell on those sides freely -- the clamp
       // is only a sanity box now, not a room wall.
-      goal.x=Math.max(-34,Math.min(34,goal.x));goal.z=Math.max(-50,Math.min(34,goal.z));goal.y=Math.max(.5,goal.y);
-      const zone=this.hero.position.z<-24.2?'checkpoint':'hangar';
-      if(snap||zone!==this.lastZone)this.camera.position.copy(goal);else this.camera.position.lerp(goal,1-Math.exp(-dt*8));
-      this.lastZone=zone;
+      goal.x=Math.max(-34,Math.min(44,goal.x));goal.z=Math.max(-98,Math.min(34,goal.z));goal.y=Math.max(.5,goal.y);
+      if(snap||this.zone!==this.lastZone)this.camera.position.copy(goal);else this.camera.position.lerp(goal,1-Math.exp(-dt*8));
+      this.lastZone=this.zone;
       this.camera.lookAt(focus);
     }
     this.camera.updateProjectionMatrix();
   }
   private paint():void{
-    const inCheckpoint=this.hero.position.z<-24.2;
-    this.status.textContent=inCheckpoint
-      ?`DECK 01 · SECURITY CHECKPOINT\n${this.firstPerson?'1ST PERSON':'3RD PERSON'}${this.paused?' · PAUSED':''}`
+    this.status.textContent=this.zone!=='hangar'
+      ?`DECK 01 · ${DECK_ROOMS[this.zone].label}\n${this.firstPerson?'1ST PERSON':'3RD PERSON'}${this.paused?' · PAUSED':''}`
       :`VENTRAL HANGAR · HERO PAD\nALLEGIANCE ${this.allegiance.toUpperCase()} · ${this.firstPerson?'1ST PERSON':'3RD PERSON'}${this.paused?' · PAUSED':''}`;
     this.hint.textContent=this.firstPerson?'TOUCH THE FLOOR: RUN THERE · TWO FINGERS: LOOK · PINCH: ZOOM':'HOLD + DRAG TO RUN · TWO FINGERS TO ORBIT / ZOOM';
-    if(this.host.save.testSlot)Object.assign(this.ui.dataset,{room:this.hero.position.z<-24.2?'checkpoint':'hangar',bayDoors:this.bayAmount.toFixed(2),position:JSON.stringify(this.hero.position.toArray()),allegiance:this.allegiance,view:this.firstPerson?'fp':'tp',paused:String(this.paused),yaw:this.yaw.toFixed(2),pitch:(this.firstPerson?this.fpPitch:this.tpPitch).toFixed(2),zoom:(this.firstPerson?this.fpZoom:this.tpZoom).toFixed(2),target:this.target?JSON.stringify(this.target.toArray()):'null',waypoint:this.route[0]?JSON.stringify(this.route[0].toArray()):'null',shipbox:this.shipBox?JSON.stringify(this.shipBox):'null'});
+    if(this.host.save.testSlot)Object.assign(this.ui.dataset,{room:this.zone,bayDoors:this.bayAmount.toFixed(2),deckDoors:this.deckDoors.map(d=>`${d.def.id}:${d.amount.toFixed(2)}`).join(','),position:JSON.stringify(this.hero.position.toArray()),allegiance:this.allegiance,view:this.firstPerson?'fp':'tp',paused:String(this.paused),yaw:this.yaw.toFixed(2),pitch:(this.firstPerson?this.fpPitch:this.tpPitch).toFixed(2),zoom:(this.firstPerson?this.fpZoom:this.tpZoom).toFixed(2),target:this.target?JSON.stringify(this.target.toArray()):'null',waypoint:this.route[0]?JSON.stringify(this.route[0].toArray()):'null',shipbox:this.shipBox?JSON.stringify(this.shipBox):'null'});
   }
   render():void{this.camera.aspect=this.host.root.clientWidth/Math.max(1,this.host.root.clientHeight);this.camera.updateProjectionMatrix();this.host.renderer.render(this.scene,this.camera);if(this.host.save.testSlot)Object.assign(this.ui.dataset,{triangles:String(this.host.renderer.info.render.triangles),calls:String(this.host.renderer.info.render.calls)});}
   dispose():void{this.active=false;this.clearInput();this.lifetime.abort();this.mixer.stopAllAction();this.mixer.uncacheRoot(this.hero);
-    if(this.host.borrowed){this.scene.remove(this.host.room.scene);this.scene.remove(this.ship);this.scene.remove(this.hero);if(this.host.checkpoint)this.scene.remove(this.host.checkpoint.room.scene);}
+    if(this.host.borrowed){this.scene.remove(this.host.room.scene);this.scene.remove(this.ship);this.scene.remove(this.hero);for(const rec of this.deckRooms.values())this.scene.remove(rec.group);}
     else disposeObject(this.scene);
     this.ui.remove();}
 }
