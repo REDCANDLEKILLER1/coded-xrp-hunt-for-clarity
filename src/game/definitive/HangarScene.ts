@@ -124,7 +124,7 @@ export class HangarScene implements ManagedScene{
   private doorFired=false;
   /** Bay door panels (cut from the hangar mesh) + open amount 0..1. */
   private bayLeft:Object3D|null=null;private bayRight:Object3D|null=null;
-  private bayAmount=0;
+  private bayAmount=0;private lastZone='';
   /** Checkpoint annex floor + side-door triggers, world frame. */
   private readonly annexFloor:DeckFloor|null;
   private readonly annexTriggers=new Map<string,{x:number;z:number}>();
@@ -529,8 +529,20 @@ export class HangarScene implements ManagedScene{
       this.camera.lookAt(eye.clone().add(new Vector3(-Math.sin(this.yaw)*cp,Math.sin(this.fpPitch),Math.cos(this.yaw)*cp)));
     }else{
       const focus=new Vector3(this.hero.position.x,this.hero.position.y+1.05,this.hero.position.z);
-      const radius=TP_RADIUS*this.tpZoom,horizontal=radius*Math.cos(this.tpPitch);
-      const goal=focus.clone().add(new Vector3(Math.sin(this.yaw)*horizontal,radius*Math.sin(this.tpPitch),-Math.cos(this.yaw)*horizontal));
+      // Room-fit in the Checkpoint annex (Michael, 2026-12-22): same
+      // rule as DeckRoomScene -- shorten the orbit until the camera
+      // is over the annex floor, pitch lifting toward overhead, so
+      // he is visible from above the moment he crosses the bay
+      // doors. The open hangar keeps the full orbit.
+      let radius=TP_RADIUS*this.tpZoom,pitch=this.tpPitch;
+      let goal=focus.clone();
+      for(let i=0;i<14;i++){
+        const horizontal=radius*Math.cos(pitch);
+        goal=focus.clone().add(new Vector3(Math.sin(this.yaw)*horizontal,radius*Math.sin(pitch),-Math.cos(this.yaw)*horizontal));
+        if(this.hero.position.z>=-24.2||!this.annexFloor||radius<=2.6)break;
+        if(this.annexFloor.heightAt(goal.x-ANNEX.x,goal.z-ANNEX.z)!==null)break;
+        radius*=.82;pitch=Math.min(1.08,pitch+.09);
+      }
       // Camera protection (GPT gate): never rest inside the room's
       // solid footprints or outside the shell -- shorten toward the
       // hero until the resting point is clear, then clamp.
@@ -539,7 +551,9 @@ export class HangarScene implements ManagedScene{
       // camera may leave the shell on those sides freely -- the clamp
       // is only a sanity box now, not a room wall.
       goal.x=Math.max(-34,Math.min(34,goal.x));goal.z=Math.max(-50,Math.min(34,goal.z));goal.y=Math.max(.5,goal.y);
-      if(snap)this.camera.position.copy(goal);else this.camera.position.lerp(goal,1-Math.exp(-dt*8));
+      const zone=this.hero.position.z<-24.2?'checkpoint':'hangar';
+      if(snap||zone!==this.lastZone)this.camera.position.copy(goal);else this.camera.position.lerp(goal,1-Math.exp(-dt*8));
+      this.lastZone=zone;
       this.camera.lookAt(focus);
     }
     this.camera.updateProjectionMatrix();

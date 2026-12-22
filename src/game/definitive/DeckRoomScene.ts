@@ -266,9 +266,21 @@ export class DeckRoomScene implements ManagedScene{
       this.camera.lookAt(eye.clone().add(new Vector3(-Math.sin(this.yaw)*cp,Math.sin(this.fpPitch),Math.cos(this.yaw)*cp)));
     }else{
       const focus=new Vector3(this.hero.position.x,this.hero.position.y+1.05,this.hero.position.z);
-      const radius=TP_RADIUS*this.tpZoom,horizontal=radius*Math.cos(this.tpPitch);
-      const goal=focus.clone().add(new Vector3(Math.sin(this.yaw)*horizontal,radius*Math.sin(this.tpPitch),-Math.cos(this.yaw)*horizontal));
-      goal.x=Math.max(-16,Math.min(16,goal.x));goal.z=Math.max(-16,Math.min(16,goal.z));goal.y=Math.max(.5,goal.y);
+      // Room-fit camera (Michael, 2026-12-22): the full 9.9 m orbit
+      // puts the camera behind the wall he just came through, so he
+      // enters a room he cannot see himself in. Shorten the orbit
+      // until the camera is over the room's own floor and lift the
+      // pitch toward overhead as it closes in -- he is always in
+      // frame, from above, the moment he crosses a threshold.
+      let radius=TP_RADIUS*this.tpZoom,pitch=this.tpPitch;
+      let goal=focus.clone();
+      for(let i=0;i<14;i++){
+        const horizontal=radius*Math.cos(pitch);
+        goal=focus.clone().add(new Vector3(Math.sin(this.yaw)*horizontal,radius*Math.sin(pitch),-Math.cos(this.yaw)*horizontal));
+        if(radius<=2.6||this.floor.heightAt(goal.x,goal.z)!==null)break;
+        radius*=.82;pitch=Math.min(1.08,pitch+.09);
+      }
+      goal.y=Math.max(.5,goal.y);
       if(snap)this.camera.position.copy(goal);else this.camera.position.lerp(goal,1-Math.exp(-dt*8));
       this.camera.lookAt(focus);
     }
