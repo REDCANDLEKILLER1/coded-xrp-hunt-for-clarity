@@ -579,7 +579,10 @@ export class HangarScene implements ManagedScene{
       // Drag down = back up toward the camera / away from his facing.
       keyboard.copy(new Vector3(-Math.sin(this.yaw),0,Math.cos(this.yaw)).multiplyScalar(-this.dragMove));
     }
-    const speed=this.dragMove!==0&&!this.target?3.4:(this.firstPerson?(this.target?5.5:(fpRun?7.6:4.2)):4.2);
+    // One run speed everywhere (Michael, 2026-12-22: third person
+    // felt like slow motion / barely moving while first person was
+    // fine -- TP tap-run was 4.2 and drag only 3.4 against FP's 5.5).
+    const speed=this.dragMove!==0&&!this.target?5.5:(this.firstPerson&&!this.target?(fpRun?7.6:4.2):5.5);
     // Arrivals are settled BEFORE the movement deadband: the first
     // build stopped him dead up to 0.2 m short of a tap with the
     // target still set -- one of the "stops in a bunch of places"
