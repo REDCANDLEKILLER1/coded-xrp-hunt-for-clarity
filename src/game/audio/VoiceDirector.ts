@@ -5,8 +5,10 @@ const VOICE_MANIFEST_URL = '/assets/audio/voice-manifest.json';
  * so a re-rendered cast would be served stale from phone caches. Bump
  * this whenever the clips are re-rendered and every phone fetches the
  * new voices fresh. v1 ElevenLabs · v2 the American recast · v3 the
- * recast at Michael's faster pace. */
-const VOICE_CLIP_VERSION = 3;
+ * recast at Michael's faster pace · v4 XRPMan recast as voice 7
+ * 'Deep and Rich' (Michael, 2026-12-21: "I want that voice to be
+ * XRP Man's voice on the game"). */
+const VOICE_CLIP_VERSION = 4;
 
 /** Voice bus gain (round 15 addendum 2, Michael: the voices are
  *  right, they just need to be a little louder). The clips are
