@@ -1761,9 +1761,9 @@
       "scenes": [
         "deck01"
       ],
-      "bytes": 29626056,
-      "sha256": "6facf50523dca9ec27f496dc5d2319b1de77fa70b634b70d9d5b548463eaa55f",
-      "notes": "Deck 01 Security Checkpoint connected cut (2026-12-22, Michael: all rooms interconnect, doors that open): original Meshy room untouched plus animated panel pairs duplicated from its own wall flanks for the N/E/W_REPAIR/W_CARGO doorways (cut_door_panels.py). Master deck01_checkpoint.glb kept in coded-assets/deck-connected/masters/."
+      "bytes": 31020380,
+      "sha256": "7e3a2226638753816c63905216672af70c3c98756a1912e8d2af77b25ad9c2f6",
+      "notes": "Deck 01 Security Checkpoint connected cut (2026-12-22, Michael: all rooms interconnect, doors that open): original Meshy room untouched plus animated panel pairs duplicated from its own wall flanks for the N/E/W_REPAIR/W_CARGO doorways (cut_door_panels.py). Master deck01_checkpoint.glb kept in coded-assets/deck-connected/masters/. Spare-door panels added 2026-12-22 (Michael: doors open and close on every room)."
     },
     "deck01_atrium_connected": {
       "src": "/assets/models/deck01_atrium_connected.glb",
@@ -1791,9 +1791,9 @@
       "scenes": [
         "deck01"
       ],
-      "bytes": 25472220,
-      "sha256": "e7410a1155c76c675919d38ef40134d9d87e4c83ea67be4a0fa323526edadfdb",
-      "notes": "Deck 01 Reactor Corridor connected cut (2026-12-22): original room plus animated E-door (Shield Cache arch) panel pair from its own wall flank. Master kept in coded-assets/deck-connected/masters/."
+      "bytes": 26845160,
+      "sha256": "465261b39b74200d811c0296601b6335fb5b2d10ea9cab378ae043b6083b0806",
+      "notes": "Deck 01 Reactor Corridor connected cut (2026-12-22): original room plus animated E-door (Shield Cache arch) panel pair from its own wall flank. Master kept in coded-assets/deck-connected/masters/. Spare-door panels added 2026-12-22 (Michael: doors open and close on every room)."
     }
   },
   "audio": {

@@ -124,9 +124,35 @@ export interface DeckFloorData {
   h: number[];
 }
 
+/** Obstacle layer (solid_probe.py, 2026-12-22): cells where
+ * structure stands on the deck -- consoles, machinery, crates. The
+ * floor probe records deck level UNDER machinery by design, so
+ * without this layer he walks through the Checkpoint's two centre
+ * terminals (Michael's phone walk). Same grid as the floor. */
+export interface DeckSolidData {
+  room: string;
+  originX: number;
+  originZ: number;
+  cell: number;
+  nx: number;
+  nz: number;
+  /** Row-major '0'/'1' string, same axes as DeckFloorData.h. */
+  s: string;
+}
+
 /** Floor lookup for one room, in the room's post-yaw world frame. */
 export class DeckFloor {
-  constructor(private readonly data: DeckFloorData, private readonly yaw: number) {}
+  constructor(private readonly data: DeckFloorData, private readonly yaw: number, private readonly solid?: DeckSolidData) {}
+  /** Structure standing on the deck at a post-yaw world point? */
+  solidAt(x: number, z: number): boolean {
+    if (!this.solid) return false;
+    const c = Math.cos(-this.yaw), s = Math.sin(-this.yaw);
+    const lx = x * c + z * s, lz = -x * s + z * c;
+    const ix = Math.floor((lx - this.solid.originX) / this.solid.cell);
+    const iz = Math.floor((lz - this.solid.originZ) / this.solid.cell);
+    if (ix < 0 || iz < 0 || ix >= this.solid.nx || iz >= this.solid.nz) return false;
+    return this.solid.s[iz * this.solid.nx + ix] === '1';
+  }
   /** Height (m) of the floor under a post-yaw world point, or null. */
   heightAt(x: number, z: number): number | null {
     // Undo the room yaw to reach the probed frame.
@@ -149,7 +175,7 @@ export class DeckFloor {
 export function standable(floor: DeckFloor, x: number, z: number): boolean {
   const ok = (px: number, pz: number) => {
     const h = floor.heightAt(px, pz);
-    return h !== null && h >= -0.35 && h <= 0.62;
+    return h !== null && h >= -0.35 && h <= 0.62 && !floor.solidAt(px, pz);
   };
   return ok(x, z) && ok(x + .3, z) && ok(x - .3, z) && ok(x, z + .3) && ok(x, z - .3);
 }
@@ -245,6 +271,9 @@ export interface DeckConnection {
   /** Panel A's closed offset in host-model units (b is the negation);
    * open = zero offset, panels home over their own wall flank. */
   slideLocal: { x: number; z: number };
+  /** Animated hatch with no room beyond yet (spare door, Ledger
+   * slot): panels part on approach, tunnel stays solid. */
+  sealed?: boolean;
 }
 
 /** Panel slide: 1.7 m toward centre to close. Checkpoint yaw is PI,
@@ -258,4 +287,9 @@ export const DECK_DOORS: readonly DeckConnection[] = [
   { id: 'checkpoint-e', rooms: ['checkpoint', 'crew'], cx: 14.37, cz: -35.48, axis: 'z', host: 'checkpoint', panelA: 'door_E_a', panelB: 'door_E_b', slideLocal: { x: 0, z: -0.17 } },
   { id: 'checkpoint-w-repair', rooms: ['checkpoint', 'repair'], cx: -4.61, cz: -36.07, axis: 'z', host: 'checkpoint', panelA: 'door_W_REPAIR_a', panelB: 'door_W_REPAIR_b', slideLocal: { x: 0, z: -0.17 } },
   { id: 'checkpoint-w-cargo', rooms: ['checkpoint', 'cargo'], cx: -4.61, cz: -28.16, axis: 'z', host: 'checkpoint', panelA: 'door_W_CARGO_a', panelB: 'door_W_CARGO_b', slideLocal: { x: 0, z: -0.17 } },
+  // Sealed animated hatches (Michael, 2026-12-22: doors open and
+  // close on every room): the Checkpoint's spare south door and the
+  // Reactor's north door to the empty Ledger slot.
+  { id: 'checkpoint-s-spare', rooms: ['checkpoint', 'checkpoint'], cx: 10.42, cz: -24.19, axis: 'x', host: 'checkpoint', panelA: 'door_S_SPARE_a', panelB: 'door_S_SPARE_b', slideLocal: { x: -0.17, z: 0 }, sealed: true },
+  { id: 'reactor-n-ledger', rooms: ['reactor', 'reactor'], cx: 4.94, cz: -86.73, axis: 'x', host: 'reactor', panelA: 'door_N_a', panelB: 'door_N_b', slideLocal: { x: 0.17, z: 0 }, sealed: true },
 ];

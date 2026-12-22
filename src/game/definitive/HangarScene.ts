@@ -7,7 +7,7 @@ import {bindSurfaceButton} from './SurfaceInput';
 import {bindFocusPolicy} from './FocusPolicy';
 import {ensureNeutralXRPManIdle} from './CharacterNeutralIdle';
 import {floorCellAt,floorHeightAt,HANGAR_SCALE,HANGAR_ROOM_Z} from './HangarFloor';
-import {DeckFloor,entrySpawn,standable,DECK_ROOMS,DECK_LAYOUT,DECK_DOORS,type DeckFloorData,type DeckConnection} from './DeckRooms';
+import {DeckFloor,entrySpawn,standable,DECK_ROOMS,DECK_LAYOUT,DECK_DOORS,type DeckFloorData,type DeckSolidData,type DeckConnection} from './DeckRooms';
 import './surface.css';
 interface Host{renderer:WebGLRenderer;environment:Texture;root:HTMLElement;save:CampaignSave;room:GLTF;fighter:GLTF;hero:GLTF;
   /** Entry: pad spawn, blast-door spawn, or 'roomId:doorId' for any
@@ -16,7 +16,7 @@ interface Host{renderer:WebGLRenderer;environment:Texture;root:HTMLElement;save:
   /** The whole connected Deck 01 (Michael, 2026-12-22: all rooms
    * interconnect, doors that open), borrowed from the preload cache.
    * A room whose load failed is absent -- its doors stay shut. */
-  deck?:Record<string,{room:GLTF;floor:DeckFloorData}>;
+  deck?:Record<string,{room:GLTF;floor:DeckFloorData;solid?:DeckSolidData}>;
   /** True when room+fighter+hero come from the preload cache: dispose
    * detaches instead of destroying (2026-12-21). */
   borrowed?:boolean}
@@ -142,7 +142,7 @@ export class HangarScene implements ManagedScene{
   constructor(private readonly host:Host){
     for(const [id,entry] of Object.entries(host.deck??{})){
       const at=DECK_LAYOUT[id];if(!at)continue;
-      this.deckRooms.set(id,{group:entry.room.scene,floor:new DeckFloor(entry.floor,DECK_ROOMS[id].yaw),x:at.x,z:at.z});
+      this.deckRooms.set(id,{group:entry.room.scene,floor:new DeckFloor(entry.floor,DECK_ROOMS[id].yaw,entry.solid),x:at.x,z:at.z});
     }
     this.spawnAt=this.resolveSpawn(host.entry);
     this.yaw=this.spawnAt.yaw;
@@ -322,7 +322,7 @@ export class HangarScene implements ManagedScene{
     if(z<BAY.faceZ+0.5&&z>BAY.faceZ-2.2&&Math.abs(x-BAY.seamX)<1.7&&(!this.deckRooms.has('checkpoint')||this.bayAmount<0.7))return false;
     if(hangarWalkable(x,z))return true;
     for(const door of this.deckDoors){
-      if(this.inTunnel(door.def,x,z))return door.amount>=0.7&&door.def.rooms.every(r=>this.deckRooms.has(r));
+      if(this.inTunnel(door.def,x,z))return !door.def.sealed&&door.amount>=0.7&&door.def.rooms.every(r=>this.deckRooms.has(r));
     }
     // Zone room first, then its neighbours (he crosses into the next
     // room's floor before the zone state flips).
@@ -602,6 +602,19 @@ export class HangarScene implements ManagedScene{
       if(this.walkable(nx,pz)&&!this.hitsShip(nx,pz))this.hero.position.x=nx;
       const nz=pz+direction.z*distance;
       if(this.walkable(this.hero.position.x,nz)&&!this.hitsShip(this.hero.position.x,nz))this.hero.position.z=nz;
+      // Slide assist (2026-12-22, solid consoles/machinery): pure
+      // axis resolve sticks him flat against a wide console when the
+      // run direction is straight at it. If he barely moved, try
+      // angled steps either side so he slips around the obstruction.
+      if(Math.hypot(this.hero.position.x-px,this.hero.position.z-pz)<distance*0.35){
+        for(const deg of [35,-35,65,-65]){
+          const a=deg*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
+          const dx=(direction.x*ca-direction.z*sa)*distance,dz=(direction.x*sa+direction.z*ca)*distance;
+          if(this.walkable(px+dx,pz+dz)&&!this.hitsShip(px+dx,pz+dz)){
+            this.hero.position.x=px+dx;this.hero.position.z=pz+dz;break;
+          }
+        }
+      }
       // Loose ellipse as a leak-catcher, then stand on the probed
       // floor (pad step, deck rolls and all).
       this.hero.position.x=Math.max(WALK.minX,Math.min(WALK.maxX,this.hero.position.x));

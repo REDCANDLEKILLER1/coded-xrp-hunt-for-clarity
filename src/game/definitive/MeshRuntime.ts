@@ -22,7 +22,7 @@ import {BullionReachScene} from './BullionReachScene';
 import {beginBullionLanding} from './BullionLanding';
 import {FogMoonScene} from './FogMoonScene';
 import {HangarScene} from './HangarScene';
-import {DECK_ROOMS,type DeckFloorData,DECK_LAYOUT} from './DeckRooms';
+import {DECK_ROOMS,type DeckFloorData,type DeckSolidData,DECK_LAYOUT} from './DeckRooms';
 import {beginFogLanding} from './FogMoon';
 import {initialSpaceCheckpoint} from './SpaceCheckpoint';
 import {beginRevisit,revisitCheckpoint} from './RevisitTravel';
@@ -53,8 +53,8 @@ export class MeshRuntime {
   private shipCache:{room:GLTF;fighter:GLTF}|null=null;
   private heroCache:GLTF|null=null;
   private heroPending:Promise<GLTF>|null=null;
-  private deckCache=new Map<string,{room:GLTF;floor:DeckFloorData}>();
-  private deckPending=new Map<string,Promise<{room:GLTF;floor:DeckFloorData}|null>>();
+  private deckCache=new Map<string,{room:GLTF;floor:DeckFloorData;solid?:DeckSolidData}>();
+  private deckPending=new Map<string,Promise<{room:GLTF;floor:DeckFloorData;solid?:DeckSolidData}|null>>();
   private deckFailedAt=new Map<string,number>();
   private deckPreloadStarted=false;
   private preloadChip:HTMLDivElement|null=null;
@@ -329,7 +329,7 @@ export class MeshRuntime {
 
   /** Hangar set + hero, cached after first load so returning from the
    * deck is as instant as leaving it. */
-  private async ensureShipSet(signal:AbortSignal):Promise<{room:GLTF;fighter:GLTF;hero:GLTF;deck:Record<string,{room:GLTF;floor:DeckFloorData}>}>{
+  private async ensureShipSet(signal:AbortSignal):Promise<{room:GLTF;fighter:GLTF;hero:GLTF;deck:Record<string,{room:GLTF;floor:DeckFloorData;solid?:DeckSolidData}>}>{
     const heroPromise=this.ensureHero(signal);
     // The whole connected Deck 01 loads with the hangar set (Michael,
     // 2026-12-22: all rooms interconnect, doors that open; his
@@ -337,7 +337,7 @@ export class MeshRuntime {
     // beginning). Rooms come from the shared preload cache; one that
     // fails to load is absent and its doors stay shut.
     const deckPromise=(async()=>{
-      const deck:Record<string,{room:GLTF;floor:DeckFloorData}>={};
+      const deck:Record<string,{room:GLTF;floor:DeckFloorData;solid?:DeckSolidData}>={};
       await Promise.all(Object.keys(DECK_LAYOUT).map(async id=>{
         const entry=await this.ensureDeckRoom(id);
         if(entry)deck[id]=entry;
@@ -356,7 +356,7 @@ export class MeshRuntime {
    * Returns null when the load fails (caller falls back to a direct
    * load); failures are remembered briefly so a door entry does not
    * double-load behind a just-failed preload attempt. */
-  private ensureDeckRoom(roomId:string):Promise<{room:GLTF;floor:DeckFloorData}|null>{
+  private ensureDeckRoom(roomId:string):Promise<{room:GLTF;floor:DeckFloorData;solid?:DeckSolidData}|null>{
     this.initPreloadState();
     const cached=this.deckCache.get(roomId);
     if(cached)return Promise.resolve(cached);
@@ -366,14 +366,21 @@ export class MeshRuntime {
     if(failedAt&&Date.now()-failedAt<30000)return Promise.resolve(null);
     const def=DECK_ROOMS[roomId];
     if(!def||!def.model||!def.floorUrl)return Promise.resolve(null);
-    const attempt=(async():Promise<{room:GLTF;floor:DeckFloorData}|null>=>{
+    const attempt=(async():Promise<{room:GLTF;floor:DeckFloorData;solid?:DeckSolidData}|null>=>{
       let room:GLTF|null=null;
       try{
         room=await loadModel(def.model!.id,new AbortController().signal);
         const res=await fetch(def.floorUrl!);
         if(!res.ok)throw new Error(`Floor data unavailable (${res.status})`);
         const floor=await res.json() as DeckFloorData;
-        const entry={room,floor};
+        // Obstacle layer (consoles/machinery collision); optional --
+        // a missing solid file just means walk-through furniture.
+        let solid:DeckSolidData|undefined;
+        try{
+          const sres=await fetch(def.floorUrl!.replace('.floor.json','.solid.json'));
+          if(sres.ok)solid=await sres.json() as DeckSolidData;
+        }catch{/* solids are an enhancement, never a gate */}
+        const entry={room,floor,solid};
         this.deckCache.set(roomId,entry);
         this.warmDeckRoom(def,room);
         return entry;

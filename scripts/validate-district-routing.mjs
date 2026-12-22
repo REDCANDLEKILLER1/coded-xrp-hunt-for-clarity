@@ -270,7 +270,7 @@ const districtCeilingByModel = new Map(registryEntries.map(entry => [entry.model
 // out of preload until the Ledger model exists, offsetting the
 // connected cuts). Ceilings are measured totals + renderer allowance
 // + small margin.
-const ROUTE_CEILINGS = new Map([['showHangar', 232_000_000], ['showDeckRoom', 232_000_000], ['preloadDeck01', 197_000_000]]);
+const ROUTE_CEILINGS = new Map([['showHangar', 234_000_000], ['showDeckRoom', 234_000_000], ['preloadDeck01', 200_500_000]]);
 assert.ok(Number.isFinite(residentCeiling) && residentCeiling > 0, 'no resident payload ceiling could be resolved from the district registry');
 
 /** Distinct model ids a route requests. Instances and repeat requests are the same file. */
