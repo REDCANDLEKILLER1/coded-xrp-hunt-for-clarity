@@ -128,7 +128,7 @@ export class HangarScene implements ManagedScene{
   private readonly deckDoors:{def:DeckConnection;a:Object3D|null;b:Object3D|null;amount:number}[]=[];
   private zone='hangar';
   private readonly keys=new Set<string>();private target:Vector3|null=null;
-  private readonly touches=new Map<number,Vector2>();private movePointer:number|null=null;private cameraPointer:number|null=null;private pinch:number|null=null;
+  private readonly touches=new Map<number,Vector2>();private movePointer:number|null=null;private cameraPointer:number|null=null;private pinch:number|null=null;private pinchMid:Vector2|null=null;
   /** See-through bubble uniforms (Michael, 2026-12-22: buildings
    * always in the way, camera can't see through walls). Room/hangar
    * materials discard fragments inside a tunnel between camera and
@@ -385,7 +385,7 @@ export class HangarScene implements ManagedScene{
       if(e.button!==0&&e.pointerType==='mouse')return;
       this.touches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
       if(this.touches.size===1){this.movePointer=e.pointerId;this.dragStart=new Vector2(e.clientX,e.clientY);this.dragMove=0;pick(e);}
-      else{this.target=null;this.movePointer=null;this.pinch=this.fingerDistance();}
+      else{this.target=null;this.movePointer=null;this.pinch=this.fingerDistance();this.pinchMid=this.fingerMidpoint();}
       canvas.setPointerCapture(e.pointerId);e.preventDefault();
     },{signal});
     canvas.addEventListener('pointermove',e=>{
@@ -407,14 +407,21 @@ export class HangarScene implements ManagedScene{
           // FP pinch runs the other way because its FOV divides by
           // fpZoom, so the factor is inverted here on purpose.
           if(this.firstPerson)this.fpZoom=Math.max(1,Math.min(3,this.fpZoom*distance/this.pinch));
-          else this.tpZoom=Math.max(.55,Math.min(2.15,this.tpZoom*this.pinch/distance));
+          else this.tpZoom=Math.max(.2,Math.min(2.15,this.tpZoom*this.pinch/distance));
         }
         this.pinch=distance;
         // Two-finger look: drag turns the view; dragging up raises the
         // TP camera toward overhead (GPT's vertical-orbit correction).
-        this.lastOrbitAt=this.age;this.yaw+=(this.firstPerson?1:-1)*(e.clientX-previous.x)*.006;
-        if(this.firstPerson)this.fpPitch=Math.max(-1,Math.min(1,this.fpPitch-(e.clientY-previous.y)*.005));
-        else this.tpPitch=Math.max(TP_PITCH_MIN,Math.min(TP_PITCH_MAX,this.tpPitch-(e.clientY-previous.y)*.005));
+        // Orbit from the fingers' shared midpoint, not each finger
+        // alone -- per-finger math double-counts during a pinch and
+        // makes the camera twitchy (DOT audit, 2026-12-22).
+        const mid=this.fingerMidpoint();
+        if(mid&&this.pinchMid){
+          this.lastOrbitAt=this.age;this.yaw+=(this.firstPerson?1:-1)*(mid.x-this.pinchMid.x)*.006;
+          if(this.firstPerson)this.fpPitch=Math.max(-1,Math.min(1,this.fpPitch-(mid.y-this.pinchMid.y)*.005));
+          else this.tpPitch=Math.max(TP_PITCH_MIN,Math.min(TP_PITCH_MAX,this.tpPitch-(mid.y-this.pinchMid.y)*.005));
+        }
+        this.pinchMid=mid;
       }else if(this.movePointer===e.pointerId){
         // Hold and steer: the run target follows the finger, the way
         // it controlled before (Michael, 2026-12-22). Drag-to-move
@@ -433,7 +440,7 @@ export class HangarScene implements ManagedScene{
       if(e.type==='lostpointercapture')return;
       this.touches.delete(e.pointerId);
       if(this.movePointer===e.pointerId){this.movePointer=null;this.dragStart=null;this.dragMove=0;}
-      if(this.touches.size<2)this.pinch=null;
+      if(this.touches.size<2){this.pinch=null;this.pinchMid=null;}
       // A pinch must end before the next movement gesture can start;
       // a lifted finger stops the run (acceptance gate).
       if(this.touches.size!==1||this.movePointer===null){this.target=null;this.route=[];}
@@ -441,7 +448,7 @@ export class HangarScene implements ManagedScene{
     for(const type of ['pointerup','pointercancel','lostpointercapture'] as const)canvas.addEventListener(type,stop,{signal});
     canvas.addEventListener('wheel',e=>{if(!this.canAct())return;
       if(this.firstPerson)this.fpZoom=Math.max(1,Math.min(3,this.fpZoom*Math.exp(-e.deltaY*.0015)));
-      else this.tpZoom=Math.max(.55,Math.min(2.15,this.tpZoom*Math.exp(e.deltaY*.0015)));
+      else this.tpZoom=Math.max(.2,Math.min(2.15,this.tpZoom*Math.exp(e.deltaY*.0015)));
       e.preventDefault();
     },{signal,passive:false});
     window.addEventListener('keydown',e=>{
@@ -455,6 +462,10 @@ export class HangarScene implements ManagedScene{
   private fingerDistance():number|null{
     const pair=[...this.touches.values()];
     return pair.length===2?pair[0].distanceTo(pair[1]):null;
+  }
+  private fingerMidpoint():Vector2|null{
+    const pair=[...this.touches.values()];
+    return pair.length===2?pair[0].clone().add(pair[1]).multiplyScalar(.5):null;
   }
   /** Inside the fighter's footprint (hero radius applied)? */
   private hitsShip(x:number,z:number):boolean{
@@ -694,8 +705,9 @@ export class HangarScene implements ManagedScene{
       this.bubble.uBubble.value=0;
     }else{
       // Focus rises as he zooms in so max zoom frames his face, not
-      // his crotch (Michael, 2026-12-22): 1.05m wide, ~1.55m close.
-      const focus=new Vector3(this.hero.position.x,this.hero.position.y+1.05+Math.max(0,1-this.tpZoom)*1.1,this.hero.position.z);
+      // his crotch (Michael, 2026-12-22; DOT audit same day): 1.05m
+      // wide, 1.70m at the ~2m closest zoom.
+      const focus=new Vector3(this.hero.position.x,this.hero.position.y+1.05+Math.max(0,1-this.tpZoom)*.81,this.hero.position.z);
       // Room-fit in the Checkpoint annex (Michael, 2026-12-22): same
       // rule as DeckRoomScene -- shorten the orbit until the camera
       // is over the annex floor, pitch lifting toward overhead, so
@@ -713,7 +725,7 @@ export class HangarScene implements ManagedScene{
         goal=focus.clone().add(new Vector3(Math.sin(this.yaw)*horizontal,radius*Math.sin(pitch),-Math.cos(this.yaw)*horizontal));
         if(!zoneRec||radius<=2.6)break;
         if(zoneRec.floor.heightAt(goal.x-zoneRec.x,goal.z-zoneRec.z)!==null)break;
-        radius*=.82;pitch=Math.min(1.08,pitch+.09);
+        radius*=.82; // shorten only, never raise his pitch (DOT audit)
       }
       // Camera protection (GPT gate): never rest inside the room's
       // solid footprints or outside the shell -- shorten toward the
@@ -723,7 +735,7 @@ export class HangarScene implements ManagedScene{
       // camera may leave the shell on those sides freely -- the clamp
       // is only a sanity box now, not a room wall.
       goal.x=Math.max(-34,Math.min(44,goal.x));goal.z=Math.max(-98,Math.min(34,goal.z));goal.y=Math.max(.5,goal.y);
-      if(snap||this.zone!==this.lastZone)this.camera.position.copy(goal);else this.camera.position.lerp(goal,1-Math.exp(-dt*8));
+      if(snap)this.camera.position.copy(goal);else this.camera.position.lerp(goal,1-Math.exp(-dt*8)); // no snap on room crossing (DOT audit)
       this.lastZone=this.zone;
       this.camera.lookAt(focus);
       this.bubble.uBubble.value=0; // bubble OFF (Michael 2026-12-22: strange bubble around him)
