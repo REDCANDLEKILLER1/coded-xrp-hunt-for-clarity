@@ -1,0 +1,44 @@
+name: Deploy CODED to GitHub Pages
+
+on:
+  push:
+    branches:
+      - muse/hangar-set-integration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Build for Pages subpath
+        run: npx vite build --base=/coded-xrp-hunt-for-clarity/
+      - name: Rewrite absolute asset paths to the Pages subpath
+        run: |
+          grep -rlI '/assets/' dist --include='*.js' --include='*.json' --include='*.html' --include='*.css' \
+            | xargs sed -i 's|/assets/|/coded-xrp-hunt-for-clarity/assets/|g'
+          find dist -name '*.map' -delete
+          du -sh dist
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
