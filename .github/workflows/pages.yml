@@ -32,7 +32,7 @@ jobs:
         run: npx vite build --base=/coded-xrp-hunt-for-clarity/
       - name: Rewrite absolute asset paths to the Pages subpath
         run: |
-          grep -rlI '/assets/' dist --include='*.js' --include='*.json' --include='*.html' --include='*.css' \
+          grep -rlI '/assets/' dist --include='*.js' --include='*.json' --include='*.css' \
             | xargs sed -i 's|/assets/|/coded-xrp-hunt-for-clarity/assets/|g'
           find dist -name '*.map' -delete
           du -sh dist
