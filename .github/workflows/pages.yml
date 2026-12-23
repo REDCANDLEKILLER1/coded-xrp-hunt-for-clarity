@@ -37,6 +37,8 @@ jobs:
           find dist -name '*.map' -delete
           du -sh dist
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
