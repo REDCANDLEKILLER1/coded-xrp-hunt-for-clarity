@@ -79,7 +79,7 @@ const PAD_GLOW={red:0xffb0a6,green:0xa8ffc0};
  * 8.3 m out and 5.4 m up at zoom 1; the spherical form below reproduces
  * that framing and adds the independent vertical orbit GPT required
  * (HGR-CTRL-01) so the camera can rise to near-overhead. */
-const TP_PITCH_DEFAULT=Math.atan2(5.4,8.3),TP_PITCH_MIN=.1,TP_PITCH_MAX=1.35,TP_RADIUS=Math.hypot(8.3,5.4);
+const TP_PITCH_DEFAULT=.42,TP_PITCH_MIN=.08,TP_PITCH_MAX=1.05,TP_RADIUS=5.2; // Michael 2026-12-24: start right behind his head, about half the old zoom-out, never through the ceiling
 /**
  * The ventral hangar set as the game's opening scene (Michael, 2026-12-19):
  * his Meshy image-to-3D hangar -- one model that IS the whole playing
@@ -404,7 +404,7 @@ export class HangarScene implements ManagedScene{
       if(this.lookPointer===e.pointerId&&this.lookLast){
         const dx=e.clientX-this.lookLast.x,dy=e.clientY-this.lookLast.y;
         this.lookLast.set(e.clientX,e.clientY);this.lastOrbitAt=this.age;
-        this.yaw+=(this.firstPerson?1:-1)*dx*.007;
+        this.yaw+=dx*.007;
         if(this.firstPerson)this.fpPitch=Math.max(-1,Math.min(1,this.fpPitch-dy*.006));
         else this.tpPitch=Math.max(TP_PITCH_MIN,Math.min(TP_PITCH_MAX,this.tpPitch-dy*.006));
         e.preventDefault();return;
@@ -414,7 +414,7 @@ export class HangarScene implements ManagedScene{
         const d=Math.hypot(e.clientX-this.lookLast.x,e.clientY-this.lookLast.y);
         if(this.pinch&&this.pinch>6){
           if(this.firstPerson)this.fpZoom=Math.max(1,Math.min(3,this.fpZoom*d/this.pinch));
-          else this.tpZoom=Math.max(.2,Math.min(2.15,this.tpZoom*this.pinch/d));
+          else this.tpZoom=Math.max(.35,Math.min(1.25,this.tpZoom*this.pinch/d));
         }
         this.pinch=d;e.preventDefault();
       }
@@ -428,7 +428,7 @@ export class HangarScene implements ManagedScene{
     for(const type of ['pointerup','pointercancel','lostpointercapture'] as const)canvas.addEventListener(type,stop,{signal});
     canvas.addEventListener('wheel',e=>{if(!this.canAct())return;
       if(this.firstPerson)this.fpZoom=Math.max(1,Math.min(3,this.fpZoom*Math.exp(-e.deltaY*.0015)));
-      else this.tpZoom=Math.max(.2,Math.min(2.15,this.tpZoom*Math.exp(e.deltaY*.0015)));
+      else this.tpZoom=Math.max(.35,Math.min(1.25,this.tpZoom*Math.exp(e.deltaY*.0015)));
       e.preventDefault();
     },{signal,passive:false});
     window.addEventListener('keydown',e=>{
@@ -552,7 +552,7 @@ export class HangarScene implements ManagedScene{
     if(input.length()>1)input.normalize();
     const mag=input.length();
     const forward=new Vector3(-Math.sin(this.yaw),0,Math.cos(this.yaw));
-    const right=new Vector3(Math.cos(this.yaw),0,Math.sin(this.yaw));
+    const right=new Vector3(-Math.cos(this.yaw),0,-Math.sin(this.yaw)); // was inverted (Michael 2026-12-24)
     const direction=forward.multiplyScalar(input.y).add(right.multiplyScalar(input.x));
     const walking=mag>.05;
     if(walking){
@@ -580,7 +580,10 @@ export class HangarScene implements ManagedScene{
         const facing=-this.yaw;
         this.hero.rotation.y+=Math.atan2(Math.sin(facing-this.hero.rotation.y),Math.cos(facing-this.hero.rotation.y))*Math.min(1,dt*12);
       }else{
-        const angle=Math.atan2(direction.x,direction.z);
+        // Face where he runs going forward/diagonal; pulling back he
+        // runs backwards toward the camera, face still to camera --
+        // the only time you see his face (Michael, 2026-12-24).
+        const angle=input.y<-0.25?Math.atan2(-Math.sin(this.yaw),Math.cos(this.yaw)):Math.atan2(direction.x,direction.z);
         this.hero.rotation.y+=Math.atan2(Math.sin(angle-this.hero.rotation.y),Math.cos(angle-this.hero.rotation.y))*Math.min(1,dt*10);
         // Camera stays behind him (Frii Arena rule) unless the right
         // finger is looking around right now / just did.
