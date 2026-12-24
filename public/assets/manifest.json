@@ -1794,6 +1794,17 @@
       "bytes": 26845160,
       "sha256": "465261b39b74200d811c0296601b6335fb5b2d10ea9cab378ae043b6083b0806",
       "notes": "Deck 01 Reactor Corridor connected cut (2026-12-22): original room plus animated E-door (Shield Cache arch) panel pair from its own wall flank. Master kept in coded-assets/deck-connected/masters/. Spare-door panels added 2026-12-22 (Michael: doors open and close on every room)."
+    },
+    "xrpman_neon_actions": {
+      "src": "/assets/models/xrpman_neon_actions.glb",
+      "type": "model",
+      "scenes": [
+        "hangar",
+        "boarding"
+      ],
+      "bytes": 4258580,
+      "sha256": "c67362b643658372cd9eab731fbce3b89521c7e9b9db537a6d7b5bdda458bc9e",
+      "notes": "Michael's Neon Sentinel action body (2026-12-23 Meshy animate, 19 clips incl Walk_Backward + sit/stand set), optimized 17.98MB -> 4.26MB meshopt + 1024 textures (jpeg/png, no webp). Native height 2.1m, scaled to canonical 1.9304m. Master: coded-assets/xrpman-actions/neon_sentinel_actions_20261223.glb"
     }
   },
   "audio": {

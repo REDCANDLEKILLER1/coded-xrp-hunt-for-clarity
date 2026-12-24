@@ -143,7 +143,7 @@ export class HangarScene implements ManagedScene{
    * left -- forward/back/strafe -- camera stays behind him, right
    * finger drags to look. Same in first person. No buttons for move. */
   private readonly stickBase=document.createElement('div');private readonly stickKnob=document.createElement('div');
-  private stickPointer:number|null=null;private stickVec=new Vector2();private lookPointer:number|null=null;private lookLast:Vector2|null=null;
+  private lastInputY=0;private stickPointer:number|null=null;private stickVec=new Vector2();private lookPointer:number|null=null;private lookLast:Vector2|null=null;
   constructor(private readonly host:Host){
     for(const [id,entry] of Object.entries(host.deck??{})){
       const at=DECK_LAYOUT[id];if(!at)continue;
@@ -154,7 +154,7 @@ export class HangarScene implements ManagedScene{
     this.hero=host.hero.scene;this.mixer=new AnimationMixer(this.hero);
     // Same hero, same scale BoardingScene uses: native Meshy 1.70 m
     // brought to the Sentinel's canonical 1.9304 m.
-    this.hero.scale.setScalar(1.9304/1.70);
+    this.hero.scale.setScalar(1.9304/2.10); // Neon action body native height 2.1m
     // Round 31 neutral-idle repair, ported (audit F1): the Nov-08 stock
     // "Idle" was sampled from a walking stride and holds an asymmetric
     // shoulder swing -- the warped shoulder Michael caught on his phone.
@@ -550,7 +550,7 @@ export class HangarScene implements ManagedScene{
     // strafe. Keys do the same (A/D strafe, never turn).
     const input=new Vector2(kx+this.stickVec.x,kz-this.stickVec.y);
     if(input.length()>1)input.normalize();
-    const mag=input.length();
+    const mag=input.length();this.lastInputY=input.y;
     const forward=new Vector3(-Math.sin(this.yaw),0,Math.cos(this.yaw));
     const right=new Vector3(-Math.cos(this.yaw),0,-Math.sin(this.yaw)); // was inverted (Michael 2026-12-24)
     const direction=forward.multiplyScalar(input.y).add(right.multiplyScalar(input.x));
@@ -576,23 +576,11 @@ export class HangarScene implements ManagedScene{
       this.hero.position.x=Math.max(WALK.minX,Math.min(WALK.maxX,this.hero.position.x));
       this.hero.position.z=Math.max(WALK.minZ,Math.min(WALK.maxZ,this.hero.position.z));
       this.hero.position.y=this.floorY(this.hero.position.x,this.hero.position.z);
-      if(this.firstPerson){
-        const facing=-this.yaw;
-        this.hero.rotation.y+=Math.atan2(Math.sin(facing-this.hero.rotation.y),Math.cos(facing-this.hero.rotation.y))*Math.min(1,dt*12);
-      }else{
-        // Face where he runs going forward/diagonal; pulling back he
-        // runs backwards toward the camera, face still to camera --
-        // the only time you see his face (Michael, 2026-12-24).
-        const angle=input.y<-0.25?Math.atan2(-Math.sin(this.yaw),Math.cos(this.yaw)):Math.atan2(direction.x,direction.z);
-        this.hero.rotation.y+=Math.atan2(Math.sin(angle-this.hero.rotation.y),Math.cos(angle-this.hero.rotation.y))*Math.min(1,dt*10);
-        // Camera stays behind him (Frii Arena rule) unless the right
-        // finger is looking around right now / just did.
-        if(this.lookPointer===null&&this.age-this.lastOrbitAt>1.1&&input.y>-.25){
-          const behind=Math.atan2(-direction.x,direction.z);
-          const dy=Math.atan2(Math.sin(behind-this.yaw),Math.cos(behind-this.yaw));
-          this.yaw+=dy*Math.min(1,dt*2.6);
-        }
-      }
+      // Third person controls EXACTLY like first person (Michael,
+      // 2026-12-24): he always faces where the camera faces; knob
+      // strafes sideways and backpedals, right finger turns both.
+      const facing=Math.atan2(-Math.sin(this.yaw),Math.cos(this.yaw));
+      this.hero.rotation.y+=Math.atan2(Math.sin(facing-this.hero.rotation.y),Math.cos(facing-this.hero.rotation.y))*Math.min(1,dt*12);
     }
     // Bay doors: part as he approaches, close behind him -- animated,
     // never a tripwire switch (Michael, 2026-12-21). Beyond them the
@@ -641,7 +629,7 @@ export class HangarScene implements ManagedScene{
     if(doorsMoved||this.zone!==this.lastZone)this.applyVisibility();
     // The Nov-08 Meshy Sentinel's real Running clip while moving; the
     // neutral idle (Round 31 swap above) the moment movement stops.
-    this.play(walking?'Running':'Idle');this.mixer.update(dt);this.updateCamera(dt);
+    this.play(!walking?'Idle':(this.lastInputY<-0.25?'Walk_Backward':'Running'));this.mixer.update(dt);this.updateCamera(dt);
     if((this.hudClock+=dt)>.1){this.hudClock=0;this.paint();}
   }
   private updateCamera(dt:number,snap=false):void{

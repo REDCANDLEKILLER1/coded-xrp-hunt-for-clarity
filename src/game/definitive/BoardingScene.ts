@@ -171,7 +171,7 @@ export class BoardingScene implements ManagedScene {
     if(this.peaceful){
       // The Nov-08 Meshy Sentinel stands 1.70m native; CODED
       // frames its actors at ~1.93m (PR #147's measured scale).
-      this.hero.scale.setScalar(1.9304/1.70);
+      this.hero.scale.setScalar(1.9304/(this.host.hero.animations.some(a=>a.name==='Walk_Backward')?2.10:1.70));
       // Round 31 (GPT lane's neutral-idle repair): the Nov-08
       // "Idle" was sampled from a walking stride and holds an
       // asymmetric shoulder swing. Swap in the rig's own neutral

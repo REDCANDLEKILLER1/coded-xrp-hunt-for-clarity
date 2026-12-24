@@ -30,7 +30,7 @@ assert.match(runtime, /if\(walkthrough&&!save\.testSlot\)throw new Error/, 'walk
 assert.match(runtime, /if\(!walkthrough&&!quest\.begin\(/, 'no quest begin in walkthrough');
 assert.match(runtime, /walkthrough, entryRoom/, 'walkthrough explicitly passed into boarding scene');
 assert.match(runtime, /const peaceful = walkthrough\|\|VESSEL_EMPTY/, 'the runtime derives peaceful from the walkthrough flag or the empty vessel');
-assert.match(runtime, /peaceful \? 'xrpman_sentinel_nov08' : 'xrpman'/, 'the peaceful ship wears the Nov-08 Sentinel');
+assert.match(runtime, /peaceful \? 'xrpman_neon_actions' : 'xrpman'/, 'the peaceful ship wears the Nov-08 Sentinel');
 assert.match(scene, /this\.peaceful=this\.walkthrough\|\|VESSEL_EMPTY/, 'peaceful = isolated walkthrough OR the empty vessel');
 assert.match(scene, /if\(!this\.walkthrough\)this\.spawnRoom\(this\.room\)/, 'no initial enemies in walkthrough');
 assert.match(scene, /if\(this\.peaceful\)\{this\.updateWalkthrough\(dt\);return;\}/, 'peaceful mode bypasses the combat simulation');

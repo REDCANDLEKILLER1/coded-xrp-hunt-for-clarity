@@ -32,10 +32,10 @@ assert.ok(doc.images.every(image=>Number.isInteger(image.bufferView)&&!image.uri
 assert.ok(doc.buffers.every(buffer=>!buffer.uri));
 const source=readFileSync('src/game/definitive/MeshRuntime.ts','utf8');
 const game=readFileSync('src/game/definitive/BoardingScene.ts','utf8');
-assert.match(source,/peaceful \? 'xrpman_sentinel_nov08' : 'xrpman'/,'corrected model in the peaceful ship only (round 29 port: walkthrough + empty-vessel campaign)');
+assert.match(source,/peaceful \? 'xrpman_neon_actions' : 'xrpman'/,'corrected model in the peaceful ship only (round 29 port: walkthrough + empty-vessel campaign)');
 assert.match(game,/makeNeutralXRPManIdle\(this\.hero\)/,'the warped sampled idle is replaced by the neutral bind pose (round 31 shoulder repair)');
 assert.match(game,/this\.play\(walking\?'Running':'Idle'\)/,'actual running and idle animations');
-assert.match(game,/this\.hero\.scale\.setScalar\(1\.9304\/1\.70\)/,'adjust native Meshy scale');
+assert.match(game,/this\.hero\.scale\.setScalar\(1\.9304\/\(this\.host\.hero\.animations\.some\(a=>a\.name==='Walk_Backward'\)\?2\.10:1\.70\)\)/,'adjust native Meshy scale (Neon action body 2.1m, Sentinel 1.7m)');
 assert.ok(!game.includes("this.play(walking?'Walk':'Idle')"),'old walk clip not selected for new hero');
 
 globalThis.self=globalThis;

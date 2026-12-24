@@ -272,7 +272,7 @@ export class MeshRuntime {
       // optimized Meshy Striker in the capital hangar and frames
       // her doors with the Meshy blast-door frame.
       const peaceful = walkthrough||VESSEL_EMPTY;
-      const [hero,crew,fighter,deck,striker] = await loadModels([peaceful ? 'xrpman_sentinel_nov08' : 'xrpman','mr_zamn',playerFighter,'boarding_deck',...(peaceful?['xrpl_striker_landed_optimized']:[])], signal);
+      const [hero,crew,fighter,deck,striker] = await loadModels([peaceful ? 'xrpman_neon_actions' : 'xrpman','mr_zamn',playerFighter,'boarding_deck',...(peaceful?['xrpl_striker_landed_optimized']:[])], signal);
       // Stage-only gate: use the approved Meshy frame only after its
       // immutable GLB has been added to the manifest and the exact
       // binary is present in the repo.
@@ -320,7 +320,7 @@ export class MeshRuntime {
   private ensureHero(signal?:AbortSignal):Promise<GLTF>{
     if(this.heroCache)return Promise.resolve(this.heroCache);
     if(!this.heroPending){
-      this.heroPending=loadModel('xrpman_sentinel_nov08',signal??new AbortController().signal)
+      this.heroPending=loadModel('xrpman_neon_actions',signal??new AbortController().signal)
         .then(hero=>{this.heroCache=hero;return hero;})
         .finally(()=>{this.heroPending=null;});
     }
