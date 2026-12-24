@@ -106,15 +106,21 @@ for (const name of Object.getOwnPropertyNames(runtime.MeshRuntime.prototype)) {
   }
 }
 
-const ROUTES = ['showLanding', 'showBoarding', 'showDistrictConnector', 'showCivic', 'showSpace', 'showBullionReach', 'showFogMoon', 'showMars', 'showExcavation'];
+const ROUTES = ['showLanding', 'showBoarding', 'showDistrictConnector', 'showCivic', 'showSpace', 'showBullionReach', 'showFogMoon', 'showMars', 'showExcavation', 'preloadDeck01', 'showHangar', 'showDeckRoom'];
 const observed = [];
 for (const route of ROUTES) {
   const stored = new Map();
   const save = new CampaignSave({ getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) }, `routing:${route}`);
   if (route !== 'showLanding') save.update(draft => { draft.warshipOwned = true; });
   handoffs.length = 0;
-  try { await runtime.MeshRuntime.prototype[route].call(host, save,...(route==='showDistrictConnector'?['civic']:[])); } catch { /* a route that cannot finish headlessly still recorded its loads */ }
-  observed.push({ route, handoffs: handoffs.map(models => [...models]) });
+  const args = route === 'showDistrictConnector' ? ['civic'] : route === 'showDeckRoom' ? ['checkpoint', 'S'] : [];
+  const requestsBefore = runtime.REQUESTS.length;
+  try { await runtime.MeshRuntime.prototype[route].call(host, save, ...args); } catch { /* a route that cannot finish headlessly still recorded its loads */ }
+  // Residency accounting uses every model the route requested, not
+  // only those inside a change() handoff: preloadDeck01 loads outside
+  // change() by design (background, 2026-12-21) and must not hide
+  // from the payload ceiling.
+  observed.push({ route, handoffs: handoffs.map(models => [...models]), requests: runtime.REQUESTS.slice(requestsBefore) });
 }
 
 assert.ok(observed.some(entry => entry.handoffs.some(models => models.length)),
@@ -143,7 +149,7 @@ assert.deepEqual(overloaded(districts, observed), [],
 const meshRuntimeSource=readFileSync('src/game/definitive/MeshRuntime.ts','utf8');
 const methodBodies=new Map();let current=null;
 for(const line of meshRuntimeSource.split(/\r?\n/)){
-  const start=line.match(/^  async (show[A-Z]\w*)\s*\(/);
+  const start=line.match(/^  async ((?:show[A-Z]|preloadDeck)\w*)\s*\(/);
   if(start){current=start[1];methodBodies.set(current,line+'\n');continue;}
   if(current){
     if(/^  (?:async \w+|hide\s*\(|dispose\s*\(|private )/.test(line)){current=null;continue;}
@@ -222,10 +228,53 @@ const residentCeiling = Math.min(...registryEntries.map(entry => entry.maxLiveBy
 // carries a district is judged against THAT district's declared
 // budget; routes carrying no district keep the strictest budget.
 const districtCeilingByModel = new Map(registryEntries.map(entry => [entry.model, entry.maxLiveBytes]));
+// Deck 01 enrollment (2026-12-20), a deliberate raise per this guard's doctrine.
+// The hangar and the Deck 01 rooms are Michael's Meshy movie sets: one room is
+// resident at a time (the fade-to-black swap releases the departing room), but
+// each set is far heavier than a boarding district. Measured encoded payload:
+// showHangar 34,089,328 (hangar_room + Starblade + hero), showDeckRoom with the
+// heaviest room (checkpoint) 29,400,016 (room + hero); ceilings below add the
+// renderer allowance and a small margin. The hangar<->checkpoint handoff
+// briefly holds both sets (~63.5 MB encoded) while the veil is black -- the
+// same load-then-release pattern as every route here, at movie-set scale.
+// A lighter runtime cut of the rooms is the owner's call, not a silent edit.
+//
+// Whole-level residency (2026-12-21), the owner's explicit directive
+// after his phone test: "load the whole ship especially the first
+// level... the waiting between the rooms is irritating so it needs to
+// be pre-loaded where you walk in it's already loaded. Even if it
+// takes a little longer at the very beginning." preloadDeck01 loads
+// all nine Deck 01 rooms (211,372,788 encoded bytes) into a session
+// cache after the hangar is up; scenes borrow them, transitions pay
+// only the fade. This deliberately supersedes single-room residency
+// FOR DECK 01 ONLY -- districts above keep their rule. Total encoded
+// residency with hangar set + hero is ~249 MB; decoded memory is
+// several times that, which is the owner's accepted trade on his
+// device, with a low-memory opt-out in the loader. Ceiling below is
+// the measured room total plus the renderer allowance and margin.
+// Connected hangar+Checkpoint (2026-12-21, Michael's order: "open the
+// big bay doors... connect at least those two rooms"): showHangar now
+// also holds the Checkpoint annex (25,479,732) beside the hangar set
+// with its cut bay-door panels (hangar_connected 26,154,900 replaces
+// hangar_room). Full resident set 60,599,928 encoded; the Checkpoint
+// is shared with preloadDeck01, so whichever route loads first is
+// where its request is counted -- ceilings cover full residency both
+// ways.
+// Connected Deck 01 (2026-12-22, Michael: "make all the rooms
+// interconnect... give all the rooms doors that open"): showHangar
+// now holds the hangar set + hero + all eight placed Deck 01 rooms
+// (connected cuts with animated door panels) in one scene, visibility
+// culled to zone + opening-door neighbour. showDeckRoom aliases it.
+// Measured encoded residency 229,360,352 -- inside the ~249 MB the
+// owner already accepted on 2026-12-21 (the unplaced Lobby dropped
+// out of preload until the Ledger model exists, offsetting the
+// connected cuts). Ceilings are measured totals + renderer allowance
+// + small margin.
+const ROUTE_CEILINGS = new Map([['showHangar', 234_000_000], ['showDeckRoom', 234_000_000], ['preloadDeck01', 200_500_000]]);
 assert.ok(Number.isFinite(residentCeiling) && residentCeiling > 0, 'no resident payload ceiling could be resolved from the district registry');
 
 /** Distinct model ids a route requests. Instances and repeat requests are the same file. */
-const uniqueModels = entry => [...new Set(entry.handoffs.flat())];
+const uniqueModels = entry => [...new Set(entry.requests ?? entry.handoffs.flat())];
 const residency = observed.map(entry => {
   const models = uniqueModels(entry);
   for (const id of models) {
@@ -234,7 +283,7 @@ const residency = observed.map(entry => {
   }
   for(const id of models)assert.ok(Number.isSafeInteger(catalog.models[id].bytes)&&catalog.models[id].bytes>0,`${id} needs a positive encoded byte count`);
   const assetBytes = models.reduce((sum, id) => sum + catalog.models[id].bytes, 0);
-  const ceiling = Math.max(residentCeiling, ...models.filter(id => districtCeilingByModel.has(id)).map(id => districtCeilingByModel.get(id)));
+  const ceiling = Math.max(residentCeiling, ROUTE_CEILINGS.get(entry.route) ?? 0, ...models.filter(id => districtCeilingByModel.has(id)).map(id => districtCeilingByModel.get(id)));
   return { route: entry.route, models, assetBytes, total: assetBytes + RENDERER_ALLOWANCE, ceiling };
 });
 
@@ -246,9 +295,9 @@ assert.deepEqual(over.map(row => `${row.route} holds ${row.total} encoded bytes 
 assert.ok(residency.some(row => row.models.length >= 5),
   'no route loads enough models for this accounting to be exercising anything');
 // A duplicated actual request must leave the counted set unchanged.
-const sample=observed.find(entry=>entry.handoffs.flat().length>0);
+const sample=observed.find(entry=>entry.requests.length>0);
 assert.ok(sample);
-assert.deepEqual(uniqueModels({...sample,handoffs:[...sample.handoffs,[sample.handoffs.flat()[0]]]}),uniqueModels(sample),'repeated asset request is counted once');
+assert.deepEqual(uniqueModels({...sample,requests:[...sample.requests,sample.requests[0]]}),uniqueModels(sample),'repeated asset request is counted once');
 
 const tightest = residency.reduce((a, b) => (a.total >= b.total ? a : b));
 
@@ -256,4 +305,4 @@ const report = observed.map(entry => {
   const resident = entry.handoffs.flat().filter(model => districts.includes(model));
   return `${entry.route} ${resident.length}${resident.length ? ` [${resident.join(', ')}]` : ''}`;
 }).join('; ');
-console.log(`district-routing: OK — ${ROUTES.length} real MeshRuntime routes driven, ${edges.length} production transition edges checked, districts from ${source}: ${districts.join(', ')}; districts per route: ${report}; handoff and consecutive-route negative controls fire; resident encoded payload accounted for ${residency.length} routes, heaviest ${tightest.route} at ${tightest.total} of ${residentCeiling} bytes (encoded payload only, not GPU memory).`);
+console.log(`district-routing: OK — ${ROUTES.length} real MeshRuntime routes driven, ${edges.length} production transition edges checked, districts from ${source}: ${districts.join(', ')}; districts per route: ${report}; handoff and consecutive-route negative controls fire; resident encoded payload accounted for ${residency.length} routes, heaviest ${tightest.route} at ${tightest.total} of ${tightest.ceiling} bytes (encoded payload only, not GPU memory).`);

@@ -1,0 +1,49 @@
+name: Deploy CODED ship build to GitHub Pages
+
+on:
+  push:
+    branches:
+      - muse/hangar-set-integration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Materialize generated models (prebuild; vite alone skips it)
+        run: |
+          node scripts/materialize-nov08-sentinel.mjs
+          node scripts/materialize-striker-glb.mjs
+          ls -la public/assets/models/xrpman_sentinel_nov08.glb public/assets/models/xrpl_striker_landed_optimized.glb
+      - name: Build for Pages subpath
+        run: npx vite build --base=/coded-xrp-hunt-for-clarity/
+      - name: Drop sourcemaps
+        run: |
+          find dist -name '*.map' -delete
+          du -sh dist
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

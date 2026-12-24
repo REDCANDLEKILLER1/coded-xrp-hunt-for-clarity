@@ -1,5 +1,6 @@
 import { isGameMenuOpen } from '../ui/GameMenu';
-import { ACESFilmicToneMapping, AmbientLight, AnimationMixer, Box3, Color, DirectionalLight, GridHelper, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Scene, SphereGeometry, SRGBColorSpace, Vector3, WebGLRenderer, PMREMGenerator, PCFSoftShadowMap } from 'three';
+import { ACESFilmicToneMapping, AmbientLight, AnimationMixer, Box3, Color, DirectionalLight, GridHelper, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PointLight, Scene, SphereGeometry, SRGBColorSpace, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget, PMREMGenerator, PCFSoftShadowMap } from 'three';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { disposeObject, loadModel, loadModels } from './ModelAssets';
@@ -20,6 +21,8 @@ import {spaceModels,startTransit,fogVoyageCheckpoint,beginFogVoyage,bullionVoyag
 import {BullionReachScene} from './BullionReachScene';
 import {beginBullionLanding} from './BullionLanding';
 import {FogMoonScene} from './FogMoonScene';
+import {HangarScene} from './HangarScene';
+import {DECK_ROOMS,type DeckFloorData,type DeckSolidData,DECK_LAYOUT} from './DeckRooms';
 import {beginFogLanding} from './FogMoon';
 import {initialSpaceCheckpoint} from './SpaceCheckpoint';
 import {beginRevisit,revisitCheckpoint} from './RevisitTravel';
@@ -42,6 +45,19 @@ export class MeshRuntime {
   private readonly controls = document.createElement('div');
   private readonly qualityButton=document.createElement('button');
   private quality:GraphicsQuality='full';
+  /** Whole-ship preload cache (Michael, 2026-12-21): the hangar set,
+   * the hero and every Deck 01 room stay resident for the session so
+   * door transitions never wait on a load. Scenes borrow these assets
+   * (dispose detaches); only runtime dispose destroys them. Deck 02
+   * loads later, when it exists. */
+  private shipCache:{room:GLTF;fighter:GLTF}|null=null;
+  private heroCache:GLTF|null=null;
+  private heroPending:Promise<GLTF>|null=null;
+  private deckCache=new Map<string,{room:GLTF;floor:DeckFloorData;solid?:DeckSolidData}>();
+  private deckPending=new Map<string,Promise<{room:GLTF;floor:DeckFloorData;solid?:DeckSolidData}|null>>();
+  private deckFailedAt=new Map<string,number>();
+  private deckPreloadStarted=false;
+  private preloadChip:HTMLDivElement|null=null;
   private frameId = 0;
   private previousTime = 0;
   private readonly environment;
@@ -256,7 +272,7 @@ export class MeshRuntime {
       // optimized Meshy Striker in the capital hangar and frames
       // her doors with the Meshy blast-door frame.
       const peaceful = walkthrough||VESSEL_EMPTY;
-      const [hero,crew,fighter,deck,striker] = await loadModels([peaceful ? 'xrpman_sentinel_nov08' : 'xrpman','mr_zamn',playerFighter,'boarding_deck',...(peaceful?['xrpl_striker_landed_optimized']:[])], signal);
+      const [hero,crew,fighter,deck,striker] = await loadModels([peaceful ? 'xrpman_neon_actions' : 'xrpman','mr_zamn',playerFighter,'boarding_deck',...(peaceful?['xrpl_striker_landed_optimized']:[])], signal);
       // Stage-only gate: use the approved Meshy frame only after its
       // immutable GLB has been added to the manifest and the exact
       // binary is present in the repo.
@@ -290,6 +306,189 @@ export class MeshRuntime {
     }
   }
 
+  /** Cache maps, lazily (re)created so preload entry points are safe
+   * on a partially constructed runtime (the routing guard drives the
+   * prototype against a host double). */
+  private initPreloadState():void{
+    this.deckCache??=new Map();
+    this.deckPending??=new Map();
+    this.deckFailedAt??=new Map();
+  }
+
+  /** The shared Sentinel hero, loaded once and borrowed by the hangar
+   * and every Deck 01 room. */
+  private ensureHero(signal?:AbortSignal):Promise<GLTF>{
+    if(this.heroCache)return Promise.resolve(this.heroCache);
+    if(!this.heroPending){
+      this.heroPending=loadModel('xrpman_neon_actions',signal??new AbortController().signal)
+        .then(hero=>{this.heroCache=hero;return hero;})
+        .finally(()=>{this.heroPending=null;});
+    }
+    return this.heroPending;
+  }
+
+  /** Hangar set + hero, cached after first load so returning from the
+   * deck is as instant as leaving it. */
+  private async ensureShipSet(signal:AbortSignal):Promise<{room:GLTF;fighter:GLTF;hero:GLTF;deck:Record<string,{room:GLTF;floor:DeckFloorData;solid?:DeckSolidData}>}>{
+    const heroPromise=this.ensureHero(signal);
+    // The whole connected Deck 01 loads with the hangar set (Michael,
+    // 2026-12-22: all rooms interconnect, doors that open; his
+    // whole-level preload order already accepted the wait at the
+    // beginning). Rooms come from the shared preload cache; one that
+    // fails to load is absent and its doors stay shut.
+    const deckPromise=(async()=>{
+      const deck:Record<string,{room:GLTF;floor:DeckFloorData;solid?:DeckSolidData}>={};
+      await Promise.all(Object.keys(DECK_LAYOUT).map(async id=>{
+        const entry=await this.ensureDeckRoom(id);
+        if(entry)deck[id]=entry;
+      }));
+      return deck;
+    })();
+    if(!this.shipCache){
+      const [room,fighter]=await loadModels(['hangar_connected','fighter_neon_starblade'],signal);
+      this.shipCache={room,fighter};
+    }
+    const [hero,deck]=await Promise.all([heroPromise,deckPromise]);
+    return {...this.shipCache,hero,deck};
+  }
+
+  /** One Deck 01 room + its floor data, from cache or loaded now.
+   * Returns null when the load fails (caller falls back to a direct
+   * load); failures are remembered briefly so a door entry does not
+   * double-load behind a just-failed preload attempt. */
+  private ensureDeckRoom(roomId:string):Promise<{room:GLTF;floor:DeckFloorData;solid?:DeckSolidData}|null>{
+    this.initPreloadState();
+    const cached=this.deckCache.get(roomId);
+    if(cached)return Promise.resolve(cached);
+    const pending=this.deckPending.get(roomId);
+    if(pending)return pending;
+    const failedAt=this.deckFailedAt.get(roomId);
+    if(failedAt&&Date.now()-failedAt<30000)return Promise.resolve(null);
+    const def=DECK_ROOMS[roomId];
+    if(!def||!def.model||!def.floorUrl)return Promise.resolve(null);
+    const attempt=(async():Promise<{room:GLTF;floor:DeckFloorData;solid?:DeckSolidData}|null>=>{
+      let room:GLTF|null=null;
+      try{
+        room=await loadModel(def.model!.id,new AbortController().signal);
+        const res=await fetch(def.floorUrl!);
+        if(!res.ok)throw new Error(`Floor data unavailable (${res.status})`);
+        const floor=await res.json() as DeckFloorData;
+        // Obstacle layer (consoles/machinery collision); optional --
+        // a missing solid file just means walk-through furniture.
+        let solid:DeckSolidData|undefined;
+        try{
+          const sres=await fetch(def.floorUrl!.replace('.floor.json','.solid.json'));
+          if(sres.ok)solid=await sres.json() as DeckSolidData;
+        }catch{/* solids are an enhancement, never a gate */}
+        const entry={room,floor,solid};
+        this.deckCache.set(roomId,entry);
+        this.warmDeckRoom(def,room);
+        return entry;
+      }catch{
+        this.deckFailedAt.set(roomId,Date.now());
+        if(room){try{disposeObject(room.scene);}catch{/* disposal must not kill preload */}}
+        return null;
+      }finally{
+        this.deckPending.delete(roomId);
+      }
+    })();
+    this.deckPending.set(roomId,attempt);
+    return attempt;
+  }
+
+  /** Upload a preloaded room's textures and compile its programs now,
+   * under the same light rig DeckRoomScene uses, so first entry does
+   * not hitch on GPU upload. Best-effort: failure just moves the cost
+   * back to first entry. */
+  private warmDeckRoom(def:typeof DECK_ROOMS[string],room:GLTF):void{
+    try{
+      if(typeof this.renderer.setRenderTarget!=='function')return;
+      const scene=new Scene();
+      scene.environment=this.environment.texture;scene.environmentIntensity=.35;
+      scene.add(new HemisphereLight(0xdfeaff,0x2a332a,.55),new AmbientLight(0x404850,.22));
+      const key=new DirectionalLight(0xfff2e0,1.15);key.position.set(24,36,44);
+      const fill=new DirectionalLight(0xbfd0ff,.3);fill.position.set(-20,16,-30);
+      const glow=new PointLight(0xbfd9ff,500,40,1.8);glow.position.set(0,4,0);
+      scene.add(key,fill,glow);
+      const model=room.scene;model.scale.setScalar(10);model.rotation.y=def.yaw;scene.add(model);
+      const target=new WebGLRenderTarget(64,64);
+      const camera=new PerspectiveCamera(46,1,.1,1200);camera.position.set(0,3,12);camera.lookAt(0,1,0);
+      const prevTarget=this.renderer.getRenderTarget();
+      const prevViewport=new Vector4();this.renderer.getViewport(prevViewport);
+      this.renderer.setRenderTarget(target);
+      this.renderer.render(scene,camera);
+      this.renderer.setRenderTarget(prevTarget);
+      this.renderer.setViewport(prevViewport);
+      target.dispose();
+      scene.remove(model);
+    }catch{/* warming is an optimisation, never a gate */}
+  }
+
+  private paintPreloadChip(done:number,total:number,finished=false):void{
+    this.root.dataset.deckPreload=finished?'done':`${done}/${total}`;
+    if(!this.preloadChip){
+      this.preloadChip=document.createElement('div');
+      this.preloadChip.style.cssText='position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:70;pointer-events:none;background:rgba(0,0,0,.55);border:1px solid rgba(0,255,0,.45);color:#00ff00;font:600 11px/1.4 monospace;letter-spacing:.14em;padding:4px 10px;border-radius:6px;transition:opacity .6s ease;';
+      this.root.appendChild(this.preloadChip);
+    }
+    this.preloadChip.textContent=finished?'SHIP READY':`LOADING THE SHIP · ${done}/${total}`;
+    if(finished){
+      const chip=this.preloadChip;
+      chip.style.opacity='0';
+      setTimeout(()=>{if(typeof chip.remove==='function')chip.remove();if(this.preloadChip===chip)this.preloadChip=null;},700);
+    }
+  }
+
+  /** Load the whole first level in the background (Michael,
+   * 2026-12-21): every Deck 01 room resident before he reaches its
+   * door, spine first. Kicked once the hangar is up (or on direct
+   * deck entry); a door reached early awaits that room's in-flight
+   * load instead of starting a second one. Skipped on low-memory
+   * devices, where rooms load on demand as before. */
+  async preloadDeck01():Promise<void>{
+    this.initPreloadState();
+    if(this.deckPreloadStarted)return;
+    this.deckPreloadStarted=true;
+    const deviceMemory=(navigator as {deviceMemory?:number}).deviceMemory;
+    if(deviceMemory!==undefined&&deviceMemory<4){this.root.dataset.deckPreload='skipped-low-memory';return;}
+    const order=['checkpoint','atrium','junction','reactor','shield','repair','crew','cargo'];
+    const rooms=order.filter(id=>DECK_ROOMS[id]?.model);
+    let done=0;
+    this.paintPreloadChip(0,rooms.length);
+    const queue=[...rooms];
+    const worker=async():Promise<void>=>{
+      for(;;){
+        const id=queue.shift();
+        if(!id)return;
+        await this.ensureDeckRoom(id);
+        done++;
+        this.paintPreloadChip(done,rooms.length);
+      }
+    };
+    await Promise.all([worker(),worker()]);
+    this.paintPreloadChip(rooms.length,rooms.length,true);
+  }
+
+  async showHangar(save:CampaignSave,entry:string='pad'):Promise<void>{
+    this.root.dataset.review='hangar';this.root.hidden=false;this.hud.hidden=false;this.status.textContent='Entering the ventral hangar…';this.controls.replaceChildren();this.resize();this.startLoop();
+    const loaded=await this.controller.change(async signal=>{
+      const set=await this.ensureShipSet(signal);let scene:HangarScene|undefined;
+      try{scene=new HangarScene({renderer:this.renderer,environment:this.environment.texture,root:this.root,save,room:set.room,fighter:set.fighter,hero:set.hero,entry,deck:set.deck,borrowed:true});if(signal.aborted)throw new DOMException('Scene load cancelled','AbortError');return scene;}
+      catch(error){if(scene)scene.dispose();throw error;}
+    });
+    if(loaded){this.hud.hidden=true;void this.preloadDeck01();}
+    else if(this.controller.lastError){this.hud.dataset.recovery="true";this.status.textContent=`The hangar could not load: Your checkpoint is retained. Try again.`;const retry=document.createElement('button');retry.textContent='Retry hangar';retry.addEventListener('click',()=>void this.showHangar(save));this.controls.replaceChildren(retry);}
+  }
+
+  /** One Deck 01 room, entered through one of its doors. */
+  async showDeckRoom(save:CampaignSave,roomId:string,entryDoorId:string):Promise<void>{
+    // Deck 01 is one connected space now (Michael, 2026-12-22: all
+    // rooms interconnect, doors that open) -- arriving at any room
+    // door means entering the connected scene at that door, never a
+    // fade swap. The Ledger/Lobby slot stays sealed until its model
+    // exists; showHangar spawns at the pad if the room is unplaced.
+    await this.showHangar(save,`${roomId}:${entryDoorId}`);
+  }
   async showDistrictConnector(save:CampaignSave,destination:'civic'|'boarding'):Promise<void>{
     this.root.dataset.review='connector';this.root.hidden=false;this.hud.hidden=true;this.resize();this.startLoop();
     await this.controller.change(async signal=>{
@@ -380,6 +579,9 @@ export class MeshRuntime {
   hide(): boolean { if(!this.controller.saveBeforeLeave())return false;this.controller.clear(); this.root.hidden = true; cancelAnimationFrame(this.frameId); this.frameId = 0;return true; }
   dispose(): boolean {
     if (!this.hide()) return false;
+    if(this.shipCache){disposeObject(this.shipCache.room.scene);disposeObject(this.shipCache.fighter.scene);this.shipCache=null;}
+    if(this.deckCache){for(const entry of this.deckCache.values())disposeObject(entry.room.scene);this.deckCache.clear();}
+    if(this.heroCache){disposeObject(this.heroCache.scene);this.heroCache=null;}
     window.removeEventListener('resize', this.resize);
     this.renderer.domElement.removeEventListener('webglcontextlost', this.contextLost);
     this.environment.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); this.root.remove();

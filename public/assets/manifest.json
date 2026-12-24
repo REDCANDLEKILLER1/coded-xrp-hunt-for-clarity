@@ -1408,7 +1408,7 @@
       ],
       "bytes": 4145012,
       "sha256": "ea59c0050491e648af5c90d80c02cbc9ed75134154fa6a16d56df7aae8b08127",
-      "notes": "Round 35: Meshy Neon Starblade scout, baked nose +Z at 8.80 m long with belly at -0.505 m (PARKED_HEIGHT). Meshopt + KHR_mesh_quantization + 3 embedded 2K WebP PBR maps; 357,518 triangles / 259,679 vertices after error-capped simplification (0.0001 of extent, max deviation ~0.9 mm; full 1,094,194-triangle master retained in scratch). Green X center ring and blue canopy. LandingScene consumer only — the legacy fighter_player keeps boarding/hub."
+      "notes": "Round 35: Meshy Neon Starblade scout, baked nose +Z at 8.80 m long with belly at -0.505 m (PARKED_HEIGHT). Meshopt + KHR_mesh_quantization + 3 embedded 2K WebP PBR maps; 357,518 triangles / 259,679 vertices after error-capped simplification (0.0001 of extent, max deviation ~0.9 mm; full 1,094,194-triangle master retained in scratch). Green X center ring and blue canopy. LandingScene consumer only \u2014 the legacy fighter_player keeps boarding/hub."
     },
     "regulatory_warship_open": {
       "src": "/assets/models/regulatory_warship_open.glb",
@@ -1428,7 +1428,7 @@
       ],
       "bytes": 7102224,
       "sha256": "26c5c3eccb98e2ef0c06b71a3bdbdb98d0a7789968effb0382372645860832a2",
-      "notes": "Round 35: Meshy Regulatory Behemoth flagship, true Meshy metres (189.3 x 48.7 x 191.0, bow -Z, ventral recovery bay). Runtime landing fit is scale 0.63 + z offset -34.3 (LandingPlan BEHEMOTH_SCALE / BEHEMOTH_OFFSET_Z) so the existing landing pose lands the scout in the bay. Meshopt + KHR_mesh_quantization + 3 embedded 2K WebP PBR maps; 830,530 triangles / 549,941 vertices after error-capped simplification (0.0001 of extent, max deviation ~19 mm; full 2,121,036-triangle master retained in scratch). Ventral bay: outer mouth ~47 x 59 m, inner shaft ~24 x 38 m, mouth centre z +9.5 m, interior deck y +6.7 m. Cutscene only — never in the 2D game. The regulatory_warship_open stand-in stays as fallback."
+      "notes": "Round 35: Meshy Regulatory Behemoth flagship, true Meshy metres (189.3 x 48.7 x 191.0, bow -Z, ventral recovery bay). Runtime landing fit is scale 0.63 + z offset -34.3 (LandingPlan BEHEMOTH_SCALE / BEHEMOTH_OFFSET_Z) so the existing landing pose lands the scout in the bay. Meshopt + KHR_mesh_quantization + 3 embedded 2K WebP PBR maps; 830,530 triangles / 549,941 vertices after error-capped simplification (0.0001 of extent, max deviation ~19 mm; full 2,121,036-triangle master retained in scratch). Ventral bay: outer mouth ~47 x 59 m, inner shaft ~24 x 38 m, mouth centre z +9.5 m, interior deck y +6.7 m. Cutscene only \u2014 never in the 2D game. The regulatory_warship_open stand-in stays as fallback."
     },
     "boarding_deck": {
       "src": "/assets/models/boarding_deck.glb",
@@ -1694,6 +1694,117 @@
       "bytes": 261156,
       "sha256": "e41ddf94d0bd76effc841e4c05f92cae5df105808264df8879fb46082984f02e",
       "notes": "Approved Meshy open blast-doorframe with embedded 512px PBR maps, reused by all seven Warship doors of the peaceful vessel. Textured master retained separately."
+    },
+    "deck01_lobby": {
+      "src": "/assets/models/deck01_lobby.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 23690388,
+      "sha256": "ae03f6679e5dcf69b5bef8a057de383f586b553482638cc20ff541c4aaa6989f",
+      "notes": "Deck 01 Elevator Lobby (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/lobby.floor.json."
+    },
+    "deck01_repair": {
+      "src": "/assets/models/deck01_repair.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 22660288,
+      "sha256": "b7b322a89b116103206315df5c173e090720cc7d801a907168dd1b0a2ec3ebeb",
+      "notes": "Deck 01 Repair Bay (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/repair.floor.json."
+    },
+    "deck01_cargo": {
+      "src": "/assets/models/deck01_cargo.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 22117468,
+      "sha256": "e4fec29954177f2946165a493ef4d12b840a21cc215e75438d7b110b21ea25a7",
+      "notes": "Deck 01 Cargo Hold (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/cargo.floor.json."
+    },
+    "deck01_crew": {
+      "src": "/assets/models/deck01_crew.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 21458856,
+      "sha256": "2d5442c7b6cfcc054415be26c2cb2283e651c0fd7d0ad7b8ed2f956012fe65a4",
+      "notes": "Deck 01 Crew Access (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/crew.floor.json."
+    },
+    "deck01_shield": {
+      "src": "/assets/models/deck01_shield.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 23164532,
+      "sha256": "2c0ed378eeea8800000ae9df0212c13db139800189f940ca21291d252eb0bbdb",
+      "notes": "Deck 01 Shield Cache (Michael's Meshy generate, 2026-12-20): runtime cut ~350k tris, floor levelled/zeroed. Probed floor: public/assets/deck01/shield.floor.json."
+    },
+    "hangar_connected": {
+      "src": "/assets/models/hangar_connected.glb",
+      "type": "model",
+      "scenes": [
+        "hangar"
+      ],
+      "bytes": 26154900,
+      "sha256": "fb6752baf2f690d4b294afa8f95e69223ce81c6f6ff55e0b0c7d1178a6b9f134",
+      "notes": "Hangar + animated bay doors (2026-12-21, Michael's order: connect hangar and Checkpoint, doors animated): hangar_room mesh bisected at the door planes and face-separated into hangar_open + bay_door_left/right -- no built geometry, UVs intact (boolean solvers mangled this mesh; bisect+separation is the method). Panels slide apart on approach; Checkpoint annexed beyond the doors in HangarScene. Cut script: coded-assets/hangar-connected/cut_bay_doors.py. Original hangar_room master kept outside the repo under coded-assets/hangar-v2."
+    },
+    "deck01_checkpoint_connected": {
+      "src": "/assets/models/deck01_checkpoint_connected.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 31020380,
+      "sha256": "7e3a2226638753816c63905216672af70c3c98756a1912e8d2af77b25ad9c2f6",
+      "notes": "Deck 01 Security Checkpoint connected cut (2026-12-22, Michael: all rooms interconnect, doors that open): original Meshy room untouched plus animated panel pairs duplicated from its own wall flanks for the N/E/W_REPAIR/W_CARGO doorways (cut_door_panels.py). Master deck01_checkpoint.glb kept in coded-assets/deck-connected/masters/. Spare-door panels added 2026-12-22 (Michael: doors open and close on every room)."
+    },
+    "deck01_atrium_connected": {
+      "src": "/assets/models/deck01_atrium_connected.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 24940488,
+      "sha256": "55a858d361bc1144681d48e4019dd081d00efab5d1a13f0af7dcb64df759cb65",
+      "notes": "Deck 01 Security Atrium connected cut (2026-12-22): original room plus animated N-door panel pair from its own wall flank. Master kept in coded-assets/deck-connected/masters/."
+    },
+    "deck01_junction_connected": {
+      "src": "/assets/models/deck01_junction_connected.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 25700248,
+      "sha256": "9a3485776d52fb1751267101202919d73ce350daae98dd20d6159d767afbd4b1",
+      "notes": "Deck 01 Engineering Junction connected cut (2026-12-22): original room plus animated N-door panel pair from its own wall flank. Master kept in coded-assets/deck-connected/masters/."
+    },
+    "deck01_reactor_connected": {
+      "src": "/assets/models/deck01_reactor_connected.glb",
+      "type": "model",
+      "scenes": [
+        "deck01"
+      ],
+      "bytes": 26845160,
+      "sha256": "465261b39b74200d811c0296601b6335fb5b2d10ea9cab378ae043b6083b0806",
+      "notes": "Deck 01 Reactor Corridor connected cut (2026-12-22): original room plus animated E-door (Shield Cache arch) panel pair from its own wall flank. Master kept in coded-assets/deck-connected/masters/. Spare-door panels added 2026-12-22 (Michael: doors open and close on every room)."
+    },
+    "xrpman_neon_actions": {
+      "src": "/assets/models/xrpman_neon_actions.glb",
+      "type": "model",
+      "scenes": [
+        "hangar",
+        "boarding"
+      ],
+      "bytes": 4258580,
+      "sha256": "c67362b643658372cd9eab731fbce3b89521c7e9b9db537a6d7b5bdda458bc9e",
+      "notes": "Michael's Neon Sentinel action body (2026-12-23 Meshy animate, 19 clips incl Walk_Backward + sit/stand set), optimized 17.98MB -> 4.26MB meshopt + 1024 textures (jpeg/png, no webp). Native height 2.1m, scaled to canonical 1.9304m. Master: coded-assets/xrpman-actions/neon_sentinel_actions_20261223.glb"
     }
   },
   "audio": {

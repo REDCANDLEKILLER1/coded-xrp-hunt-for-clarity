@@ -27,3 +27,15 @@ export function makeNeutralXRPManIdle(root:Object3D):AnimationClip {
   if(tracks.length<3*60)throw new Error('Neutral XRPMan idle needs the verified full skeletal rig');
   return new AnimationClip('Idle',1,tracks);
 }
+
+const neutralized = new WeakSet<object>();
+/** Inject the neutral idle into a loaded hero exactly once. The clip
+ * samples the CURRENT bone pose, so it must be baked from the bind
+ * pose on first use -- re-baking on a cached hero (Deck 01 preload,
+ * 2026-12-21) would freeze whatever stride he was in at the door. */
+export function ensureNeutralXRPManIdle(hero: { scene: Object3D; animations: AnimationClip[] }): void {
+  if (neutralized.has(hero)) return;
+  neutralized.add(hero);
+  const neutral = makeNeutralXRPManIdle(hero.scene);
+  hero.animations = [...hero.animations.filter(clip => clip.name !== 'Idle'), neutral];
+}

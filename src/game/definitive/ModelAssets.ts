@@ -2,11 +2,12 @@ import { BufferGeometry, Material, Object3D, Skeleton, Texture } from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { loadAssetCatalog } from '../core/AssetCatalog';
+import { ASSET_BASE } from '../core/assetPath';
 
 export async function loadModel(id: string, signal: AbortSignal): Promise<GLTF> {
   const manifest = await loadAssetCatalog();
   const entry = manifest.models?.[id];
-  if (!entry || typeof entry === 'string' || entry.type !== 'model' || !/^\/assets\/models\/[a-z0-9_/-]+\.glb$/.test(entry.src)) throw new Error(`Model is not registered: ${id}`);
+  if (!entry || typeof entry === 'string' || entry.type !== 'model' || !/^\/assets\/models\/[a-z0-9_/-]+\.glb$/.test(entry.src.startsWith(ASSET_BASE + '/') ? entry.src.slice(ASSET_BASE.length) : entry.src)) throw new Error(`Model is not registered: ${id}`);
   const file = await fetch(entry.src, { signal });
   if (!file.ok) throw new Error(`Model unavailable (${file.status})`);
   const bytes = await file.arrayBuffer();

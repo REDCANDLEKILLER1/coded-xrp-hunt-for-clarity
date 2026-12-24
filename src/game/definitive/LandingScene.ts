@@ -1,3 +1,4 @@
+import { assetUrl } from '../core/assetPath';
 import { AmbientLight, BoxGeometry, BufferGeometry, Color, DirectionalLight, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Points, PointsMaterial, Scene, Texture, WebGLRenderer } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import type { CampaignSave } from './CampaignSave';
@@ -77,7 +78,7 @@ export class LandingScene implements ManagedScene {
     // own layer, separate from the animation and the audio — two faces in
     // the corner that pop up only AFTER the bay doors seal. No text.
     this.heads.className='landing-heads';this.heads.hidden=true;
-    for(const src of ['/assets/avatars/xrpman.jpg','/assets/avatars/rck.png']){const img=document.createElement('img');img.src=src;img.alt='';this.heads.appendChild(img);}
+    for(const src of [assetUrl('/assets/avatars/xrpman.jpg'),assetUrl('/assets/avatars/rck.png')]){const img=document.createElement('img');img.src=src;img.alt='';this.heads.appendChild(img);}
     host.root.appendChild(this.heads);
     bindFocusPolicy(this.lifetime.signal,()=>{},this.pause);
     this.applyPose();this.paint();
