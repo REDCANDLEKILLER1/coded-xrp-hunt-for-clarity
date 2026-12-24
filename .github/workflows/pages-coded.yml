@@ -28,6 +28,11 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - name: Materialize generated models (prebuild; vite alone skips it)
+        run: |
+          node scripts/materialize-nov08-sentinel.mjs
+          node scripts/materialize-striker-glb.mjs
+          ls -la public/assets/models/xrpman_sentinel_nov08.glb public/assets/models/xrpl_striker_landed_optimized.glb
       - name: Build for Pages subpath
         run: npx vite build --base=/coded-xrp-hunt-for-clarity/
       - name: Drop sourcemaps
