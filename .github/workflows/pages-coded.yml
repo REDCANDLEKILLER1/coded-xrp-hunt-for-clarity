@@ -1,4 +1,4 @@
-name: Deploy CODED to GitHub Pages
+name: Deploy CODED ship build to GitHub Pages
 
 on:
   push:
