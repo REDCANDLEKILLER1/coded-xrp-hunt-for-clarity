@@ -6,7 +6,7 @@ let request: Promise<AssetManifest> | null = null;
  * Vercel and local serve at root). Manifest entries stay canonical
  * /assets/... paths; they are prefixed with the base at load so the
  * catalog validation below still guards the real path. */
-const BASE = (import.meta.env.BASE_URL ?? '/').replace(/\/$/, '');
+const BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '');
 
 /** One source of asset paths; scene loaders choose how and when each type decodes. */
 export function loadAssetCatalog(): Promise<AssetManifest> {
