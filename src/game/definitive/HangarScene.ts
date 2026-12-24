@@ -139,6 +139,11 @@ export class HangarScene implements ManagedScene{
    * especially first person): single-finger drag down backs him up,
    * drag up pushes forward, sideways turns (FP) -- no buttons. */
   private dragStart:Vector2|null=null;private dragMove=0;
+  /** Frii Arena controls (Michael, 2026-12-23): circular knob on the
+   * left -- forward/back/strafe -- camera stays behind him, right
+   * finger drags to look. Same in first person. No buttons for move. */
+  private readonly stickBase=document.createElement('div');private readonly stickKnob=document.createElement('div');
+  private stickPointer:number|null=null;private stickVec=new Vector2();private lookPointer:number|null=null;private lookLast:Vector2|null=null;
   constructor(private readonly host:Host){
     for(const [id,entry] of Object.entries(host.deck??{})){
       const at=DECK_LAYOUT[id];if(!at)continue;
@@ -354,7 +359,8 @@ export class HangarScene implements ManagedScene{
     const pause=document.createElement('button');pause.type='button';pause.textContent='PAUSE';bindSurfaceButton(pause,()=>{if(this.active)this.togglePause();},this.lifetime.signal);top.appendChild(pause);
     const action=(b:HTMLButtonElement,label:string,run:()=>void)=>{b.type='button';b.textContent=label;bindSurfaceButton(b,()=>{if(this.active)run();},this.lifetime.signal);bottom.appendChild(b);};
     action(this.resetButton,'PAD',()=>this.resetToSpawn());action(this.viewButton,'1ST PERSON',()=>this.toggleView());action(this.allegianceButton,'ALLEGIANCE: RED',()=>this.flipAllegiance());
-    this.ui.append(this.status,this.hint,top,bottom);this.ui.hidden=true;this.host.root.appendChild(this.ui);
+    this.stickBase.className='hangar-stick';this.stickKnob.className='hangar-stick-knob';this.stickBase.appendChild(this.stickKnob);
+    this.ui.append(this.status,this.hint,top,bottom,this.stickBase);this.ui.hidden=true;this.host.root.appendChild(this.ui);
   }
   /** BoardingScene's peaceful walkthrough input, ported: touch the floor
    * and lead XRPMan with a finger; two fingers pinch/orbit; the mouse's
@@ -379,71 +385,45 @@ export class HangarScene implements ManagedScene{
       if(this.target){this.clampTarget(this.target);this.planRoute(this.target.x,this.target.z);}
     };
     canvas.addEventListener('contextmenu',e=>e.preventDefault(),{signal});
+    const stickCenter=()=>{const r=this.stickBase.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,r:r.width/2};};
+    const paintStick=()=>{const c=stickCenter();this.stickKnob.style.transform=`translate(${this.stickVec.x*c.r*.62}px,${this.stickVec.y*c.r*.62}px)`;};
+    const setStick=(e:PointerEvent)=>{const c=stickCenter();const v=new Vector2((e.clientX-c.x)/c.r,(e.clientY-c.y)/c.r);if(v.length()>1)v.normalize();if(v.length()<.14)v.set(0,0);this.stickVec.copy(v);paintStick();};
     canvas.addEventListener('pointerdown',e=>{
       if(!this.canAct())return;
-      if(e.button===2){this.cameraPointer=e.pointerId;canvas.setPointerCapture(e.pointerId);e.preventDefault();return;}
       if(e.button!==0&&e.pointerType==='mouse')return;
-      this.touches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
-      if(this.touches.size===1){this.movePointer=e.pointerId;this.dragStart=new Vector2(e.clientX,e.clientY);this.dragMove=0;pick(e);}
-      else{this.target=null;this.movePointer=null;this.pinch=this.fingerDistance();this.pinchMid=this.fingerMidpoint();}
+      const bounds=canvas.getBoundingClientRect();
+      const leftSide=e.clientX-bounds.left<bounds.width*.45;
+      if(leftSide&&this.stickPointer===null){this.stickPointer=e.pointerId;this.target=null;this.route=[];setStick(e);}
+      else if(this.lookPointer===null){this.lookPointer=e.pointerId;this.lookLast=new Vector2(e.clientX,e.clientY);}
+      else{this.touches.set(e.pointerId,new Vector2(e.clientX,e.clientY));this.pinch=null;}
       canvas.setPointerCapture(e.pointerId);e.preventDefault();
     },{signal});
     canvas.addEventListener('pointermove',e=>{
       if(!this.canAct())return;
-      if(this.cameraPointer===e.pointerId){
-        this.lastOrbitAt=this.age;this.yaw+=(this.firstPerson?1:-1)*e.movementX*.008;
-        if(this.firstPerson)this.fpPitch=Math.max(-1,Math.min(1,this.fpPitch-e.movementY*.008));
-        else this.tpPitch=Math.max(TP_PITCH_MIN,Math.min(TP_PITCH_MAX,this.tpPitch-e.movementY*.008));
+      if(this.stickPointer===e.pointerId){setStick(e);e.preventDefault();return;}
+      if(this.lookPointer===e.pointerId&&this.lookLast){
+        const dx=e.clientX-this.lookLast.x,dy=e.clientY-this.lookLast.y;
+        this.lookLast.set(e.clientX,e.clientY);this.lastOrbitAt=this.age;
+        this.yaw+=(this.firstPerson?1:-1)*dx*.007;
+        if(this.firstPerson)this.fpPitch=Math.max(-1,Math.min(1,this.fpPitch-dy*.006));
+        else this.tpPitch=Math.max(TP_PITCH_MIN,Math.min(TP_PITCH_MAX,this.tpPitch-dy*.006));
         e.preventDefault();return;
       }
-      const previous=this.touches.get(e.pointerId);
-      if(!previous)return;
-      this.touches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
-      if(this.touches.size===2){
-        const distance=this.fingerDistance();
-        if(distance&&this.pinch&&this.pinch>6){
-          // TP: BoardingScene's pinch verbatim (spread = closer).
-          // FP: GPT's correction -- spread must zoom IN; BoardingScene's
-          // FP pinch runs the other way because its FOV divides by
-          // fpZoom, so the factor is inverted here on purpose.
-          if(this.firstPerson)this.fpZoom=Math.max(1,Math.min(3,this.fpZoom*distance/this.pinch));
-          else this.tpZoom=Math.max(.2,Math.min(2.15,this.tpZoom*this.pinch/distance));
+      if(this.touches.has(e.pointerId)&&this.lookLast){
+        // Second look finger: pinch distance to the first zooms.
+        const d=Math.hypot(e.clientX-this.lookLast.x,e.clientY-this.lookLast.y);
+        if(this.pinch&&this.pinch>6){
+          if(this.firstPerson)this.fpZoom=Math.max(1,Math.min(3,this.fpZoom*d/this.pinch));
+          else this.tpZoom=Math.max(.2,Math.min(2.15,this.tpZoom*this.pinch/d));
         }
-        this.pinch=distance;
-        // Two-finger look: drag turns the view; dragging up raises the
-        // TP camera toward overhead (GPT's vertical-orbit correction).
-        // Orbit from the fingers' shared midpoint, not each finger
-        // alone -- per-finger math double-counts during a pinch and
-        // makes the camera twitchy (DOT audit, 2026-12-22).
-        const mid=this.fingerMidpoint();
-        if(mid&&this.pinchMid){
-          this.lastOrbitAt=this.age;this.yaw+=(this.firstPerson?1:-1)*(mid.x-this.pinchMid.x)*.006;
-          if(this.firstPerson)this.fpPitch=Math.max(-1,Math.min(1,this.fpPitch-(mid.y-this.pinchMid.y)*.005));
-          else this.tpPitch=Math.max(TP_PITCH_MIN,Math.min(TP_PITCH_MAX,this.tpPitch-(mid.y-this.pinchMid.y)*.005));
-        }
-        this.pinchMid=mid;
-      }else if(this.movePointer===e.pointerId){
-        // Hold and steer: the run target follows the finger, the way
-        // it controlled before (Michael, 2026-12-22). Drag-to-move
-        // backing-up made it wonky and is gone.
-        pick(e);
+        this.pinch=d;e.preventDefault();
       }
-      e.preventDefault();
     },{signal});
     const stop=(e:PointerEvent)=>{
-      if(this.cameraPointer===e.pointerId)this.cameraPointer=null;
-      // Capture can drop mid-hold WITHOUT the finger lifting (browser
-      // chrome gestures, notification shade, headless rigs): the first
-      // build treated that as a lift and wiped the target before the
-      // first frame -- taps that "did nothing" on the test rig. A real
-      // lift still ends the run through pointerup/pointercancel.
       if(e.type==='lostpointercapture')return;
-      this.touches.delete(e.pointerId);
-      if(this.movePointer===e.pointerId){this.movePointer=null;this.dragStart=null;this.dragMove=0;}
-      if(this.touches.size<2){this.pinch=null;this.pinchMid=null;}
-      // A pinch must end before the next movement gesture can start;
-      // a lifted finger stops the run (acceptance gate).
-      if(this.touches.size!==1||this.movePointer===null){this.target=null;this.route=[];}
+      if(this.stickPointer===e.pointerId){this.stickPointer=null;this.stickVec.set(0,0);this.stickKnob.style.transform='';}
+      if(this.lookPointer===e.pointerId){this.lookPointer=null;this.lookLast=null;}
+      this.touches.delete(e.pointerId);this.pinch=null;
     };
     for(const type of ['pointerup','pointercancel','lostpointercapture'] as const)canvas.addEventListener(type,stop,{signal});
     canvas.addEventListener('wheel',e=>{if(!this.canAct())return;
@@ -528,7 +508,7 @@ export class HangarScene implements ManagedScene{
   }
   private clearInput():void{
     this.target=null;this.route=[];this.movePointer=null;this.cameraPointer=null;
-    this.touches.clear();this.pinch=null;this.keys.clear();this.dragStart=null;this.dragMove=0;
+    this.touches.clear();this.pinch=null;this.keys.clear();this.dragStart=null;this.dragMove=0;this.stickPointer=null;this.stickVec.set(0,0);this.stickKnob.style.transform='';this.lookPointer=null;this.lookLast=null;
   }
   private canAct():boolean{return this.active&&!this.paused;}
   setActive(value:boolean):void{this.active=value;this.ui.hidden=!value;window.dispatchEvent(new CustomEvent('coded:music-cue',{detail:{cue:value?'warship_home':'silence'}}));}
@@ -566,51 +546,24 @@ export class HangarScene implements ManagedScene{
     // (A/D turn, W/S walk the facing, Shift runs) and yield to a target.
     const kx=Number(this.keys.has('KeyD')||this.keys.has('ArrowRight'))-Number(this.keys.has('KeyA')||this.keys.has('ArrowLeft'));
     const kz=Number(this.keys.has('KeyW')||this.keys.has('ArrowUp'))-Number(this.keys.has('KeyS')||this.keys.has('ArrowDown'));
-    let keyboard=new Vector3(kx,0,kz).clampLength(0,1);
-    let fpRun=false;
-    if(this.firstPerson&&!this.target&&keyboard.lengthSq()>0){
-      if(keyboard.x!==0){
-        this.yaw-=keyboard.x*2.3*dt;
-        if(keyboard.z===0){
-          const facing=-this.yaw;
-          this.hero.rotation.y+=Math.atan2(Math.sin(facing-this.hero.rotation.y),Math.cos(facing-this.hero.rotation.y))*Math.min(1,dt*10);
-        }
-      }
-      if(keyboard.z!==0){
-        fpRun=this.keys.has('ShiftLeft')||this.keys.has('ShiftRight');
-        keyboard.copy(new Vector3(-Math.sin(this.yaw),0,Math.cos(this.yaw)).multiplyScalar(keyboard.z));
-      }else keyboard.set(0,0,0);
-    }
-    // One run speed everywhere (Michael, 2026-12-22: third person
-    // felt like slow motion / barely moving while first person was
-    // fine -- TP tap-run was 4.2 and drag only 3.4 against FP's 5.5).
-    const speed=this.firstPerson&&!this.target?(fpRun?7.6:4.2):5.5;
-    // Arrivals are settled BEFORE the movement deadband: the first
-    // build stopped him dead up to 0.2 m short of a tap with the
-    // target still set -- one of the "stops in a bunch of places"
-    // Michael felt on his phone.
-    if(this.route.length&&this.hero.position.distanceTo(this.route[0])<.45)this.route.shift();
-    if(this.target&&!this.route.length&&this.hero.position.distanceTo(this.target)<.35)this.target=null;
-    // A routed corner (around the fighter) outranks the raw target.
-    const goal=this.route[0]??this.target;
-    const toward=goal?goal.clone().sub(this.hero.position).setY(0):keyboard;
-    const walking=toward.lengthSq()>.0001;
+    // Camera-relative input: knob up = away from camera, knob side =
+    // strafe. Keys do the same (A/D strafe, never turn).
+    const input=new Vector2(kx+this.stickVec.x,kz-this.stickVec.y);
+    if(input.length()>1)input.normalize();
+    const mag=input.length();
+    const forward=new Vector3(-Math.sin(this.yaw),0,Math.cos(this.yaw));
+    const right=new Vector3(Math.cos(this.yaw),0,Math.sin(this.yaw));
+    const direction=forward.multiplyScalar(input.y).add(right.multiplyScalar(input.x));
+    const walking=mag>.05;
     if(walking){
-      const direction=toward.clone().normalize();
-      const distance=Math.min(dt*speed,goal?this.hero.position.distanceTo(goal):Infinity);
-      // Axis-separated resolve against the floor mask and the fighter:
-      // try x, then z, so he glances off her flank and the walls
-      // instead of sticking -- and anywhere the set has floor, he can
-      // go: off the pad, across the bays, up to every wall.
+      direction.normalize();
+      const speed=(this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')?7.6:5.5)*Math.min(1,mag*1.15);
+      const distance=dt*speed;
       const px=this.hero.position.x,pz=this.hero.position.z;
       const nx=px+direction.x*distance;
       if(this.walkable(nx,pz)&&!this.hitsShip(nx,pz))this.hero.position.x=nx;
       const nz=pz+direction.z*distance;
       if(this.walkable(this.hero.position.x,nz)&&!this.hitsShip(this.hero.position.x,nz))this.hero.position.z=nz;
-      // Slide assist (2026-12-22, solid consoles/machinery): pure
-      // axis resolve sticks him flat against a wide console when the
-      // run direction is straight at it. If he barely moved, try
-      // angled steps either side so he slips around the obstruction.
       if(Math.hypot(this.hero.position.x-px,this.hero.position.z-pz)<distance*0.35){
         for(const deg of [35,-35,65,-65]){
           const a=deg*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
@@ -620,19 +573,23 @@ export class HangarScene implements ManagedScene{
           }
         }
       }
-      // Loose ellipse as a leak-catcher, then stand on the probed
-      // floor (pad step, deck rolls and all).
       this.hero.position.x=Math.max(WALK.minX,Math.min(WALK.maxX,this.hero.position.x));
       this.hero.position.z=Math.max(WALK.minZ,Math.min(WALK.maxZ,this.hero.position.z));
       this.hero.position.y=this.floorY(this.hero.position.x,this.hero.position.z);
-      const angle=Math.atan2(direction.x,direction.z);
-      this.hero.rotation.y+=Math.atan2(Math.sin(angle-this.hero.rotation.y),Math.cos(angle-this.hero.rotation.y))*Math.min(1,dt*10);
-      // Camera comes around behind him as he runs (Michael,
-      // 2026-12-22: see him and the room in third person) -- unless
-      // he orbited it himself in the last couple of seconds.
-      // Auto-follow yaw removed (Michael 2026-12-22: controls wonky,
-      // refer back to how it controlled before). Camera stays where
-      // he puts it.
+      if(this.firstPerson){
+        const facing=-this.yaw;
+        this.hero.rotation.y+=Math.atan2(Math.sin(facing-this.hero.rotation.y),Math.cos(facing-this.hero.rotation.y))*Math.min(1,dt*12);
+      }else{
+        const angle=Math.atan2(direction.x,direction.z);
+        this.hero.rotation.y+=Math.atan2(Math.sin(angle-this.hero.rotation.y),Math.cos(angle-this.hero.rotation.y))*Math.min(1,dt*10);
+        // Camera stays behind him (Frii Arena rule) unless the right
+        // finger is looking around right now / just did.
+        if(this.lookPointer===null&&this.age-this.lastOrbitAt>1.1&&input.y>.25){
+          const behind=Math.atan2(-direction.x,direction.z);
+          const dy=Math.atan2(Math.sin(behind-this.yaw),Math.cos(behind-this.yaw));
+          this.yaw+=dy*Math.min(1,dt*2.6);
+        }
+      }
     }
     // Bay doors: part as he approaches, close behind him -- animated,
     // never a tripwire switch (Michael, 2026-12-21). Beyond them the
@@ -748,7 +705,7 @@ export class HangarScene implements ManagedScene{
     this.status.textContent=this.zone!=='hangar'
       ?`DECK 01 · ${DECK_ROOMS[this.zone].label}\n${this.firstPerson?'1ST PERSON':'3RD PERSON'}${this.paused?' · PAUSED':''}`
       :`VENTRAL HANGAR · HERO PAD\nALLEGIANCE ${this.allegiance.toUpperCase()} · ${this.firstPerson?'1ST PERSON':'3RD PERSON'}${this.paused?' · PAUSED':''}`;
-    this.hint.textContent=this.firstPerson?'TOUCH FLOOR: RUN THERE · TWO FINGERS: LOOK':'HOLD + DRAG TO RUN · TWO FINGERS: ORBIT + ZOOM';
+    this.hint.textContent='LEFT KNOB: MOVE + STRAFE · RIGHT FINGER: LOOK';
     if(this.host.save.testSlot)Object.assign(this.ui.dataset,{room:this.zone,bayDoors:this.bayAmount.toFixed(2),deckDoors:this.deckDoors.map(d=>`${d.def.id}:${d.amount.toFixed(2)}`).join(','),position:JSON.stringify(this.hero.position.toArray()),allegiance:this.allegiance,view:this.firstPerson?'fp':'tp',paused:String(this.paused),yaw:this.yaw.toFixed(2),pitch:(this.firstPerson?this.fpPitch:this.tpPitch).toFixed(2),zoom:(this.firstPerson?this.fpZoom:this.tpZoom).toFixed(2),target:this.target?JSON.stringify(this.target.toArray()):'null',waypoint:this.route[0]?JSON.stringify(this.route[0].toArray()):'null',shipbox:this.shipBox?JSON.stringify(this.shipBox):'null'});
   }
   render():void{this.camera.aspect=this.host.root.clientWidth/Math.max(1,this.host.root.clientHeight);this.camera.updateProjectionMatrix();this.host.renderer.render(this.scene,this.camera);if(this.host.save.testSlot)Object.assign(this.ui.dataset,{triangles:String(this.host.renderer.info.render.triangles),calls:String(this.host.renderer.info.render.calls)});}
