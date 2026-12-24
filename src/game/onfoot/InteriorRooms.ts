@@ -1,3 +1,4 @@
+import { assetUrl } from '../core/assetPath';
 export type InteriorPlatform = { x: number; y: number; w: number; h: number };
 export type InteriorEnemySpawn = { x: number; y: number; health: number; fireSeconds: number };
 
@@ -61,7 +62,7 @@ const FLOOR_Y = 626;
 export const REGULATORY_INTERIOR_ROOMS: InteriorRoom[] = [
   {
     key: 'docking_bay',
-    backgroundSrc: '/assets/interior/regulatory_docking_bay.webp',
+    backgroundSrc: assetUrl('/assets/interior/regulatory_docking_bay.webp'),
     label: 'REGULATORY WARSHIP // DOCKING BAY',
     objective: 'SECURE THE HANGAR // REACH SECURITY',
     accent: '#36a3ff',
@@ -84,7 +85,7 @@ export const REGULATORY_INTERIOR_ROOMS: InteriorRoom[] = [
   },
   {
     key: 'security_checkpoint',
-    backgroundSrc: '/assets/interior/regulatory_security_checkpoint.webp',
+    backgroundSrc: assetUrl('/assets/interior/regulatory_security_checkpoint.webp'),
     label: 'REGULATORY WARSHIP // SECURITY CHECKPOINT',
     objective: 'BREAK SECURITY CONTROL // OPEN ACCESS CORRIDOR',
     accent: '#ff8a3d',
@@ -111,7 +112,7 @@ export const REGULATORY_INTERIOR_ROOMS: InteriorRoom[] = [
   // the space is the pressure rather than the enemy count.
   {
     key: 'access_corridor',
-    backgroundSrc: '/assets/interior/regulatory_access_corridor.webp',
+    backgroundSrc: assetUrl('/assets/interior/regulatory_access_corridor.webp'),
     label: 'REGULATORY WARSHIP // ACCESS CORRIDOR',
     objective: 'PUSH THROUGH THE CORRIDOR // REACH THE MAINTENANCE SHAFT',
     accent: '#00d8a4',
@@ -138,7 +139,7 @@ export const REGULATORY_INTERIOR_ROOMS: InteriorRoom[] = [
   // mandatory -- otherwise the far wall could be reached along the floor.
   {
     key: 'maintenance_shaft',
-    backgroundSrc: '/assets/interior/regulatory_maintenance_shaft.webp',
+    backgroundSrc: assetUrl('/assets/interior/regulatory_maintenance_shaft.webp'),
     label: 'REGULATORY WARSHIP // MAINTENANCE SHAFT',
     objective: 'CLIMB THE SHAFT // REACH FIELD CONTROL',
     accent: '#ffd24a',
@@ -171,7 +172,7 @@ export const REGULATORY_INTERIOR_ROOMS: InteriorRoom[] = [
   // instead of funnelling them.
   {
     key: 'field_control',
-    backgroundSrc: '/assets/interior/regulatory_field_control.webp',
+    backgroundSrc: assetUrl('/assets/interior/regulatory_field_control.webp'),
     label: 'REGULATORY WARSHIP // FIELD CONTROL CHAMBER',
     objective: 'CUT THE FIELD CONTROL // OPEN THE DEFENSE DECK',
     accent: '#b56cff',
@@ -200,7 +201,7 @@ export const REGULATORY_INTERIOR_ROOMS: InteriorRoom[] = [
   // layers, with the exit behind the highest of them.
   {
     key: 'defense_deck',
-    backgroundSrc: '/assets/interior/regulatory_defense_deck.webp',
+    backgroundSrc: assetUrl('/assets/interior/regulatory_defense_deck.webp'),
     label: 'REGULATORY WARSHIP // DEFENSE SYSTEMS DECK',
     objective: 'SILENCE THE DECK // CORE ACCESS BEYOND',
     accent: '#ff4c66',
@@ -253,7 +254,7 @@ export function validateInteriorRooms(): string[] {
   for (const room of REGULATORY_INTERIOR_ROOMS) {
     if (keys.has(room.key)) errors.push(`interior: duplicate room ${room.key}`);
     keys.add(room.key);
-    if (room.backgroundSrc !== undefined && !room.backgroundSrc.startsWith('/assets/interior/')) {
+    if (room.backgroundSrc !== undefined && !room.backgroundSrc.startsWith(assetUrl('/assets/interior/'))) {
       errors.push(`interior: ${room.key} must use a manifest-tracked interior asset`);
     }
     if (!/^#[0-9a-f]{6}$/i.test(room.accent)) errors.push(`interior: ${room.key} needs an accent colour`);

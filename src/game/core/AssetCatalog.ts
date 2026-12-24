@@ -1,3 +1,4 @@
+import { ASSET_BASE } from './assetPath';
 import type { AssetManifest } from './Types';
 
 let request: Promise<AssetManifest> | null = null;
@@ -6,7 +7,7 @@ let request: Promise<AssetManifest> | null = null;
  * Vercel and local serve at root). Manifest entries stay canonical
  * /assets/... paths; they are prefixed with the base at load so the
  * catalog validation below still guards the real path. */
-const BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '');
+const BASE = ASSET_BASE;
 
 /** One source of asset paths; scene loaders choose how and when each type decodes. */
 export function loadAssetCatalog(): Promise<AssetManifest> {

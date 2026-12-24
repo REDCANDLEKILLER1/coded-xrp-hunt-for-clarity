@@ -1,3 +1,4 @@
+import { assetUrl } from '../core/assetPath';
 import { isGameMenuOpen } from '../ui/GameMenu';
 import { sfx } from '../audio/Sfx';
 import {
@@ -147,9 +148,9 @@ export class OnFootGame {
   private requestArt(): void {
     if (this.artRequested) return;
     this.artRequested = true;
-    this.sprite.src = '/assets/characters/xrpman_onfoot_proto_sheet.png';
-    for (const key of Object.keys(this.anims) as AnimKey[]) this.anims[key].src = `/assets/characters/xrpman_${key}.png`;
-    this.enemySprite.src = '/assets/enemies/regulator_drone.webp';
+    this.sprite.src = assetUrl('/assets/characters/xrpman_onfoot_proto_sheet.png');
+    for (const key of Object.keys(this.anims) as AnimKey[]) this.anims[key].src = assetUrl(`/assets/characters/xrpman_${key}.png`);
+    this.enemySprite.src = assetUrl('/assets/enemies/regulator_drone.webp');
     for (const room of REGULATORY_INTERIOR_ROOMS) {
       if (!room.backgroundSrc) continue;
       const image = new Image();

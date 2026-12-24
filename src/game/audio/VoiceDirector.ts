@@ -1,6 +1,7 @@
+import { assetUrl } from '../core/assetPath';
 import { debugLog } from '../core/DebugLog';
 
-const VOICE_MANIFEST_URL = '/assets/audio/voice-manifest.json';
+const VOICE_MANIFEST_URL = assetUrl('/assets/audio/voice-manifest.json');
 /** Clip URL version (2026-12-12): the clip file names are stable keys,
  * so a re-rendered cast would be served stale from phone caches. Bump
  * this whenever the clips are re-rendered and every phone fetches the
@@ -143,7 +144,7 @@ export class VoiceDirector {
     }
     if (cut) this.queued = null;
     this.stop();
-    const element = new Audio(`/assets/audio/${src}?v=${VOICE_CLIP_VERSION}`);
+    const element = new Audio(assetUrl(`/assets/audio/${src}?v=${VOICE_CLIP_VERSION}`));
     element.preload = 'auto';
     element.volume = 1;
     const bus = this.bus();

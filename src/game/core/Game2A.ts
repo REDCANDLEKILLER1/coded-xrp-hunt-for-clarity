@@ -1,3 +1,4 @@
+import { assetUrl } from './assetPath';
 import { isGameMenuOpen } from '../ui/GameMenu';
 import { AssetLoader } from './AssetLoader';
 import { Input } from './Input';
@@ -1037,7 +1038,7 @@ export class Game2A {
     // Telegram picture, RCK wears his — the same circular
     // bubbles Michael asked for. Bosses use their own ship art
     // from the asset library when their turn comes.
-    for (const [key, src] of Object.entries({ xrpman: '/assets/avatars/xrpman.jpg', wingman: '/assets/avatars/rck.png' })) {
+    for (const [key, src] of Object.entries({ xrpman: assetUrl('/assets/avatars/xrpman.jpg'), wingman: assetUrl('/assets/avatars/rck.png') })) {
       const image = new Image();
       image.src = src;
       this.talkAvatars[key] = image;

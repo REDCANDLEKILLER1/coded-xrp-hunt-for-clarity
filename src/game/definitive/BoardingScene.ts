@@ -1,3 +1,4 @@
+import { assetUrl } from '../core/assetPath';
 import { AmbientLight, AnimationMixer, Box3, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PerspectiveCamera, Plane, PlaneGeometry, PointLight, Raycaster, RepeatWrapping, Scene, SphereGeometry, SRGBColorSpace, Texture, TextureLoader, Vector2, Vector3, WebGLRenderer } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { sfx } from '../audio/Sfx';
@@ -256,10 +257,10 @@ export class BoardingScene implements ManagedScene {
   }
   private buildRoomArt(parent:Object3D,room:typeof DECK[number]):void {
     const backgrounds:Record<BoardingRoom,string>={
-      hangar:'/assets/interior/regulatory_docking_bay.webp',security:'/assets/interior/regulatory_security_checkpoint.webp',
-      rescue:'/assets/interior/regulatory_security_atrium.webp',engineering:'/assets/interior/regulatory_maintenance_shaft.webp',
-      cache:'/assets/interior/regulatory_field_control.webp',command:'/assets/interior/regulatory_defense_deck.webp',
-      core:'/assets/interior/regulatory_core_chamber.webp',bridge:'/assets/interior/regulatory_bridge_arena.webp',
+      hangar:assetUrl('/assets/interior/regulatory_docking_bay.webp'),security:assetUrl('/assets/interior/regulatory_security_checkpoint.webp'),
+      rescue:assetUrl('/assets/interior/regulatory_security_atrium.webp'),engineering:assetUrl('/assets/interior/regulatory_maintenance_shaft.webp'),
+      cache:assetUrl('/assets/interior/regulatory_field_control.webp'),command:assetUrl('/assets/interior/regulatory_defense_deck.webp'),
+      core:assetUrl('/assets/interior/regulatory_core_chamber.webp'),bridge:assetUrl('/assets/interior/regulatory_bridge_arena.webp'),
     };
     const wallTexture=new TextureLoader().load(backgrounds[room.id]);wallTexture.colorSpace=SRGBColorSpace;
     const wallMaterial=new MeshBasicMaterial({map:wallTexture,color:0xff8c86,side:DoubleSide,toneMapped:false});this.wallMaterials.push(wallMaterial);

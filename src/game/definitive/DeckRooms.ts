@@ -1,3 +1,4 @@
+import { assetUrl } from '../core/assetPath';
 /**
  * Deck 01 room + door data (Remy, 2026-12-20). Michael's Meshy rooms,
  * used as-is: no built walls (his call) -- room-to-room movement is a
@@ -34,7 +35,7 @@ const D = (id: string, x: number, z: number, to: DeckDoor['to']): DeckDoor => ({
 export const DECK_ROOMS: Readonly<Record<string, DeckRoomDef>> = {
   checkpoint: {
     id: 'checkpoint', label: 'SECURITY CHECKPOINT', model: {category:'models', id:'deck01_checkpoint_connected'},
-    floorUrl: '/assets/deck01/checkpoint.floor.json', yaw: Math.PI,
+    floorUrl: assetUrl('/assets/deck01/checkpoint.floor.json'), yaw: Math.PI,
     doors: [
       D('S', -0.02, 7.81, 'hangar'),
       D('N', -0.02, -7.74, ['atrium', 'S']),
@@ -46,7 +47,7 @@ export const DECK_ROOMS: Readonly<Record<string, DeckRoomDef>> = {
   },
   atrium: {
     id: 'atrium', label: 'SECURITY ATRIUM', model: {category:'models', id:'deck01_atrium_connected'},
-    floorUrl: '/assets/deck01/atrium.floor.json', yaw: 0,
+    floorUrl: assetUrl('/assets/deck01/atrium.floor.json'), yaw: 0,
     doors: [
       D('S', 0, 6.79, ['checkpoint', 'N']),
       D('N', 0, -6.88, ['junction', 'S']),
@@ -54,7 +55,7 @@ export const DECK_ROOMS: Readonly<Record<string, DeckRoomDef>> = {
   },
   junction: {
     id: 'junction', label: 'ENGINEERING JUNCTION', model: {category:'models', id:'deck01_junction_connected'},
-    floorUrl: '/assets/deck01/junction.floor.json', yaw: 0,
+    floorUrl: assetUrl('/assets/deck01/junction.floor.json'), yaw: 0,
     doors: [
       D('S', -0.06, 7.15, ['atrium', 'N']),
       D('N', 0, -7.15, ['reactor', 'S']),
@@ -62,7 +63,7 @@ export const DECK_ROOMS: Readonly<Record<string, DeckRoomDef>> = {
   },
   reactor: {
     id: 'reactor', label: 'REACTOR CORRIDOR', model: {category:'models', id:'deck01_reactor_connected'},
-    floorUrl: '/assets/deck01/reactor.floor.json', yaw: 0,
+    floorUrl: assetUrl('/assets/deck01/reactor.floor.json'), yaw: 0,
     doors: [
       D('S', 0, 9.51, ['junction', 'N']),
       D('N', 0, -9.51, ['ledger', 'S']),
@@ -82,7 +83,7 @@ export const DECK_ROOMS: Readonly<Record<string, DeckRoomDef>> = {
   },
   lobby: {
     id: 'lobby', label: 'ELEVATOR LOBBY', model: {category:'models', id:'deck01_lobby'},
-    floorUrl: '/assets/deck01/lobby.floor.json', yaw: 0,
+    floorUrl: assetUrl('/assets/deck01/lobby.floor.json'), yaw: 0,
     doors: [
       D('S', 0, 7.11, ['ledger', 'N']),
       // The lift itself: Deck 02's ride, not wired yet.
@@ -91,22 +92,22 @@ export const DECK_ROOMS: Readonly<Record<string, DeckRoomDef>> = {
   },
   repair: {
     id: 'repair', label: 'REPAIR BAY', model: {category:'models', id:'deck01_repair'},
-    floorUrl: '/assets/deck01/repair.floor.json', yaw: 0,
+    floorUrl: assetUrl('/assets/deck01/repair.floor.json'), yaw: 0,
     doors: [D('door', 9.51, 3.36, ['checkpoint', 'W_REPAIR'])],
   },
   cargo: {
     id: 'cargo', label: 'CARGO HOLD', model: {category:'models', id:'deck01_cargo'},
-    floorUrl: '/assets/deck01/cargo.floor.json', yaw: -Math.PI / 2,
+    floorUrl: assetUrl('/assets/deck01/cargo.floor.json'), yaw: -Math.PI / 2,
     doors: [D('door', 6.54, 3.69, ['checkpoint', 'W_CARGO'])],
   },
   crew: {
     id: 'crew', label: 'CREW ACCESS', model: {category:'models', id:'deck01_crew'},
-    floorUrl: '/assets/deck01/crew.floor.json', yaw: 0,
+    floorUrl: assetUrl('/assets/deck01/crew.floor.json'), yaw: 0,
     doors: [D('door', -8.58, 3.67, ['checkpoint', 'E'])],
   },
   shield: {
     id: 'shield', label: 'SHIELD CACHE', model: {category:'models', id:'deck01_shield'},
-    floorUrl: '/assets/deck01/shield.floor.json', yaw: 0,
+    floorUrl: assetUrl('/assets/deck01/shield.floor.json'), yaw: 0,
     doors: [D('door', -9.54, 3.15, ['reactor', 'E'])],
   },
 };

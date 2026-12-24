@@ -1,8 +1,9 @@
+import { assetUrl } from '../core/assetPath';
 import { debugLog } from '../core/DebugLog';
 import { loadAssetCatalog } from '../core/AssetCatalog';
 import { resolveMusicCatalog, type AudioManifest, type MusicConfig, type TrackDef } from './MusicCatalog';
 
-const MANIFEST_URL = '/assets/audio/manifest.json';
+const MANIFEST_URL = assetUrl('/assets/audio/manifest.json');
 const MUTE_STORAGE_KEY = 'coded.music.muted';
 const FADE_MS = 900;
 const FADE_STEP_MS = 50;

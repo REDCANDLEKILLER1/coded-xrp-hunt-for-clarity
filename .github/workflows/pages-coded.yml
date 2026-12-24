@@ -30,10 +30,8 @@ jobs:
       - run: npm ci
       - name: Build for Pages subpath
         run: npx vite build --base=/coded-xrp-hunt-for-clarity/
-      - name: Rewrite absolute asset paths to the Pages subpath
+      - name: Drop sourcemaps
         run: |
-          grep -rlI '/assets/' dist --include='*.js' --include='*.css' \
-            | xargs sed -i 's|/assets/|/coded-xrp-hunt-for-clarity/assets/|g'
           find dist -name '*.map' -delete
           du -sh dist
       - uses: actions/configure-pages@v5
