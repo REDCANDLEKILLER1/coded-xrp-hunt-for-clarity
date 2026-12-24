@@ -587,7 +587,7 @@ export class HangarScene implements ManagedScene{
         this.hero.rotation.y+=Math.atan2(Math.sin(angle-this.hero.rotation.y),Math.cos(angle-this.hero.rotation.y))*Math.min(1,dt*10);
         // Camera stays behind him (Frii Arena rule) unless the right
         // finger is looking around right now / just did.
-        if(this.lookPointer===null&&this.age-this.lastOrbitAt>1.1&&input.y>.25){
+        if(this.lookPointer===null&&this.age-this.lastOrbitAt>1.1&&input.y>-.25){
           const behind=Math.atan2(-direction.x,direction.z);
           const dy=Math.atan2(Math.sin(behind-this.yaw),Math.cos(behind-this.yaw));
           this.yaw+=dy*Math.min(1,dt*2.6);
